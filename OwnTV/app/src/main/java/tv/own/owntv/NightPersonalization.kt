@@ -121,6 +121,7 @@ fun NightPersonalizationPanel(
                         val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
                         val profileDao = GlobalContext.get().get<tv.own.owntv.core.database.dao.ProfileDao>()
                         val pid = profileDao.resolveExistingProfileId(settings.activeProfileId.first())
+                            ?: profileDao.getAllOnce().firstOrNull()?.id
                             ?: profileDao.insert(tv.own.owntv.core.database.entity.ProfileEntity(name = "Night TV", avatarColor = 0xFF2563EB.toInt()))
                         val sources = GlobalContext.get().get<tv.own.owntv.core.repository.SourceRepository>()
                         val existing = sources.observeSources(pid).first()
