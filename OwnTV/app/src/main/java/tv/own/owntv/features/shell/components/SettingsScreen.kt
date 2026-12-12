@@ -241,6 +241,7 @@ fun SettingsScreen(
     // doesn't visibly jump/scroll when the dialog opens or when we refocus the opener row afterward.
     // A lazy list carries its position as item index + offset into that item, so both are saved.
     val pageScroll = rememberScrollState()
+    val nightContext = LocalContext.current
     // These belong to the two-pane Settings root, but stay remembered while a detail screen replaces
     // it. Otherwise Back briefly rebuilds Quick at row zero before restoring the real group/row.
     // Start on the card More opened, not Quick: waiting for the start effect drew Quick for a few frames first.
@@ -483,7 +484,14 @@ fun SettingsScreen(
             "quick_back_home", TileTone.PRIMARY, OwnTVIcon.HOME,
             title = stringResource(R.string.night_back_home),
             desc = stringResource(R.string.night_desc_back_home),
-            onClick = { onBack?.invoke() },
+            onClick = {
+                runCatching {
+                    nightContext.startActivity(
+                        android.content.Intent(nightContext, tv.own.owntv.NightLauncherActivity::class.java)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    )
+                }.onFailure { onBack?.invoke() }
+            },
         ),
         RootRow(
             "quick_volume_levelling", TileTone.SECONDARY, OwnTVIcon.AUDIO,

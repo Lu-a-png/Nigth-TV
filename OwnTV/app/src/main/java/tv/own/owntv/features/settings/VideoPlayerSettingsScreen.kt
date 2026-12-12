@@ -617,6 +617,9 @@ internal fun VideoPlayerGroupRows(
     val audioPassthrough by vm.audioPassthrough.collectAsStateWithLifecycle()
     val nightMode by vm.nightMode.collectAsStateWithLifecycle()
     val volumeLevelling by vm.volumeLevelling.collectAsStateWithLifecycle()
+    val nightDeinterlace by vm.deinterlace.collectAsStateWithLifecycle()
+    val nightToneMapping by vm.toneMapping.collectAsStateWithLifecycle()
+    val nightUpscaleMode by vm.upscaleMode.collectAsStateWithLifecycle()
     val maxVideoHeight by vm.maxVideoHeight.collectAsStateWithLifecycle()
     val tunneledPlayback by vm.tunneledPlayback.collectAsStateWithLifecycle()
     val tunnelingFailed by vm.tunnelingFailed.collectAsStateWithLifecycle()
@@ -895,6 +898,34 @@ internal fun VideoPlayerGroupRows(
                 onClick = { vm.setTunneledPlayback(!tunneledPlayback) },
             )
         }
+        KeyedSettingRow(
+            quickKey = "vp_night_upscale",
+            icon = OwnTVIcon.VIDEO,
+            title = stringResource(R.string.night_quick_upscale),
+            desc = stringResource(R.string.night_desc_upscale),
+            value = SettingValue.Choice(stringResource(when (nightUpscaleMode) {
+                "cinema" -> R.string.night_upscale_cinema
+                "animation" -> R.string.night_upscale_animation
+                else -> R.string.common_off
+            })),
+            onClick = { vm.setUpscaleMode(when (nightUpscaleMode) { "off" -> "cinema"; "cinema" -> "animation"; else -> "off" }) },
+        )
+        KeyedSettingRow(
+            quickKey = "vp_night_deinterlace",
+            icon = OwnTVIcon.VIDEO,
+            title = stringResource(R.string.night_quick_deinterlace),
+            desc = stringResource(R.string.night_desc_deinterlace),
+            value = SettingValue.Switch(nightDeinterlace),
+            onClick = { vm.setDeinterlace(!nightDeinterlace) },
+        )
+        KeyedSettingRow(
+            quickKey = "vp_night_tone_mapping",
+            icon = OwnTVIcon.VIDEO,
+            title = stringResource(R.string.night_quick_tone_mapping),
+            desc = stringResource(R.string.night_desc_tone_mapping),
+            value = SettingValue.Switch(nightToneMapping),
+            onClick = { vm.setToneMapping(!nightToneMapping) },
+        )
         KeyedSettingRow(
             quickKey = "vp_zoom",
             choices = ZoomMode.entries.map { stringResource(it.labelRes) },
