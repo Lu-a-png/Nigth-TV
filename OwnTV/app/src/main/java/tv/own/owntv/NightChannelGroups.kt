@@ -1,0 +1,153 @@
+package tv.own.owntv
+
+import android.content.Context
+import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.matchName
+import tv.own.owntv.core.live.ChannelVersion
+import tv.own.owntv.core.sports.ChannelFacets
+
+/**
+ * Night TV channel grouping: channels that are the same station in another
+ * quality, category or playlist (SBT, SBT HD, BR| SBT FHD) show once in the
+ * lists and the zap order, and their twins become the quick-switch sources
+ * in the player. Grouping is presentation-only — database rows are untouched.
+ *
+ * The key is OwnTV's own normalized name ([ChannelFacets.portableKey], country
+ * prefix and quality marks removed) plus the country when the name carries
+ * one, so regional feeds (SBT SP vs SBT RJ, whose keys differ) and different
+ * countries' same-named channels never merge. Very short keys ("TV", "24")
+ * are not grouped at all, matching [tv.own.owntv.core.live.ChannelVersionRules].
+ */
+object NightChannelGroups {
+    /**
+     * The station key: normalized name only. Country is checked separately by
+     * [Grouper], because "SBT" (no country) and "BR| SBT" are the same station
+     * while "ES| DAZN 1" and "AR| DAZN 1" are not — a single string key cannot
+     * express both.
+     */
+    fun groupKey(channel: ChannelEntity): String? {
+        val key = ChannelFacets.of(channel.matchName).portableKey
+        return key.takeIf { it.length >= 3 }
+    }
+
+    /**
+     * Stateful grouping for a list being built in order: [accept] returns true
+     * for the first channel of each station (and for a same-named channel from
+     * a conflicting country, which is a different feed), false for twins.
+     */
+    class Grouper {
+        private val countriesByKey = HashMap<String, MutableList<String?>>()
+
+        fun accept(channel: ChannelEntity): Boolean {
+            val facets = ChannelFacets.of(channel.matchName)
+            val key = facets.portableKey
+            if (key.length < 3) return true
+            val seen = countriesByKey.getOrPut(key) { mutableListOf() }
+            val twin = seen.any { it == null || facets.country == null || it == facets.country }
+            if (!twin) seen.add(facets.country)
+            return !twin
+        }
+    }
+
+    /**
+     * One representative per group, in list order. [keepId] (the channel being
+     * watched) always survives as its group's representative so the zap list
+     * never loses the current channel to a twin.
+     */
+    fun dedupe(channels: List<ChannelEntity>, keepId: Long = -1L): List<ChannelEntity> {
+        val grouper = Grouper()
+        val out = ArrayList<ChannelEntity>(channels.size)
+        for (channel in channels) {
+            val first = grouper.accept(channel)
+            if (first || channel.id == keepId) out.add(channel)
+        }
+        // If keepId was not the first of its group, both it and the earlier twin
+        // are in: drop the twin, keep the watched channel.
+        val keep = channels.firstOrNull { it.id == keepId } ?: return out
+        val keepKey = groupKey(keep) ?: return out
+        val keepCountry = ChannelFacets.of(keep.matchName).country
+        return out.filter { channel ->
+            channel.id == keepId || groupKey(channel) != keepKey ||
+                ChannelFacets.of(channel.matchName).country?.let { it != keepCountry && keepCountry != null } == true
+        }
+    }
+}
+
+/**
+ * Per-source health, learned from real playback: how often a source opened,
+ * how often it failed for good, and when it last failed. Drives the order
+ * automatic failover tries sources in — a stable 720p beats a 4K that drops.
+ * Also remembers the last source that worked for each grouped channel.
+ */
+object NightSourceHealth {
+    private const val PREFS = "night_source_health"
+    private const val COOLDOWN_MS = 10 * 60 * 1000L
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun recordSuccess(context: Context, channel: ChannelEntity) {
+        val p = prefs(context)
+        val key = NightChannelGroups.groupKey(channel)
+        p.edit()
+            .putInt("ok_${channel.id}", p.getInt("ok_${channel.id}", 0) + 1)
+            .apply {
+                if (key != null) putLong("good_$key", channel.id)
+            }
+            .apply()
+    }
+
+    fun recordFailure(context: Context, channel: ChannelEntity) {
+        val p = prefs(context)
+        p.edit()
+            .putInt("bad_${channel.id}", p.getInt("bad_${channel.id}", 0) + 1)
+            .putLong("badAt_${channel.id}", System.currentTimeMillis())
+            .apply()
+    }
+
+    fun lastGoodId(context: Context, channel: ChannelEntity): Long {
+        val key = NightChannelGroups.groupKey(channel) ?: return -1L
+        return prefs(context).getLong("good_$key", -1L)
+    }
+
+    private fun score(context: Context, channelId: Long): Double {
+        val p = prefs(context)
+        val ok = p.getInt("ok_$channelId", 0)
+        val bad = p.getInt("bad_$channelId", 0)
+        if (ok == 0 && bad == 0) return 0.5 // unknown: neutral, quality decides
+        var score = (ok + 1.0) / (ok + bad + 2.0)
+        val badAt = p.getLong("badAt_$channelId", 0L)
+        if (badAt > 0 && System.currentTimeMillis() - badAt < COOLDOWN_MS) score -= 0.5
+        return score
+    }
+
+    /**
+     * Sources in the order to try them for [profile]. The last source that
+     * worked leads (except under Maximum quality / Data saver, where the
+     * quality choice is the point); then health, then quality — ascending
+     * quality for Data saver, descending otherwise.
+     */
+    fun ordered(
+        context: Context,
+        versions: List<ChannelVersion>,
+        profile: NightPrefs.QualityProfile,
+        lastGoodId: Long = -1L,
+    ): List<ChannelVersion> {
+        val quality = when (profile) {
+            NightPrefs.QualityProfile.DATA_SAVER ->
+                compareBy<ChannelVersion> { it.qualityRank }
+            NightPrefs.QualityProfile.STABILITY ->
+                compareBy<ChannelVersion> { kotlin.math.abs(it.qualityRank - 2) }
+            else -> compareByDescending<ChannelVersion> { it.qualityRank }
+        }
+        val healthFirst = profile != NightPrefs.QualityProfile.MAX &&
+            profile != NightPrefs.QualityProfile.DATA_SAVER
+        return versions.sortedWith(
+            compareByDescending<ChannelVersion> {
+                healthFirst && it.channel.id == lastGoodId
+            }.thenByDescending {
+                if (healthFirst) score(context, it.channel.id) else 0.0
+            }.then(quality)
+                .thenBy { it.channel.sortOrder },
+        )
+    }
+}

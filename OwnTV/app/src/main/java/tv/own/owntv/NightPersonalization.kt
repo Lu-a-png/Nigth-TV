@@ -1,0 +1,253 @@
+package tv.own.owntv
+
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Text
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal val NightCyan = Color(0xFF22D3EE)
+internal val NightPanel = Color(0xD90F192A)
+internal val NightMuted = Color(0xFF94A3B8)
+
+/**
+ * Night TV personalization: launcher layout, background (source, scope,
+ * darkening, blur), start behaviour, RAM and quality/stability profiles.
+ * Used both in the launcher dialog and in player Settings, so the user can
+ * always reach it from either surface. Every change saves immediately and
+ * writes the background through to the player when the scope includes it.
+ */
+@Composable
+fun NightPersonalizationPanel(
+    modifier: Modifier = Modifier,
+    onStateChanged: (NightPrefs.State) -> Unit = {},
+) {
+    val context = LocalContext.current
+    var state by remember { mutableStateOf(NightPrefs.read(context)) }
+    val scope = rememberCoroutineScope()
+
+    fun update(next: NightPrefs.State, syncBackground: Boolean = true) {
+        state = next
+        NightPrefs.save(context, next)
+        onStateChanged(next)
+        if (syncBackground) {
+            scope.launch(Dispatchers.IO) {
+                runCatching { NightPrefs.syncBackgroundToPlayer(context, next) }
+            }
+        }
+    }
+
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val path = withContext(Dispatchers.IO) { NightPrefs.ingestCustomBackground(context, uri) }
+                if (path != null) {
+                    update(state.copy(backgroundMode = NightPrefs.BackgroundMode.CUSTOM, customBackgroundPath = path))
+                } else {
+                    Toast.makeText(context, R.string.night_unavailable, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Text(
+            stringResource(R.string.night_personalization_title),
+            color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
+        )
+
+        OptionGroup(
+            title = stringResource(R.string.night_layout),
+            options = listOf(
+                NightPrefs.Layout.FOCUS_IPTV to stringResource(R.string.night_layout_focus),
+                NightPrefs.Layout.APP_GRID to stringResource(R.string.night_layout_grid),
+                NightPrefs.Layout.MINIMAL to stringResource(R.string.night_layout_minimal),
+                NightPrefs.Layout.SIDE_RAIL to stringResource(R.string.night_layout_rail),
+            ),
+            selected = state.layout,
+            onPick = { update(state.copy(layout = it), syncBackground = false) },
+        )
+
+        OptionGroup(
+            title = stringResource(R.string.night_background),
+            options = listOf(
+                NightPrefs.BackgroundMode.WOLF to stringResource(R.string.night_bg_wolf),
+                NightPrefs.BackgroundMode.CUSTOM to stringResource(R.string.night_bg_custom),
+                NightPrefs.BackgroundMode.GRADIENT to stringResource(R.string.night_bg_gradient),
+                NightPrefs.BackgroundMode.BLACK to stringResource(R.string.night_bg_black),
+            ),
+            selected = state.backgroundMode,
+            onPick = { mode ->
+                if (mode == NightPrefs.BackgroundMode.CUSTOM && state.customBackgroundPath.isBlank()) {
+                    imagePicker.launch(arrayOf("image/*"))
+                } else {
+                    update(state.copy(backgroundMode = mode))
+                }
+            },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            NightChip(stringResource(R.string.night_bg_choose), selected = false) {
+                imagePicker.launch(arrayOf("image/*"))
+            }
+            NightChip(stringResource(R.string.night_restore_default), selected = false) {
+                update(state.copy(backgroundMode = NightPrefs.BackgroundMode.WOLF, dimPercent = 45, blurDp = 0))
+            }
+        }
+
+        OptionGroup(
+            title = stringResource(R.string.night_apply_scope),
+            options = listOf(
+                NightPrefs.ApplyScope.LAUNCHER_ONLY to stringResource(R.string.night_scope_launcher),
+                NightPrefs.ApplyScope.LAUNCHER_AND_HOME to stringResource(R.string.night_scope_home),
+                NightPrefs.ApplyScope.EVERYWHERE to stringResource(R.string.night_scope_everywhere),
+            ),
+            selected = state.applyScope,
+            onPick = { update(state.copy(applyScope = it)) },
+        )
+
+        StepperRow(
+            title = stringResource(R.string.night_dim),
+            value = "${state.dimPercent}%",
+            onMinus = { update(state.copy(dimPercent = (state.dimPercent - 5).coerceAtLeast(0))) },
+            onPlus = { update(state.copy(dimPercent = (state.dimPercent + 5).coerceAtMost(85))) },
+        )
+        StepperRow(
+            title = stringResource(R.string.night_blur),
+            value = "${state.blurDp}",
+            onMinus = { update(state.copy(blurDp = (state.blurDp - 2).coerceAtLeast(0))) },
+            onPlus = { update(state.copy(blurDp = (state.blurDp + 2).coerceAtMost(24))) },
+        )
+
+        ToggleRow(
+            title = stringResource(R.string.night_start_launcher),
+            on = state.startWithLauncher,
+            onToggle = { update(state.copy(startWithLauncher = it), syncBackground = false) },
+        )
+        ToggleRow(
+            title = stringResource(R.string.night_show_metrics),
+            on = state.showMetrics,
+            onToggle = { update(state.copy(showMetrics = it), syncBackground = false) },
+        )
+
+        OptionGroup(
+            title = stringResource(R.string.night_ram_profile),
+            options = listOf(
+                NightPrefs.RamProfile.AUTO to stringResource(R.string.night_profile_auto),
+                NightPrefs.RamProfile.LIGHT to stringResource(R.string.night_profile_light),
+                NightPrefs.RamProfile.BALANCED to stringResource(R.string.night_profile_balanced),
+                NightPrefs.RamProfile.QUALITY to stringResource(R.string.night_profile_quality),
+            ),
+            selected = state.ramProfile,
+            onPick = { update(state.copy(ramProfile = it), syncBackground = false) },
+        )
+
+        OptionGroup(
+            title = stringResource(R.string.night_quality_profile),
+            options = listOf(
+                NightPrefs.QualityProfile.AUTO to stringResource(R.string.night_profile_auto),
+                NightPrefs.QualityProfile.MAX to stringResource(R.string.night_profile_max),
+                NightPrefs.QualityProfile.BALANCED to stringResource(R.string.night_profile_balanced),
+                NightPrefs.QualityProfile.STABILITY to stringResource(R.string.night_profile_stability),
+                NightPrefs.QualityProfile.DATA_SAVER to stringResource(R.string.night_profile_data_saver),
+            ),
+            selected = state.qualityProfile,
+            onPick = { update(state.copy(qualityProfile = it), syncBackground = false) },
+        )
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun <T> OptionGroup(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onPick: (T) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = NightCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(options, key = { it.second }) { (value, label) ->
+                NightChip(label, selected = value == selected) { onPick(value) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepperRow(title: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, color = NightCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(220.dp))
+        NightChip("−", selected = false, onClick = onMinus)
+        Text(value, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(64.dp))
+        NightChip("+", selected = false, onClick = onPlus)
+    }
+}
+
+@Composable
+private fun ToggleRow(title: String, on: Boolean, onToggle: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, color = NightCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(320.dp))
+        NightChip(stringResource(R.string.night_on), selected = on) { onToggle(true) }
+        NightChip(stringResource(R.string.night_off), selected = !on) { onToggle(false) }
+    }
+}
+
+@Composable
+internal fun NightChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .background(if (selected) Color(0xFF0E3A4D) else NightPanel, RoundedCornerShape(50))
+            .border(
+                BorderStroke(if (focused || selected) 2.dp else 1.dp, if (focused || selected) NightCyan else Color(0x3338BDF8)),
+                RoundedCornerShape(50),
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+    }
+}
