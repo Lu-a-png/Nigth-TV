@@ -50,10 +50,10 @@ android {
         // CI injects these from the git tag (see .github/workflows/android.yml) so releases never
         // need a manual edit here. Keep the local code high so the inherited OwnTV updater does not
         // offer an upstream APK for this separately-packaged fork.
-        versionCode = (System.getenv("VERSION_CODE") ?: "100301").toInt() // Night TV: sobe a cada versao (0.3.0=100300, 0.3.1=100301...)
+        versionCode = (System.getenv("VERSION_CODE") ?: "100302").toInt() // Night TV: sobe a cada versao (0.3.0=100300, 0.3.1=100301...)
         // CI injects VERSION_NAME from the git tag for releases. Local builds show the fork's own
         // initial version rather than OwnTV's 99.99.99 development placeholder.
-        versionName = System.getenv("VERSION_NAME") ?: "0.3.1"
+        versionName = System.getenv("VERSION_NAME") ?: "0.3.2"
 
         // Opt-in local diagnostic APKs keep the rolling playback trace enabled even when they are
         // release-signed (so they can update an installed production build without changing its data).
@@ -140,9 +140,14 @@ android {
         if (nightKeystore.isFile) {
             create("nighttv") {
                 storeFile = nightKeystore
-                storePassword = "nighttv2026"
+                // Password lives outside the repo: env or ../../night-tv-signing/signing.properties
+                val nightProps = Properties().apply {
+                    val f = File(rootDir, "../../night-tv-signing/signing.properties")
+                    if (f.isFile) f.inputStream().use { load(it) }
+                }
+                storePassword = System.getenv("NIGHTTV_KEYSTORE_PASSWORD") ?: nightProps.getProperty("storePassword")
                 keyAlias = "nighttv"
-                keyPassword = "nighttv2026"
+                keyPassword = System.getenv("NIGHTTV_KEY_PASSWORD") ?: nightProps.getProperty("keyPassword")
             }
         }
         if (releaseKeystore != null) {
@@ -182,7 +187,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (releaseKeystore != null) {
+            if (nightKeystore.isFile) {
+                signingConfig = signingConfigs.getByName("nighttv")
+            } else if (releaseKeystore != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
