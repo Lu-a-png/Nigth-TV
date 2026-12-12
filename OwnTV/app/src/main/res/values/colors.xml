@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch-window background. Matches DarkBackground (#040E0B) so cold start is seamless. -->
+    <color name="owntv_window_bg">#030a1a</color>
+    <!-- Night TV wolf identity in the default brand slot. -->
+    <color name="owntv_icon_bg_eggshell">#030a1a</color>
+    <color name="night_window_bg">#030a1a</color>
+</resources>
