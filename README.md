@@ -1,6 +1,6 @@
 <p align="center">
   <b>Night TV</b><br>
-  <sub>Launcher + player IPTV para Android TV — rápido, moderno e pensado para o controle remoto</sub>
+  <sub>Launcher + Player IPTV para Android TV — rápido, moderno e pensado para o controle remoto</sub>
 </p>
 
 <p align="center">
