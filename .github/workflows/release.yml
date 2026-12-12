@@ -53,8 +53,15 @@ jobs:
           NIGHTTV_KEY_PASSWORD: ${{ secrets.NIGHTTV_KEY_PASSWORD }}
         run: ./gradlew :app:assembleStandardRelease -Powntv.corePath=../OwnTV_Core
 
+      # Nome fixo, sem versao: o link de download nunca muda entre Releases
+      # (releases/latest/download/NightTV.apk), entao o atualizador nao quebra.
+      - name: Nome fixo do APK
+        run: |
+          APK=$(ls OwnTV/app/build/outputs/apk/standard/release/*.apk | head -1)
+          cp "$APK" NightTV.apk
+
       - name: Publicar Release
         uses: softprops/action-gh-release@v2
         with:
-          files: OwnTV/app/build/outputs/apk/standard/release/*.apk
+          files: NightTV.apk
           name: Night TV ${{ steps.ver.outputs.name }}
