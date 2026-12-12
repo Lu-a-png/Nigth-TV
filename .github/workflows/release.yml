@@ -1,0 +1,60 @@
+name: Night TV Release
+
+# Publica o APK assinado com a chave fixa do Night TV numa Release do GitHub.
+# Dispare criando uma tag vX.Y.Z (ex.: v0.3.2). O app verifica as Releases
+# deste repositorio e instala por cima, mantendo lista e ajustes.
+#
+# Segredos necessarios (Settings > Secrets and variables > Actions):
+#   NIGHTTV_KEYSTORE_BASE64  - nighttv.jks em base64
+#   NIGHTTV_KEYSTORE_PASSWORD
+#   NIGHTTV_KEY_PASSWORD
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versao a partir da tag
+        id: ver
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          IFS=. read -r MA MI PA <<< "$TAG"
+          CODE=$((100000 + MA * 10000 + MI * 100 + PA))
+          echo "name=$TAG" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NIGHTTV_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p ../night-tv-signing
+          echo "$KEYSTORE_BASE64" | base64 -d > ../night-tv-signing/nighttv.jks
+
+      - name: Compilar APK
+        working-directory: OwnTV
+        env:
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+          NIGHTTV_KEYSTORE_PASSWORD: ${{ secrets.NIGHTTV_KEYSTORE_PASSWORD }}
+          NIGHTTV_KEY_PASSWORD: ${{ secrets.NIGHTTV_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleStandardRelease -Powntv.corePath=../OwnTV_Core
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: OwnTV/app/build/outputs/apk/standard/release/*.apk
+          name: Night TV ${{ steps.ver.outputs.name }}
