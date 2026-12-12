@@ -2738,6 +2738,7 @@
 4	uri	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	name
 1	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	open
 1	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	owntv
+1	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	owntv://open/$section
 1	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	owntv://open/live
 1	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	owntv://play/episode
 1	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	owntv://play/live
@@ -3363,12 +3364,13 @@
 1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	10
 1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	120
 1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	128MiB
-1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	16MiB
+2	protocol	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	16MiB
 1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	24MiB
 1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	256MiB
 2	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	30
 1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	32MiB
 1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	48MiB
+1	protocol	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	4MiB
 2	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	60
 1	technical	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	64MiB
 1	empty	core/src/main/java/tv/own/owntv/core/player/ProviderLessonStore.kt	\0
@@ -3900,7 +3902,11 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	nav_size
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	nav_style
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	nav_widen
+1	protocol	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	night_deinterlace
 1	technical	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	night_mode
+1	protocol	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	night_tone_mapping
+1	protocol	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	night_upscale_mode
+1	protocol	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	off
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	online_covers
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	online_lyrics
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	open_subtitles_api_key
@@ -7374,6 +7380,8 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	android
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	android-display=${androidDisplayHz()}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	android-surface-size
+1	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	animation
+1	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	anime.glsl
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ao
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	archive didn't start on hardware
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	archive stalled for ${now - stillSince}ms at ${pos}ms
@@ -7407,9 +7415,11 @@
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	cache-secs
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	cache=${getPropertyString("demuxer-cache-duration")}s
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	cache=${m.getPropertyString("demuxer-cache-duration")}s
+1	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	cas.glsl
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	catch-up as HLS refused — asking for MPEG-TS
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	catch-up dropped $dropped frames in ${windowMs / 1000}s at ${fps}fps on hwdec='$hwdec'
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	catch-up path URL rejected — trying timeshift.php fallback
+1	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	cinema
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	clip
 9	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	container-fps
 1	regex	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	could not initialize video chain
@@ -7577,7 +7587,7 @@
 3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	none
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	nonref
 6	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	null
-1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	off
+1	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	off
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	on
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	on2 vp8
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	output audio delay: $ms ms, engine total ${_audioDelayMs.value + ms} ms
@@ -7620,6 +7630,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	select
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	setSurfaceSize
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	setZoomMode: mode=$mode direct=${_directRender.value} aspect=${_videoAspect.value} live=$isLiveContent
+1	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	shaders/$name
 9	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sid
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	simulator
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	slang
@@ -7798,6 +7809,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackSession.kt	DEPRECATION
 1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackSession.kt	OwnTV
 1	compiler	player-core/src/main/java/tv/own/owntv/player/PlaybackSettings.kt	UNCHECKED_CAST
+1	protocol	player-core/src/main/java/tv/own/owntv/player/PlaybackSettings.kt	off
 1	log	player-core/src/main/java/tv/own/owntv/player/PlayerDiagnostics.kt	${e.tag}: ${e.text}
 1	regex	player-core/src/main/java/tv/own/owntv/player/PlayerDiagnostics.kt	(?:\\bhttp(?: error)? |\\bresponse code[:= ]+|\\bstatus(?: code)?[:= ]+)(\\d{3})\\b
 1	log	player-core/src/main/java/tv/own/owntv/player/PlayerDiagnostics.kt	*:S
@@ -7979,4 +7991,3 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/VolumeBoost.kt	volume boost failed: ${it.javaClass.simpleName}
 1	log	player-core/src/main/java/tv/own/owntv/player/VolumeBoost.kt	volume boost unavailable: ${it.javaClass.simpleName}
 1	log	player-core/src/main/java/tv/own/owntv/player/ZapTiming.kt	(zap key press to first frame ${it}ms)
-1	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	owntv://open/$section

@@ -358,6 +358,12 @@ class SettingsViewModel(
     fun setNightMode(enabled: Boolean) { viewModelScope.launch { settings.setNightMode(enabled) } }
     val volumeLevelling: StateFlow<Boolean> = settings.volumeLevelling.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     fun setVolumeLevelling(enabled: Boolean) { viewModelScope.launch { settings.setVolumeLevelling(enabled) } }
+    val deinterlace: StateFlow<Boolean> = settings.deinterlace.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    fun setDeinterlace(enabled: Boolean) { viewModelScope.launch { settings.setDeinterlace(enabled) } }
+    val toneMapping: StateFlow<Boolean> = settings.toneMapping.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    fun setToneMapping(enabled: Boolean) { viewModelScope.launch { settings.setToneMapping(enabled) } }
+    val upscaleMode: StateFlow<String> = settings.upscaleMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "off")
+    fun setUpscaleMode(mode: String) { viewModelScope.launch { settings.setUpscaleMode(mode) } }
 
     // Maximum video quality, tunneled playback (the row exists only where it can work).
     val maxVideoHeightChoices: List<Int> get() = settings.maxVideoHeightChoices

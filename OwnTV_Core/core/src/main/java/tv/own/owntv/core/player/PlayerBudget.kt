@@ -29,6 +29,8 @@ data class PlayerBudget(
      * for any caller that doesn't set it. See `SmartBuffer` in player-core.
      */
     val filmCeilingBytes: Long = 0L,
+    /** True on ~500 MB–1 GB devices: Night TV must stay light enough to never be killed. */
+    val ultraLow: Boolean = false,
 ) {
     companion object {
         /** Aggressive shrink target applied live when the OS signals critical memory pressure. */
@@ -56,6 +58,12 @@ data class PlayerBudget(
             val info = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
             val totalGb = info.totalMem / (1024.0 * 1024.0 * 1024.0)
             return when {
+                totalGb < 1.2 -> PlayerBudget(
+                    // ~500 MB-1 GB sticks/boxes: tiny caches, no preview, cheap framebuffers.
+                    demuxerMaxBytes = "16MiB", demuxerBackBytes = "4MiB",
+                    readaheadSecs = "5", cacheSecs = "10", lowSpec = true,
+                    filmCeilingBytes = 32 * MIB, ultraLow = true,
+                )
                 am.isLowRamDevice || totalGb < 3.0 -> PlayerBudget(
                     // TV-class (1.5–2.5 GB total): keep the whole player well under ~180 MB PSS.
                     demuxerMaxBytes = "48MiB", demuxerBackBytes = "16MiB",

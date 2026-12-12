@@ -13,6 +13,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.crossfade
 import kotlinx.coroutines.flow.first
+import tv.own.owntv.core.database.dao.resolveExistingProfileId
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -172,6 +173,28 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
                 }
             }
         }
+        // Night TV: default channel list from the maintainer's GitHub, seeded once when
+        // the user has no playlist yet. Updating the list there updates every install.
+        appScope.launch {
+            runCatching {
+                val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
+                val profileDao = GlobalContext.get().get<tv.own.owntv.core.database.dao.ProfileDao>()
+                val pid = profileDao.resolveExistingProfileId(settings.activeProfileId.first())
+                    ?: return@runCatching
+                val sources = GlobalContext.get().get<tv.own.owntv.core.repository.SourceRepository>()
+                if (sources.observeSources(pid).first().isEmpty()) {
+                    val importer = GlobalContext.get().get<tv.own.owntv.core.setup.SourceImporter>()
+                    importer.useProfile(pid)
+                    importer.m3u(
+                        name = "Night TV Canais",
+                        url = NIGHT_DEFAULT_LIST_URL,
+                        live = tv.own.owntv.core.sync.SyncScopeChoice.Now,
+                        movies = tv.own.owntv.core.sync.SyncScopeChoice.Off,
+                        series = tv.own.owntv.core.sync.SyncScopeChoice.Off,
+                    )
+                }
+            }
+        }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start",
         // or older than the chosen hours). It reads one small file and touches no database.
         appScope.launch {
@@ -284,7 +307,7 @@ internal fun imageMemoryCacheBytes(
     lowRam: Boolean,
     profile: NightPrefs.RamProfile = NightPrefs.RamProfile.AUTO,
 ): Long {
-    val base = if (lowRam) (heapBytes * 0.10).toLong()
+    val base = if (lowRam) (heapBytes * 0.06).toLong()
         else minOf((heapBytes * 0.15).toLong(), 64L * 1024 * 1024)
     val factor = when (profile) {
         NightPrefs.RamProfile.LIGHT -> 0.5
@@ -292,5 +315,5 @@ internal fun imageMemoryCacheBytes(
         NightPrefs.RamProfile.QUALITY -> 1.5
         NightPrefs.RamProfile.AUTO -> 1.0
     }
-    return (base * factor).toLong().coerceAtLeast(8L * 1024 * 1024)
+    return (base * factor).toLong().coerceAtLeast(4L * 1024 * 1024)
 }

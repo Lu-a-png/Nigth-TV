@@ -493,7 +493,7 @@ fun LiveScreen(
     val playlistMarks by vm.playlistMarks.collectAsStateWithLifecycle()
     // Separate panels keeps the categories on screen; the Stage layout opens them as a sheet on Left.
     val separate = liveLayout == tv.own.owntv.core.settings.SettingsRepository.LiveLayout.SEPARATE && lockedKey == null
-    var categoriesOpen by remember { mutableStateOf(false) }
+    var categoriesOpen by remember { mutableStateOf(true) } // Night TV: categories column on the left when entering Live
     var sheetHadFocus by remember { mutableStateOf(false) }
     // The current channel's row. After a long-press that row carries contextFocus instead of selFocus
     // (gridFocusTarget prefers it), so both are tried before falling back to the first row.

@@ -16,7 +16,7 @@ object NightPrefs {
     const val EXTRA_OPEN_PLAYER = "night_open_player"
     const val EXTRA_OPEN_SECTION = "night_open_section"
 
-    enum class Layout { FOCUS_IPTV, APP_GRID, MINIMAL, SIDE_RAIL }
+    enum class Layout { FOCUS_IPTV, MINIMAL, SIDE_RAIL }
     enum class BackgroundMode { WOLF, CUSTOM, GRADIENT, BLACK }
     enum class ApplyScope { LAUNCHER_ONLY, LAUNCHER_AND_HOME, EVERYWHERE }
     enum class RamProfile { AUTO, LIGHT, BALANCED, QUALITY }
@@ -146,4 +146,5 @@ object NightPrefs {
 /** One-shot navigation requests from the Night launcher into player settings pages. */
 object NightNavigation {
     @Volatile var pendingSettingsTab: String? = null
+    @Volatile var fromLauncher: Boolean = false
 }

@@ -14,6 +14,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -34,6 +35,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +66,9 @@ import java.io.File
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 private val Night = Color(0xFF050A14)
 
@@ -80,12 +85,8 @@ class NightLauncherActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 NightLauncher(
-                    openPlayer = { section ->
-                        startActivity(Intent(this, MainActivity::class.java).apply {
-                            putExtra(NightPrefs.EXTRA_OPEN_PLAYER, true)
-                            if (section != null) putExtra(NightPrefs.EXTRA_OPEN_SECTION, section)
-                        })
-                    },
+                    openPlayer = { section -> openPlayerSection(section) },
+                    openChannel = { channel -> openPlayerChannel(channel) },
                     openSystemSettings = { startActivity(Intent(Settings.ACTION_SETTINGS)) },
                     openWifi = {
                         runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
@@ -97,11 +98,43 @@ class NightLauncherActivity : ComponentActivity() {
     }
 }
 
-private data class InstalledApp(val label: String, val packageName: String)
+/**
+ * Opens the player through the launcher activity that is enabled right now.
+ * MainActivity by name crashes when another icon colour is applied (that
+ * component is disabled), which closed the app on every IPTV tile.
+ */
+private fun android.app.Activity.openPlayerSection(section: String?) {
+    runCatching {
+        startActivity(Intent().apply {
+            component = tv.own.owntv.core.brand.AppIconSwitcher.launchComponent(this@openPlayerSection)
+            putExtra(NightPrefs.EXTRA_OPEN_PLAYER, true)
+            if (section != null) putExtra(NightPrefs.EXTRA_OPEN_SECTION, section)
+        })
+    }.onFailure {
+        android.widget.Toast.makeText(this, R.string.night_open_failed, android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+
+private fun android.app.Activity.openPlayerChannel(channel: tv.own.owntv.core.database.entity.ChannelEntity) {
+    runCatching {
+        startActivity(Intent(Intent.ACTION_VIEW).apply {
+            component = tv.own.owntv.core.brand.AppIconSwitcher.launchComponent(this@openPlayerChannel)
+            data = tv.own.owntv.core.launcher.LauncherDeepLink.Live(
+                sourceId = channel.sourceId, itemId = channel.id,
+            ).toUri()
+            putExtra(NightPrefs.EXTRA_OPEN_PLAYER, true)
+        })
+    }.onFailure {
+        android.widget.Toast.makeText(this, R.string.night_open_failed, android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+
+private data class InstalledApp(val label: String, val packageName: String, val icon: android.graphics.drawable.Drawable?)
 
 @Composable
 private fun NightLauncher(
     openPlayer: (String?) -> Unit,
+    openChannel: (tv.own.owntv.core.database.entity.ChannelEntity) -> Unit,
     openSystemSettings: () -> Unit,
     openWifi: () -> Unit,
 ) {
@@ -115,14 +148,73 @@ private fun NightLauncher(
     var showAppLibrary by remember { mutableStateOf(false) }
     var showFavoritePicker by remember { mutableStateOf(false) }
     var showPersonalize by remember { mutableStateOf(false) }
+    var crashReport by remember {
+        mutableStateOf(
+            runCatching {
+                val f = java.io.File(java.io.File(context.filesDir, "diagnostics"), "last_crash.txt")
+                if (f.exists() && System.currentTimeMillis() - f.lastModified() < 15 * 60 * 1000) {
+                    f.readText().take(1500)
+                } else null
+            }.getOrNull(),
+        )
+    }
     val prefs = remember { context.getSharedPreferences("night_launcher", Context.MODE_PRIVATE) }
     var favoritePackages by remember {
         mutableStateOf(prefs.getStringSet("favorite_packages", emptySet())?.toList() ?: emptyList())
     }
     val favorites = apps.filter { it.packageName in favoritePackages }
+    var channels by remember {
+        mutableStateOf(emptyList<tv.own.owntv.core.database.entity.ChannelEntity>())
+    }
+    var coverage by remember { mutableStateOf(Triple(true, true, true)) }
+    // Reload playlists/channels every time the launcher comes back to front:
+    // a playlist added inside the player must show here without restarting.
+    var resumeTick by remember { mutableStateOf(0) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(resumeTick) {
+        coverage = runCatching {
+            val settings: tv.own.owntv.core.settings.SettingsRepository = org.koin.core.context.GlobalContext.get().get()
+            val sourceDao: tv.own.owntv.core.database.dao.SourceDao = org.koin.core.context.GlobalContext.get().get()
+            val profileId = settings.activeProfileIdNow()
+            val sources = (if (profileId < 0) emptyList() else sourceDao.observeForProfile(profileId).first())
+                .ifEmpty { sourceDao.observeAll().first() }
+            // Several playlists work together: a section is covered when ANY
+            // playlist provides it (one for channels, another for movies...).
+            Triple(
+                sources.any { it.syncLive },
+                sources.any { it.syncMovies },
+                sources.any { it.syncSeries },
+            )
+        }.getOrDefault(Triple(true, true, true))
+        channels = runCatching {
+            val settings: tv.own.owntv.core.settings.SettingsRepository = org.koin.core.context.GlobalContext.get().get()
+            val dao: tv.own.owntv.core.database.dao.ChannelDao = org.koin.core.context.GlobalContext.get().get()
+            val profileId = settings.activeProfileIdNow()
+            val favs = if (profileId < 0) emptyList() else dao.favoritesListAlpha(profileId).first()
+            val recent = if (profileId < 0) emptyList() else dao.recentlyWatched(profileId, 24).first()
+            val picked = NightChannelGroups.dedupe(favs + recent).take(24)
+            picked.ifEmpty {
+                // Just added a playlist: show its first channels, not an empty row.
+                val sourceDao: tv.own.owntv.core.database.dao.SourceDao =
+                    org.koin.core.context.GlobalContext.get().get()
+                val ids = sourceDao.observeAll().first().filter { it.syncLive }.map { it.id }
+                if (ids.isEmpty()) emptyList()
+                else NightChannelGroups.dedupe(dao.allForSources(ids, 60)).take(24)
+            }
+        }.getOrDefault(emptyList())
+    }
 
     LaunchedEffect(Unit) {
-        apps = installedApps(context)
+        apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { installedApps(context) }
+    }
+    LaunchedEffect(Unit) {
         while (true) {
             now = Date()
             if (state.showMetrics) {
@@ -130,7 +222,7 @@ private fun NightLauncher(
                 temperature = readTemperature(context)
                 cpu = readCpuUsage(context)
             }
-            delay(5_000)
+            delay(3_000)
         }
     }
 
@@ -140,6 +232,7 @@ private fun NightLauncher(
             NightPrefs.Layout.SIDE_RAIL -> Row(Modifier.fillMaxSize()) {
                 SideRail(
                     onLive = { openPlayer("live") },
+                    onSports = { openPlayer("sports") },
                     onMovies = { openPlayer("movies") },
                     onSeries = { openPlayer("series") },
                     onApps = { showAppLibrary = true },
@@ -148,42 +241,74 @@ private fun NightLauncher(
                     onSettings = { openPlayer("settings") },
                 )
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().padding(horizontal = 36.dp, vertical = 24.dp),
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 36.dp, vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     Header(now, state.showMetrics, memory, cpu, temperature)
+                    ActionRow(
+                        onPersonalize = { showPersonalize = true },
+                        onDns = { openPlayer("dns") },
+                        onWifi = openWifi,
+                        onPlayerSettings = { openPlayer("settings") },
+                        onSystemSettings = openSystemSettings,
+                        onOptimize = {
+                            runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
+                            memory = readMemory(context)
+                            Toast.makeText(context, R.string.night_optimized, Toast.LENGTH_LONG).show()
+                        },
+                    )
+                    ChannelsRow(channels, openChannel, openPlayer)
                     FavoritesRow(favorites, openPlayer, { showAppLibrary = true }, { showFavoritePicker = true })
                     AppsRow(apps)
                 }
             }
             NightPrefs.Layout.MINIMAL -> Column(
-                Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 36.dp),
+                Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 48.dp, vertical = 36.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(26.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Spacer(Modifier.height(36.dp))
+                Spacer(Modifier.height(4.dp))
                 Image(
                     painterResource(R.drawable.night_logo), contentDescription = null,
-                    modifier = Modifier.size(120.dp).clip(RoundedCornerShape(24.dp)),
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)),
                 )
                 Text(
                     DateFormat.getTimeFormat(context).format(now),
-                    color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.SemiBold,
+                    color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     DateFormat.getMediumDateFormat(context).format(now),
                     color = NightMuted, fontSize = 18.sp,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     FavoriteTile(stringResource(R.string.night_live_tv), stringResource(R.string.night_last_channel), onClick = { openPlayer("live") }, accent = NightCyan)
+                    FavoriteTile(stringResource(R.string.night_sports), stringResource(R.string.night_sports_subtitle), onClick = { openPlayer("sports") }, accent = Color(0xFFF59E0B))
                     FavoriteTile(stringResource(R.string.night_movies), stringResource(R.string.night_continue), onClick = { openPlayer("movies") }, accent = Color(0xFF38BDF8))
                     FavoriteTile(stringResource(R.string.night_series), stringResource(R.string.night_continue), onClick = { openPlayer("series") }, accent = Color(0xFF818CF8))
                     FavoriteTile(stringResource(R.string.night_all_apps), stringResource(R.string.night_app_library), onClick = { showAppLibrary = true }, accent = Color(0xFFFBBF24))
                     FavoriteTile(stringResource(R.string.night_personalize), stringResource(R.string.night_background), onClick = { showPersonalize = true }, accent = Color(0xFF34D399))
                 }
+                ChannelsRow(channels, openChannel, openPlayer)
+                ActionRow(
+                    onPersonalize = { showPersonalize = true },
+                    onDns = { openPlayer("dns") },
+                    onWifi = openWifi,
+                    onPlayerSettings = { openPlayer("settings") },
+                    onSystemSettings = openSystemSettings,
+                    onOptimize = {
+                        runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
+                        memory = readMemory(context)
+                        Toast.makeText(context, R.string.night_optimized, Toast.LENGTH_LONG).show()
+                    },
+                )
             }
             else -> Column(
-                Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 24.dp),
+                Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 42.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Header(now, state.showMetrics, memory, cpu, temperature)
@@ -199,48 +324,62 @@ private fun NightLauncher(
                         Toast.makeText(context, R.string.night_optimized, Toast.LENGTH_LONG).show()
                     },
                 )
-                if (state.layout == NightPrefs.Layout.FOCUS_IPTV) {
+                run {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         HeroTile(
-                            stringResource(R.string.night_live_tv), stringResource(R.string.night_last_channel),
-                            onClick = { openPlayer("live") }, accent = NightCyan, modifier = Modifier.weight(1.4f),
+                            stringResource(R.string.night_live_tv),
+                            stringResource(if (coverage.first) R.string.night_channels_subtitle else R.string.night_add_channels_list),
+                            onClick = { openPlayer(if (coverage.first) "live" else "sources") },
+                            accent = NightCyan, modifier = Modifier.weight(1.4f),
                         )
                         HeroTile(
-                            stringResource(R.string.night_movies), stringResource(R.string.night_continue),
-                            onClick = { openPlayer("movies") }, accent = Color(0xFF38BDF8), modifier = Modifier.weight(1f),
+                            stringResource(R.string.night_sports),
+                            stringResource(if (coverage.first) R.string.night_sports_subtitle else R.string.night_add_channels_list),
+                            onClick = { openPlayer(if (coverage.first) "sports" else "sources") },
+                            accent = Color(0xFFF59E0B), modifier = Modifier.weight(1f),
                         )
                         HeroTile(
-                            stringResource(R.string.night_series), stringResource(R.string.night_continue),
-                            onClick = { openPlayer("series") }, accent = Color(0xFF818CF8), modifier = Modifier.weight(1f),
+                            stringResource(R.string.night_movies),
+                            stringResource(if (coverage.second) R.string.night_movies_subtitle else R.string.night_add_movies_list),
+                            onClick = { openPlayer(if (coverage.second) "movies" else "sources") },
+                            accent = Color(0xFF38BDF8), modifier = Modifier.weight(1f),
+                        )
+                        HeroTile(
+                            stringResource(R.string.night_series),
+                            stringResource(if (coverage.third) R.string.night_series_subtitle else R.string.night_add_series_list),
+                            onClick = { openPlayer(if (coverage.third) "series" else "sources") },
+                            accent = Color(0xFF818CF8), modifier = Modifier.weight(1f),
                         )
                         HeroTile(
                             stringResource(R.string.night_add_playlist), stringResource(R.string.night_m3u_xtream),
                             onClick = { openPlayer("sources") }, accent = Color(0xFF34D399), modifier = Modifier.weight(1f),
                         )
                     }
+                    ChannelsRow(channels, openChannel, openPlayer)
                     FavoritesRow(favorites, openPlayer, { showAppLibrary = true }, { showFavoritePicker = true })
                     AppsRow(apps)
-                } else {
-                    // APP_GRID: favorites first, then the library in rows of six.
-                    FavoritesRow(favorites, openPlayer, { showAppLibrary = true }, { showFavoritePicker = true })
-                    SectionTitle(stringResource(R.string.night_apps), Color(0xFFFBBF24))
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(apps.chunked(6), key = { it.first().packageName }) { rowApps ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                rowApps.forEach { app ->
-                                    FavoriteTile(
-                                        app.label, app.packageName,
-                                        onClick = { launchPackage(context, app.packageName) },
-                                        accent = Color(0xFFFBBF24), compact = true,
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
 
+        if (crashReport != null) {
+            Dialog(onDismissRequest = { crashReport = null }) {
+                Column(
+                    Modifier.fillMaxWidth().background(Color(0xFF101B2D), RoundedCornerShape(20.dp)).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(R.string.night_crash_title), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.night_crash_hint), color = NightMuted, fontSize = 13.sp)
+                    Text(crashReport.orEmpty(), color = Color(0xFFBFE3FF), fontSize = 11.sp)
+                    NightChip(stringResource(R.string.night_close), selected = true) {
+                        runCatching {
+                            java.io.File(java.io.File(context.filesDir, "diagnostics"), "last_crash.txt").delete()
+                        }
+                        crashReport = null
+                    }
+                }
+            }
+        }
         if (showAppLibrary) AppLibraryDialog(
             apps = apps,
             title = stringResource(R.string.night_all_apps),
@@ -393,6 +532,25 @@ private fun FavoritesRow(
     onAddFavorite: () -> Unit,
 ) {
     val context = LocalContext.current
+    var showIptvMenu by remember { mutableStateOf(false) }
+    if (showIptvMenu) {
+        Dialog(onDismissRequest = { showIptvMenu = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(
+                Modifier.background(Color(0xFF101B2D), RoundedCornerShape(20.dp)).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(stringResource(R.string.night_iptv), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    FavoriteTile(stringResource(R.string.night_live_tv), stringResource(R.string.night_channels_subtitle),
+                        onClick = { showIptvMenu = false; openPlayer("live") }, accent = NightCyan, compact = true)
+                    FavoriteTile(stringResource(R.string.night_movies), stringResource(R.string.night_movies_subtitle),
+                        onClick = { showIptvMenu = false; openPlayer("movies") }, accent = Color(0xFF38BDF8), compact = true)
+                    FavoriteTile(stringResource(R.string.night_series), stringResource(R.string.night_series_subtitle),
+                        onClick = { showIptvMenu = false; openPlayer("series") }, accent = Color(0xFF818CF8), compact = true)
+                }
+            }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.night_favorites), NightCyan)
@@ -403,7 +561,7 @@ private fun FavoritesRow(
             item {
                 FavoriteTile(
                     stringResource(R.string.night_iptv), stringResource(R.string.night_live_movies_series),
-                    onClick = { openPlayer(null) }, accent = NightCyan,
+                    onClick = { showIptvMenu = true }, accent = NightCyan,
                 )
             }
             item {
@@ -419,10 +577,46 @@ private fun FavoritesRow(
                 )
             }
             items(favorites, key = { "favorite-${it.packageName}" }) { app ->
-                FavoriteTile(
-                    app.label, app.packageName,
-                    onClick = { launchPackage(context, app.packageName) }, accent = NightCyan,
-                )
+                AppTile(app, accent = NightCyan) { launchPackage(context, app.packageName) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelsRow(
+    channels: List<tv.own.owntv.core.database.entity.ChannelEntity>,
+    openChannel: (tv.own.owntv.core.database.entity.ChannelEntity) -> Unit,
+    openPlayer: (String?) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle(stringResource(R.string.night_channels), NightCyan)
+        if (channels.isEmpty()) {
+            FavoriteTile(
+                stringResource(R.string.night_no_channels), stringResource(R.string.night_no_channels_hint),
+                onClick = { openPlayer("live") }, accent = NightCyan,
+            )
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(channels, key = { "channel-${it.id}" }) { channel ->
+                    FocusTile(onClick = { openChannel(channel) }, modifier = Modifier.width(214.dp).height(120.dp)) {
+                        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                            if (!channel.logoUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = channel.logoUrl, contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.height(44.dp).fillMaxWidth(),
+                                )
+                            } else {
+                                Text(stringResource(R.string.night_card_symbol), color = NightCyan, fontSize = 23.sp)
+                            }
+                            Text(
+                                channel.name, color = Color.White, fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -439,11 +633,7 @@ private fun AppsRow(apps: List<InstalledApp>) {
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(apps.take(24), key = { it.packageName }) { app ->
-                FavoriteTile(
-                    app.label, app.packageName,
-                    onClick = { launchPackage(context, app.packageName) },
-                    accent = Color(0xFFFBBF24), compact = true,
-                )
+                AppTile(app, accent = Color(0xFFFBBF24), compact = true) { launchPackage(context, app.packageName) }
             }
         }
     }
@@ -452,6 +642,7 @@ private fun AppsRow(apps: List<InstalledApp>) {
 @Composable
 private fun SideRail(
     onLive: () -> Unit,
+    onSports: () -> Unit,
     onMovies: () -> Unit,
     onSeries: () -> Unit,
     onApps: () -> Unit,
@@ -460,29 +651,28 @@ private fun SideRail(
     onSettings: () -> Unit,
 ) {
     Column(
-        Modifier.width(120.dp).fillMaxHeight()
+        Modifier.width(168.dp).fillMaxHeight()
             .background(Color(0xB30A1424))
-            .padding(vertical = 24.dp, horizontal = 14.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 20.dp, horizontal = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Image(
             painterResource(R.drawable.night_logo), contentDescription = null,
             modifier = Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)),
         )
         RailButton(stringResource(R.string.night_live_tv), onLive)
+        RailButton(stringResource(R.string.night_sports), onSports)
         RailButton(stringResource(R.string.night_movies), onMovies)
         RailButton(stringResource(R.string.night_series), onSeries)
         RailButton(stringResource(R.string.night_all_apps), onApps)
-        RailButton(stringResource(R.string.night_personalize), onPersonalize)
-        RailButton(stringResource(R.string.night_dns), onDns)
-        RailButton(stringResource(R.string.night_settings), onSettings)
     }
 }
 
 @Composable
 private fun RailButton(label: String, onClick: () -> Unit) {
-    FocusTile(onClick = onClick, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+    FocusTile(onClick = onClick, modifier = Modifier.fillMaxWidth().height(48.dp)) {
         Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
@@ -567,6 +757,26 @@ private fun FavoriteTile(title: String, subtitle: String, onClick: () -> Unit, a
 }
 
 @Composable
+private fun AppTile(app: InstalledApp, accent: Color, compact: Boolean = false, onClick: () -> Unit) {
+    FocusTile(onClick = onClick, modifier = Modifier.width(if (compact) 180.dp else 214.dp).height(if (compact) 96.dp else 120.dp)) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            if (app.icon != null) {
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(app.icon) } },
+                    modifier = Modifier.size(if (compact) 36.dp else 48.dp),
+                )
+            } else {
+                Text(stringResource(R.string.night_card_symbol), color = accent, fontSize = if (compact) 18.sp else 23.sp)
+            }
+            Text(
+                app.label, color = Color.White, fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 private fun FocusTile(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.05f else 1f, label = "focus scale")
@@ -597,7 +807,7 @@ private fun greeting(context: Context, date: Date): String {
 private fun installedApps(context: Context): List<InstalledApp> = runCatching {
     context.packageManager.getInstalledApplications(0)
         .filter { it.packageName != context.packageName && context.packageManager.getLaunchIntentForPackage(it.packageName) != null }
-        .map { InstalledApp(context.packageManager.getApplicationLabel(it).toString(), it.packageName) }
+        .map { InstalledApp(context.packageManager.getApplicationLabel(it).toString(), it.packageName, runCatching { context.packageManager.getApplicationIcon(it) }.getOrNull()) }
         .sortedBy { it.label.lowercase(Locale.getDefault()) }
 }.getOrDefault(emptyList())
 
@@ -606,30 +816,21 @@ private fun readMemory(context: Context): String = runCatching {
     val info = ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
     val usedMb = (info.totalMem - info.availMem) / (1024 * 1024)
     val totalMb = info.totalMem / (1024 * 1024)
-    context.getString(R.string.night_memory_format, usedMb / 1024, totalMb / 1024)
+    context.getString(R.string.night_memory_format, usedMb / 1024f, totalMb / 1024f)
 }.getOrDefault(context.getString(R.string.night_unavailable))
 
 private var previousCpuSample: Pair<Long, Long>? = null
 
 private fun readCpuUsage(context: Context): String = runCatching {
-    val values = File("/proc/stat").useLines { it.first().trim().split(Regex("\\s+")).drop(1).map(String::toLong) }
-    val idle = values[3] + values.getOrElse(4) { 0L }
-    val total = values.take(8).sum()
+    val cpuMs = android.os.Process.getElapsedCpuTime()
+    val wallMs = android.os.SystemClock.elapsedRealtime()
     val previous = previousCpuSample
-    previousCpuSample = total to idle
-    if (previous == null) {
+    previousCpuSample = cpuMs to wallMs
+    if (previous == null || wallMs <= previous.second) {
         context.getString(R.string.night_percent_unavailable)
     } else {
-        val deltaTotal = total - previous.first
-        val deltaIdle = idle - previous.second
-        if (deltaTotal <= 0) {
-            context.getString(R.string.night_percent_unavailable)
-        } else {
-            context.getString(
-                R.string.night_percent_format,
-                (((deltaTotal - deltaIdle) * 100) / deltaTotal).coerceIn(0, 100),
-            )
-        }
+        val pct = ((cpuMs - previous.first) * 100 / (wallMs - previous.second)).toInt()
+        context.getString(R.string.night_percent_format, pct.coerceIn(0, 100))
     }
 }.getOrDefault(context.getString(R.string.night_percent_unavailable))
 

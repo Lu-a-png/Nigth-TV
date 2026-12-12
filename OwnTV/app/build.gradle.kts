@@ -50,10 +50,10 @@ android {
         // CI injects these from the git tag (see .github/workflows/android.yml) so releases never
         // need a manual edit here. Keep the local code high so the inherited OwnTV updater does not
         // offer an upstream APK for this separately-packaged fork.
-        versionCode = (System.getenv("VERSION_CODE") ?: "99999").toInt()
+        versionCode = (System.getenv("VERSION_CODE") ?: "100301").toInt() // Night TV: sobe a cada versao (0.3.0=100300, 0.3.1=100301...)
         // CI injects VERSION_NAME from the git tag for releases. Local builds show the fork's own
         // initial version rather than OwnTV's 99.99.99 development placeholder.
-        versionName = System.getenv("VERSION_NAME") ?: "0.2.0"
+        versionName = System.getenv("VERSION_NAME") ?: "0.3.1"
 
         // Opt-in local diagnostic APKs keep the rolling playback trace enabled even when they are
         // release-signed (so they can update an installed production build without changing its data).
@@ -133,7 +133,18 @@ android {
             ?: localSigningProps.getProperty(property)
 
     val releaseKeystore = signingValue("KEYSTORE_FILE", "owntv.keystoreFile")
+    // Night TV: fixed signing key so every build updates over the previous one
+    // (GitHub release -> in-app update). Keystore lives outside the repo.
+    val nightKeystore = File(rootDir, "../../night-tv-signing/nighttv.jks")
     signingConfigs {
+        if (nightKeystore.isFile) {
+            create("nighttv") {
+                storeFile = nightKeystore
+                storePassword = "nighttv2026"
+                keyAlias = "nighttv"
+                keyPassword = "nighttv2026"
+            }
+        }
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
@@ -158,6 +169,9 @@ android {
             // block at the bottom of this file (see docs/internationalization.md 0b, "Pseudolocales must
             // survive the filter").
             isPseudoLocalesEnabled = true
+            if (nightKeystore.isFile) {
+                signingConfig = signingConfigs.getByName("nighttv")
+            }
         }
         release {
             // Stable AGP release optimization API. Keep both code and resource shrinking enabled;

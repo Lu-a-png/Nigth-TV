@@ -461,6 +461,9 @@ class SettingsRepository(private val context: Context, private val localeStore: 
         val AUDIO_PASSTHROUGH = booleanPreferencesKey("audio_passthrough")
         val NIGHT_MODE = booleanPreferencesKey("night_mode")
         val VOLUME_LEVELLING = booleanPreferencesKey("volume_levelling")
+        val DEINTERLACE = booleanPreferencesKey("night_deinterlace")
+        val TONE_MAPPING = booleanPreferencesKey("night_tone_mapping")
+        val UPSCALE_MODE = stringPreferencesKey("night_upscale_mode")
         val MAX_VIDEO_HEIGHT = intPreferencesKey("max_video_height")
         val MOBILE_DATA_MAX_VIDEO_HEIGHT = intPreferencesKey("mobile_data_max_video_height")
         val TUNNELED_PLAYBACK = booleanPreferencesKey("tunneled_playback")
@@ -1563,7 +1566,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
      */
     enum class VodLayout { SEPARATE, CINEMATIC }
     val vodLayout: Flow<VodLayout> = prefsFlow { prefs ->
-        prefs[Keys.VOD_LAYOUT]?.let { runCatching { VodLayout.valueOf(it) }.getOrNull() } ?: VodLayout.CINEMATIC
+        prefs[Keys.VOD_LAYOUT]?.let { runCatching { VodLayout.valueOf(it) }.getOrNull() } ?: VodLayout.SEPARATE
     }
     suspend fun setVodLayout(layout: VodLayout) {
         context.dataStore.edit { it[Keys.VOD_LAYOUT] = layout.name }
@@ -1575,7 +1578,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
      */
     enum class LiveLayout { STAGE, SEPARATE }
     val liveLayout: Flow<LiveLayout> = prefsFlow { prefs ->
-        prefs[Keys.LIVE_LAYOUT]?.let { runCatching { LiveLayout.valueOf(it) }.getOrNull() } ?: LiveLayout.STAGE
+        prefs[Keys.LIVE_LAYOUT]?.let { runCatching { LiveLayout.valueOf(it) }.getOrNull() } ?: LiveLayout.SEPARATE
     }
     suspend fun setLiveLayout(layout: LiveLayout) {
         context.dataStore.edit { it[Keys.LIVE_LAYOUT] = layout.name }
@@ -2007,6 +2010,24 @@ class SettingsRepository(private val context: Context, private val localeStore: 
 
     suspend fun setVolumeLevelling(enabled: Boolean) {
         context.dataStore.edit { it[Keys.VOLUME_LEVELLING] = enabled }
+    }
+
+    /** Night TV: deinterlace 1080i feeds in mpv (bwdif). Off by default. */
+    val deinterlace: Flow<Boolean> = prefsFlow { it[Keys.DEINTERLACE] ?: false }
+    suspend fun setDeinterlace(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.DEINTERLACE] = enabled }
+    }
+
+    /** Night TV: HDR to SDR tone mapping in mpv (hable). Off by default. */
+    val toneMapping: Flow<Boolean> = prefsFlow { it[Keys.TONE_MAPPING] ?: false }
+    suspend fun setToneMapping(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.TONE_MAPPING] = enabled }
+    }
+
+    /** Night TV experimental upscale shader: off, cinema or animation. */
+    val upscaleMode: Flow<String> = prefsFlow { it[Keys.UPSCALE_MODE] ?: "off" }
+    suspend fun setUpscaleMode(mode: String) {
+        context.dataStore.edit { it[Keys.UPSCALE_MODE] = mode }
     }
 
     /** The choices for the highest picture played (lines; 0 = Auto, no limit). */
@@ -2674,7 +2695,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
     }
 
     /** Whether focusing a channel auto-plays it in the Live preview pane. */
-    val livePreviewEnabled: Flow<Boolean> = prefsFlow { it[Keys.LIVE_PREVIEW] ?: true }
+    val livePreviewEnabled: Flow<Boolean> = prefsFlow { it[Keys.LIVE_PREVIEW] ?: !tv.own.owntv.core.player.PlayerBudget.of(context).ultraLow }
 
     /** False only while a saved, enabled Live layout has intentionally hidden its preview panel. */
     val livePreviewPanelActive: Flow<Boolean> = prefsFlow { !livePreviewPanelHidden(it) }

@@ -236,6 +236,7 @@ open class MainActivity : ComponentActivity() {
             // Then until the shell is on the start-up screen, so Home does not flash first.
             !startupSettled && now < readyAt + STARTUP_SETTLE_TIMEOUT_MS
         }
+        NightNavigation.fromLauncher = intent.getBooleanExtra(NightPrefs.EXTRA_OPEN_PLAYER, false)
         pendingDeepLink = LauncherDeepLink.parse(intent.data)
             ?: intent.getStringExtra(NightPrefs.EXTRA_OPEN_SECTION)
                 ?.let { LauncherDeepLink.OpenSection(it) }

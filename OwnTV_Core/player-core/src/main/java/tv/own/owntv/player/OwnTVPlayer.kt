@@ -1024,6 +1024,9 @@ class OwnTVPlayer(
                 forceFullProbe = item.forceFullProbe,
                 // Error tolerance: this load's retry rung, or a stream already caught needing it this session.
                 tolerant = item.tolerantDemuxThisLoad || LiveStreamQuirks.needsTolerantDemux(url),
+                deinterlace = playbackSettings.value?.deinterlace ?: false,
+                toneMapping = playbackSettings.value?.toneMapping ?: false,
+                upscaleShaderPath = nightUpscaleShaderPath(playbackSettings.value?.upscaleMode),
             ),
         )
         o.options.forEach { (name, value) -> setPropertyString(name, value) }
@@ -6592,3 +6595,19 @@ internal data class ItemState(
      *  track stays empty under hwdec. While a CC track is selected we decode in software. */
     @field:Volatile var ccSoftwareOverride: Boolean = false,
 )
+
+/** Night TV experimental upscale: copy the bundled shader to filesDir and return its path. */
+private fun OwnTVPlayer.nightUpscaleShaderPath(mode: String?): String {
+    val name = when (mode) {
+        "cinema" -> "cas.glsl"
+        "animation" -> "anime.glsl"
+        else -> return ""
+    }
+    return runCatching {
+        val file = java.io.File(appContext.filesDir, name)
+        appContext.assets.open("shaders/$name").use { input ->
+            file.outputStream().use { output -> input.copyTo(output) }
+        }
+        file.absolutePath
+    }.getOrDefault("")
+}

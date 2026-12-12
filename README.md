@@ -175,6 +175,19 @@ OwnTV oficial não são atualizações do Night TV. Mais detalhes em
 
 ---
 
+## 📝 Registro de versões
+
+- **0.3.0** — Esportes no modo Minimalista; modo Lateral sem comandos duplicados; Configurações › Rápido abre com "Voltar ao início do Night TV" e as opções novas no topo. Código interno de versão passa a subir a cada atualização (0.3.0 = 100300) para o aparelho aceitar atualizar por cima.
+- **0.2.9** — Upscale experimental (Desligado/Cinema/Animação, shader no motor mpv); nivelamento de volume, modo noturno (áudio), desentrelaçar canais 1080i e tone mapping HDR em Configurações › Rápido; Lateral rolável com Personalizar/DNS/Wi-Fi/Otimizar/Loja sempre visíveis; faixa ultra-leve para aparelhos de ~500 MB de RAM mantendo todas as funções.
+- **0.2.7** — Removido o modo Grade de aplicativos (fechava o app e impedia reentrar); aparelhos presos nele voltam ao Foco IPTV sem apagar dados.
+- **0.2.6** — Atalhos abrem exatamente o que nomeiam (TV ao vivo/Filmes/Séries); bloco IPTV dos Favoritos abre só o menu TV ao vivo/Filmes/Séries; fileira renomeada para "Canais recentes"; CPU real no cabeçalho.
+- **0.2.5** — Atalho Esportes na tela inicial; menu antigo da base nunca aparece ao entrar pelo launcher; launcher recarrega listas/canais ao voltar do player; aviso de atualização do projeto original desligado.
+- **0.2.4** — Voltar do player retorna direto ao launcher Night TV; nome Night TV nas telas; categorias à esquerda lado a lado com canais, prévia no canto superior direito e EPG abaixo (TV ao vivo, Filmes e Séries).
+- **0.2.3** — Correção do fechamento ao abrir canais/atalhos (logo em formato que o player não aceitava).
+- **0.2.2** — Marca Night TV nas telas do player; canais recentes com reserva das listas; ícones e nomes reais dos apps; RAM com decimal.
+- **0.2.1** — Atalhos do launcher abrem o player corretamente; fileira de canais; ações alcançáveis no Minimalista.
+- **0.2.0** — Primeira versão: launcher Night TV com identidade do lobo azul, layouts Foco IPTV/Minimalista/Lateral, fundo trocável, canais de mesmo nome agrupados com fontes e troca automática, tipos de lista (Geral/Só canais/Só filmes/Só séries) trabalhando juntas, DNS real e controle de RAM.
+
 ## 🤝 Contribuindo
 
 Correções e melhorias são bem-vindas. Para o player em si, considere contribuir também com o

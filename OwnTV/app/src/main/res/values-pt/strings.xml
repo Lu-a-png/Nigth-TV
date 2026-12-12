@@ -3,7 +3,7 @@
     <string name="night_unavailable">--</string>
     <string name="night_percent_unavailable">--%</string>
     <string name="night_celsius_unavailable">--°C</string>
-    <string name="night_memory_format">%1$d / %2$d GB</string>
+    <string name="night_memory_format">%1$.1f / %2$.1f GB</string>
     <string name="night_percent_format">%1$d%%</string>
     <string name="night_celsius_format">%1$d°C</string>
     <string name="night_greeting_morning">•  BOM DIA</string>
@@ -94,4 +94,27 @@
     <string name="night_badge_movies">Filmes</string>
     <string name="night_badge_series">Séries</string>
     <string name="night_badge_custom">Personalizado</string>
+    <string name="night_channels">Canais recentes</string>
+    <string name="night_channels_subtitle">Canais da sua lista</string>
+    <string name="night_movies_subtitle">Filmes da sua lista</string>
+    <string name="night_series_subtitle">Séries da sua lista</string>
+    <string name="night_no_channels">Nenhum canal ainda</string>
+    <string name="night_no_channels_hint">Adicione uma lista para ver os canais aqui</string>
+    <string name="night_open_failed">Não foi possível abrir o player</string>
+    <string name="night_add_channels_list">Clique para adicionar uma lista de canais</string>
+    <string name="night_add_movies_list">Clique para adicionar uma lista de filmes</string>
+    <string name="night_add_series_list">Clique para adicionar uma lista de séries</string>
+    <string name="night_crash_title">O app fechou com um erro</string>
+    <string name="night_crash_hint">Tire uma foto desta tela e envie para a causa ser corrigida.</string>
+    <string name="night_sports">Esportes</string>
+    <string name="night_sports_subtitle">Jogos ao vivo nos seus canais</string>
+    <string name="night_quick_volume_levelling">Nivelamento de volume</string>
+    <string name="night_quick_night_mode">Modo noturno (áudio)</string>
+    <string name="night_quick_deinterlace">Desentrelaçar canais 1080i</string>
+    <string name="night_quick_tone_mapping">Tone mapping HDR</string>
+    <string name="night_quick_upscale">Upscale (experimental)</string>
+    <string name="night_upscale_cinema">Cinema</string>
+    <string name="night_upscale_animation">Animação</string>
+    <string name="night_back_home">Voltar ao início do Night TV</string>
+    <string name="night_default_list">Lista padrão de canais Night TV</string>
 </resources>

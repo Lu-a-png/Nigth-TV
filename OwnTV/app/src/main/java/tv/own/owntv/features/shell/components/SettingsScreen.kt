@@ -301,6 +301,11 @@ fun SettingsScreen(
     val surroundMode by settingsVm.surroundMode.collectAsStateWithLifecycle()
     val autoPlayNext by settingsVm.autoPlayNext.collectAsStateWithLifecycle()
     val updateCheckOnStart by settingsVm.updateCheckOnStart.collectAsStateWithLifecycle()
+    val nightVolumeLevelling by settingsVm.volumeLevelling.collectAsStateWithLifecycle()
+    val nightNightMode by settingsVm.nightMode.collectAsStateWithLifecycle()
+    val nightDeinterlace by settingsVm.deinterlace.collectAsStateWithLifecycle()
+    val nightToneMapping by settingsVm.toneMapping.collectAsStateWithLifecycle()
+    val nightUpscaleMode by settingsVm.upscaleMode.collectAsStateWithLifecycle()
     val channelNumbers by settingsVm.directTune.collectAsStateWithLifecycle()
     val quickPinned by settingsVm.quickPinnedKeys.collectAsStateWithLifecycle()
     val catchupTz by settingsVm.catchupTimezone.collectAsStateWithLifecycle()
@@ -474,6 +479,57 @@ fun SettingsScreen(
         // hairline. They are ordinary rows that flip in place — the header strip they replace could
         // only ever show whatever six the app chose, and it cost the root a fifth of its height.
         RootGroup("group_quick", stringResource(R.string.settings_group_quick), OwnTVIcon.SPARKLE, stringResource(R.string.settings_group_summary_quick)),
+        RootRow(
+            "quick_back_home", TileTone.PRIMARY, OwnTVIcon.HOME,
+            title = stringResource(R.string.night_back_home),
+            onClick = { onBack?.invoke() },
+        ),
+        RootRow(
+            "quick_volume_levelling", TileTone.SECONDARY, OwnTVIcon.AUDIO,
+            title = stringResource(R.string.night_quick_volume_levelling),
+            chip = stringResource(if (nightVolumeLevelling) R.string.common_on else R.string.common_off),
+            chipTone = if (nightVolumeLevelling) TileTone.PRIMARY else TileTone.SECONDARY,
+            onClick = { settingsVm.setVolumeLevelling(!nightVolumeLevelling) },
+        ),
+        RootRow(
+            "quick_night_mode", TileTone.SECONDARY, OwnTVIcon.AUDIO,
+            title = stringResource(R.string.night_quick_night_mode),
+            chip = stringResource(if (nightNightMode) R.string.common_on else R.string.common_off),
+            chipTone = if (nightNightMode) TileTone.PRIMARY else TileTone.SECONDARY,
+            onClick = { settingsVm.setNightMode(!nightNightMode) },
+        ),
+        RootRow(
+            "quick_deinterlace", TileTone.SECONDARY, OwnTVIcon.VIDEO,
+            title = stringResource(R.string.night_quick_deinterlace),
+            chip = stringResource(if (nightDeinterlace) R.string.common_on else R.string.common_off),
+            chipTone = if (nightDeinterlace) TileTone.PRIMARY else TileTone.SECONDARY,
+            onClick = { settingsVm.setDeinterlace(!nightDeinterlace) },
+        ),
+        RootRow(
+            "quick_tone_mapping", TileTone.SECONDARY, OwnTVIcon.VIDEO,
+            title = stringResource(R.string.night_quick_tone_mapping),
+            chip = stringResource(if (nightToneMapping) R.string.common_on else R.string.common_off),
+            chipTone = if (nightToneMapping) TileTone.PRIMARY else TileTone.SECONDARY,
+            onClick = { settingsVm.setToneMapping(!nightToneMapping) },
+        ),
+        RootRow(
+            "quick_upscale", TileTone.SECONDARY, OwnTVIcon.VIDEO,
+            title = stringResource(R.string.night_quick_upscale),
+            chip = stringResource(when (nightUpscaleMode) {
+                "cinema" -> R.string.night_upscale_cinema
+                "animation" -> R.string.night_upscale_animation
+                else -> R.string.common_off
+            }),
+            chipTone = if (nightUpscaleMode == "off") TileTone.SECONDARY else TileTone.PRIMARY,
+            onClick = {
+                settingsVm.setUpscaleMode(when (nightUpscaleMode) {
+                    "off" -> "cinema"
+                    "cinema" -> "animation"
+                    else -> "off"
+                })
+            },
+        ),
+
         RootRow(
             "quick_live_preview", TileTone.PRIMARY, OwnTVIcon.LIVE_TV,
             title = stringResource(R.string.settings_quick_live_preview),
@@ -907,7 +963,9 @@ fun SettingsScreen(
         val byKey = sliced.flatMap { it.second }.associateBy { it.key }
         sliced.map { (group, rows) ->
             if (group.key == "group_quick") {
-                group to quickPinned.mapNotNull { byKey[it] ?: videoDeepRows[it] }
+                // Night TV rows always live in Quick, ahead of the user's pinned rows.
+                val nightKeys = listOf("quick_back_home", "quick_upscale", "quick_volume_levelling", "quick_night_mode", "quick_deinterlace", "quick_tone_mapping")
+                group to (nightKeys.mapNotNull { byKey[it] } + quickPinned.filter { it !in nightKeys }.mapNotNull { byKey[it] ?: videoDeepRows[it] })
             } else {
                 group to rows
             }

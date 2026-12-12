@@ -171,6 +171,8 @@
 2	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	m3u8
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	ts
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	user_output_formats
+1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	10
+1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	5
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	auto_frame_rate_reset_416
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	dns_doh_url
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	dns_enabled
@@ -229,6 +231,17 @@
 1	player-core/src/main/java/tv/own/owntv/player/LivePreviewEngine.kt	trying alternate format: ${HttpClient.redactUrl(alt)}
 4	player-core/src/main/java/tv/own/owntv/player/LiveStreamQuirks.kt	.m3u8
 3	player-core/src/main/java/tv/own/owntv/player/LiveStreamQuirks.kt	.ts
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	\0
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	auto
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	bwdif
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	deinterlace
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	glsl-shaders
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	hable
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	no
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	tone-mapping
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	vf
+1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	yes
+2	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	#00000000
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	#FFFFFFFF
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	demuxer

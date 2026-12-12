@@ -796,6 +796,8 @@ fun OwnTVShell(
     val widenDocked = navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED && navSize == tv.own.owntv.core.settings.SettingsRepository.NavSize.COMPACT && navWiden != null && railFocused
     val railSize = if (widenDocked) navWiden ?: navSize else navSize
     val railState = when {
+        // Night TV: entered from the Night launcher, the old base menu never shows.
+        tv.own.owntv.NightNavigation.fromLauncher -> tv.own.owntv.features.shell.components.RailState.HIDDEN
         widenDocked -> tv.own.owntv.features.shell.components.RailState.OPEN
         navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED -> tv.own.owntv.features.shell.components.RailState.PINNED
         railFocused -> tv.own.owntv.features.shell.components.RailState.OPEN
@@ -984,7 +986,10 @@ fun OwnTVShell(
             is LauncherDeepLink.OpenSection -> {
                 when (deepLink.section) {
                     "home" -> onSelectSection(MainSection.HOME)
+                    "live" -> onSelectSection(MainSection.LIVE_TV)
+                    "settings" -> onSelectSection(MainSection.SETTINGS)
                     "movies" -> onSelectSection(MainSection.MOVIES)
+                    "sports" -> onSelectSection(MainSection.SPORTS)
                     "series" -> onSelectSection(MainSection.SERIES)
                     "epg", "guide" -> onSelectSection(MainSection.EPG)
                     "dns" -> {
@@ -1081,10 +1086,10 @@ fun OwnTVShell(
             // the first press: the fallback below simply moved focus to the rail and nothing else
             // happened. Handled here as well so the answer is the same whichever handler fires; a
             // sub-screen of Settings still wins, because its handler is composed deeper than this.
-            selectedSection == MainSection.SETTINGS -> { restoreFocus = true; onSelectSection(MainSection.MORE) }
+            selectedSection == MainSection.SETTINGS -> if (tv.own.owntv.NightNavigation.fromLauncher) onExitApp() else { restoreFocus = true; onSelectSection(MainSection.MORE) }
             // Reached from a Search result: Back returns to Search once, its query, tab and row kept.
             searchReturn == selectedSection && focusedLayer != ShellLayer.SIDEBAR -> returnToSearch()
-            focusedLayer == ShellLayer.SIDEBAR -> showExit = true
+            focusedLayer == ShellLayer.SIDEBAR -> if (tv.own.owntv.NightNavigation.fromLauncher) onExitApp() else showExit = true
             else -> focusRail()
         }
     }
@@ -2351,7 +2356,7 @@ fun OwnTVShell(
         val updateCheckOnStart by settingsRepo.updateCheckOnStart.collectAsStateWithLifecycle(initialValue = false)
         LaunchedEffect(updateCheckOnStart) {
             // Once per launch: a rebuilt shell must not bring the "latest version" card back.
-            if (updateCheckOnStart && !showStartupToast && !shellVm.startupUpdateCheckDone) {
+            if (false && updateCheckOnStart && !showStartupToast && !shellVm.startupUpdateCheckDone) {
                 kotlinx.coroutines.delay(5_000)
                 shellVm.startupUpdateCheckDone = true
                 showStartupToast = true

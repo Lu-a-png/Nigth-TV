@@ -3,7 +3,7 @@
     <string name="night_unavailable">--</string>
     <string name="night_percent_unavailable">--%</string>
     <string name="night_celsius_unavailable">--°C</string>
-    <string name="night_memory_format">%1$d / %2$d GB</string>
+    <string name="night_memory_format">%1$.1f / %2$.1f GB</string>
     <string name="night_percent_format">%1$d%%</string>
     <string name="night_celsius_format">%1$d°C</string>
     <string name="night_greeting_morning">•  GOOD MORNING</string>
@@ -94,4 +94,28 @@
     <string name="night_badge_movies">Movies</string>
     <string name="night_badge_series">Series</string>
     <string name="night_badge_custom">Custom mix</string>
+    <string name="night_channels">Recent channels</string>
+    <string name="night_channels_subtitle">Channels from your playlist</string>
+    <string name="night_movies_subtitle">Movies from your playlist</string>
+    <string name="night_series_subtitle">Series from your playlist</string>
+    <string name="night_no_channels">No channels yet</string>
+    <string name="night_no_channels_hint">Add a playlist to see channels here</string>
+    <string name="night_open_failed">Could not open the player</string>
+    <string name="night_add_channels_list">Tap to add a channels playlist</string>
+    <string name="night_add_movies_list">Tap to add a movies playlist</string>
+    <string name="night_add_series_list">Tap to add a series playlist</string>
+    <string name="night_crash_title">The app closed with an error</string>
+    <string name="night_crash_hint">Screenshot this and send it so the cause can be fixed.</string>
+    <string name="app_name" translatable="false">Night TV</string>
+    <string name="night_sports">Sports</string>
+    <string name="night_sports_subtitle">Live matches on your channels</string>
+    <string name="night_quick_volume_levelling">Volume levelling</string>
+    <string name="night_quick_night_mode">Night mode (audio)</string>
+    <string name="night_quick_deinterlace">Deinterlace 1080i channels</string>
+    <string name="night_quick_tone_mapping">HDR tone mapping</string>
+    <string name="night_quick_upscale">Upscale (experimental)</string>
+    <string name="night_upscale_cinema">Cinema</string>
+    <string name="night_upscale_animation">Animation</string>
+    <string name="night_back_home">Back to Night TV home</string>
+    <string name="night_default_list">Night TV default channel list</string>
 </resources>

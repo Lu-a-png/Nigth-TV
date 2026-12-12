@@ -39,6 +39,9 @@ internal object MpvLoadOptions {
         val archive: Boolean,
         val forceFullProbe: Boolean,
         val tolerant: Boolean,
+        val deinterlace: Boolean = false,
+        val toneMapping: Boolean = false,
+        val upscaleShaderPath: String = "",
     )
 
     data class Result(
@@ -78,6 +81,11 @@ internal object MpvLoadOptions {
         // distinction and is the single place stream-lavf-o is decided, for this path and the loadfile path alike.
         val streamLavfO = OwnTVPlayer.streamLavfOptionsFor(i.url, i.live, effectiveHls)
         set("stream-lavf-o", streamLavfO)
+        // Night TV picture options (mpv): deinterlace 1080i feeds, HDR->SDR tone mapping.
+        set("deinterlace", if (i.deinterlace) "yes" else "no")
+        if (i.deinterlace) set("vf", "bwdif")
+        set("tone-mapping", if (i.toneMapping) "hable" else "auto")
+        set("glsl-shaders", i.upscaleShaderPath)
         // A film's own buffer and network timeout (Settings; 0 = Auto = the values used before).
         // Set on every load, live included, so a channel after a film gets the device's values back.
         // demuxer-max-bytes follows the choice too (SmartBuffer): the tier's for live and Auto, a chosen
