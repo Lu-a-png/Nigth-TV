@@ -482,11 +482,13 @@ fun SettingsScreen(
         RootRow(
             "quick_back_home", TileTone.PRIMARY, OwnTVIcon.HOME,
             title = stringResource(R.string.night_back_home),
+            desc = stringResource(R.string.night_desc_back_home),
             onClick = { onBack?.invoke() },
         ),
         RootRow(
             "quick_volume_levelling", TileTone.SECONDARY, OwnTVIcon.AUDIO,
             title = stringResource(R.string.night_quick_volume_levelling),
+            desc = stringResource(R.string.night_desc_volume_levelling),
             chip = stringResource(if (nightVolumeLevelling) R.string.common_on else R.string.common_off),
             chipTone = if (nightVolumeLevelling) TileTone.PRIMARY else TileTone.SECONDARY,
             onClick = { settingsVm.setVolumeLevelling(!nightVolumeLevelling) },
@@ -494,6 +496,7 @@ fun SettingsScreen(
         RootRow(
             "quick_night_mode", TileTone.SECONDARY, OwnTVIcon.AUDIO,
             title = stringResource(R.string.night_quick_night_mode),
+            desc = stringResource(R.string.night_desc_night_mode),
             chip = stringResource(if (nightNightMode) R.string.common_on else R.string.common_off),
             chipTone = if (nightNightMode) TileTone.PRIMARY else TileTone.SECONDARY,
             onClick = { settingsVm.setNightMode(!nightNightMode) },
@@ -501,6 +504,7 @@ fun SettingsScreen(
         RootRow(
             "quick_deinterlace", TileTone.SECONDARY, OwnTVIcon.VIDEO,
             title = stringResource(R.string.night_quick_deinterlace),
+            desc = stringResource(R.string.night_desc_deinterlace),
             chip = stringResource(if (nightDeinterlace) R.string.common_on else R.string.common_off),
             chipTone = if (nightDeinterlace) TileTone.PRIMARY else TileTone.SECONDARY,
             onClick = { settingsVm.setDeinterlace(!nightDeinterlace) },
@@ -508,6 +512,7 @@ fun SettingsScreen(
         RootRow(
             "quick_tone_mapping", TileTone.SECONDARY, OwnTVIcon.VIDEO,
             title = stringResource(R.string.night_quick_tone_mapping),
+            desc = stringResource(R.string.night_desc_tone_mapping),
             chip = stringResource(if (nightToneMapping) R.string.common_on else R.string.common_off),
             chipTone = if (nightToneMapping) TileTone.PRIMARY else TileTone.SECONDARY,
             onClick = { settingsVm.setToneMapping(!nightToneMapping) },
@@ -515,6 +520,7 @@ fun SettingsScreen(
         RootRow(
             "quick_upscale", TileTone.SECONDARY, OwnTVIcon.VIDEO,
             title = stringResource(R.string.night_quick_upscale),
+            desc = stringResource(R.string.night_desc_upscale),
             chip = stringResource(when (nightUpscaleMode) {
                 "cinema" -> R.string.night_upscale_cinema
                 "animation" -> R.string.night_upscale_animation

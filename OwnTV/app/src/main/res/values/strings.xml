@@ -118,4 +118,12 @@
     <string name="night_upscale_animation">Animation</string>
     <string name="night_back_home">Back to Night TV home</string>
     <string name="night_default_list">Night TV default channel list</string>
+    <string name="night_desc_back_home">Return to the Night TV launcher</string>
+    <string name="night_desc_upscale">Sharpening shader for the mpv engine: Cinema for films and sports, Animation for cartoons and anime. Applies on the next channel or movie.</string>
+    <string name="night_desc_volume_levelling">Every channel at the same volume</string>
+    <string name="night_desc_night_mode">Loud scenes quieter, dialogue clearer</string>
+    <string name="night_desc_deinterlace">Removes combing lines on 1080i channels (mpv engine)</string>
+    <string name="night_desc_tone_mapping">Maps HDR brightness for SDR screens (mpv engine)</string>
+    <string name="more_about_description">Night TV is a fork of OwnTV: your IPTV player for Android TV with its own launcher. It provides no channels or content; you bring your own legally accessible sources. Based on OwnTV by ahXN00 (GPLv3).</string>
+    <string name="update_failed_check_http">No update published yet, or GitHub is limiting checks right now. Try again later. (HTTP %1$s)</string>
 </resources>

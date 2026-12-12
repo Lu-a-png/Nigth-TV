@@ -111,6 +111,38 @@ fun NightPersonalizationPanel(
             color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
         )
 
+        ToggleRow(
+            title = stringResource(R.string.night_default_list),
+            on = defaultListOn,
+            onToggle = { on ->
+                defaultListOn = on
+                scope.launch(Dispatchers.IO) {
+                    runCatching {
+                        val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
+                        val profileDao = GlobalContext.get().get<tv.own.owntv.core.database.dao.ProfileDao>()
+                        val pid = profileDao.resolveExistingProfileId(settings.activeProfileId.first())
+                            ?: profileDao.insert(tv.own.owntv.core.database.entity.ProfileEntity(name = "Night TV", avatarColor = 0xFF2563EB.toInt()))
+                        val sources = GlobalContext.get().get<tv.own.owntv.core.repository.SourceRepository>()
+                        val existing = sources.observeSources(pid).first()
+                            .firstOrNull { it.url == NIGHT_DEFAULT_LIST_URL }
+                        if (on && existing == null) {
+                            val importer = GlobalContext.get().get<tv.own.owntv.core.setup.SourceImporter>()
+                            importer.useProfile(pid)
+                            importer.m3u(
+                                name = "Night TV Canais",
+                                url = NIGHT_DEFAULT_LIST_URL,
+                                live = tv.own.owntv.core.sync.SyncScopeChoice.Now,
+                                movies = tv.own.owntv.core.sync.SyncScopeChoice.Off,
+                                series = tv.own.owntv.core.sync.SyncScopeChoice.Off,
+                            )
+                        } else if (!on && existing != null) {
+                            sources.deleteSource(existing)
+                        }
+                    }
+                }
+            },
+        )
+
         OptionGroup(
             title = stringResource(R.string.night_layout),
             options = listOf(
@@ -176,37 +208,6 @@ fun NightPersonalizationPanel(
             title = stringResource(R.string.night_start_launcher),
             on = state.startWithLauncher,
             onToggle = { update(state.copy(startWithLauncher = it), syncBackground = false) },
-        )
-        ToggleRow(
-            title = stringResource(R.string.night_default_list),
-            on = defaultListOn,
-            onToggle = { on ->
-                defaultListOn = on
-                scope.launch(Dispatchers.IO) {
-                    runCatching {
-                        val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
-                        val profileDao = GlobalContext.get().get<tv.own.owntv.core.database.dao.ProfileDao>()
-                        val pid = profileDao.resolveExistingProfileId(settings.activeProfileId.first())
-                            ?: return@runCatching
-                        val sources = GlobalContext.get().get<tv.own.owntv.core.repository.SourceRepository>()
-                        val existing = sources.observeSources(pid).first()
-                            .firstOrNull { it.url == NIGHT_DEFAULT_LIST_URL }
-                        if (on && existing == null) {
-                            val importer = GlobalContext.get().get<tv.own.owntv.core.setup.SourceImporter>()
-                            importer.useProfile(pid)
-                            importer.m3u(
-                                name = "Night TV Canais",
-                                url = NIGHT_DEFAULT_LIST_URL,
-                                live = tv.own.owntv.core.sync.SyncScopeChoice.Now,
-                                movies = tv.own.owntv.core.sync.SyncScopeChoice.Off,
-                                series = tv.own.owntv.core.sync.SyncScopeChoice.Off,
-                            )
-                        } else if (!on && existing != null) {
-                            sources.deleteSource(existing)
-                        }
-                    }
-                }
-            },
         )
         ToggleRow(
             title = stringResource(R.string.night_show_metrics),

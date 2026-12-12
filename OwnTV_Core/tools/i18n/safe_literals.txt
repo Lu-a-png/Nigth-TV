@@ -6546,7 +6546,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/ui/stage/StageGlyph.kt	M9.5 2.5H14.5A2.5 2.5 0 0 1 17 5V19A2.5 2.5 0 0 1 14.5 21.5H9.5A2.5 2.5 0 0 1 7 19V5A2.5 2.5 0 0 1 9.5 2.5zM11 18.5h2
 1	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	.apk
 1	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	Accept
-2	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	OwnTV
+2	protocol	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	NightTV
 1	protocol	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	Retry-After
 1	log	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	UpdateManager
 2	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	User-Agent

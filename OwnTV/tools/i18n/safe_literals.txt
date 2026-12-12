@@ -67,6 +67,7 @@
 1	technical	app/src/main/java/tv/own/owntv/NightPersonalization.kt	${state.blurDp}
 1	technical	app/src/main/java/tv/own/owntv/NightPersonalization.kt	${state.dimPercent}%
 1	technical	app/src/main/java/tv/own/owntv/NightPersonalization.kt	+
+1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	Night TV
 1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	Night TV Canais
 1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	https://irpra.link/JZBPuG3
 2	technical	app/src/main/java/tv/own/owntv/NightPersonalization.kt	image/*
@@ -93,6 +94,7 @@
 1	technical	app/src/main/java/tv/own/owntv/NightPrefs.kt	wallpaper_uri
 1	compiler	app/src/main/java/tv/own/owntv/OwnTVApp.kt	DEPRECATION
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Lu-a-png/Nigth-TV
+1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Night TV
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Night TV Canais
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
@@ -282,6 +284,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	$it
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	%d:%02d
+1	protocol	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	Night TV
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	dMMM
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	DEV
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	Developer

@@ -103,7 +103,7 @@ class UpdateManager(
                 val request = Request.Builder()
                     .url("https://api.github.com/repos/${CoreBuildInfo.releaseRepo}/releases/latest")
                     .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "OwnTV")
+                    .header("User-Agent", "NightTV")
                     .build()
                 run {
                     val body = latestReleaseBody(request)
@@ -168,7 +168,7 @@ class UpdateManager(
                 val dir = File(context.filesDir, "updates").apply { mkdirs() }
                 val out = File(dir, "owntv-update.apk")
                 out.delete() // never build on top of a previous half-download
-                val request = Request.Builder().url(info.apkUrl).header("User-Agent", "OwnTV").build()
+                val request = Request.Builder().url(info.apkUrl).header("User-Agent", "NightTV").build()
                 try {
                     client.newCall(request).execute().use { resp ->
                         if (!resp.isSuccessful) throw DownloadHttpException(resp.code)

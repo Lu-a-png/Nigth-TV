@@ -180,7 +180,7 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
                 val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
                 val profileDao = GlobalContext.get().get<tv.own.owntv.core.database.dao.ProfileDao>()
                 val pid = profileDao.resolveExistingProfileId(settings.activeProfileId.first())
-                    ?: return@runCatching
+                    ?: profileDao.insert(tv.own.owntv.core.database.entity.ProfileEntity(name = "Night TV", avatarColor = 0xFF2563EB.toInt()))
                 val sources = GlobalContext.get().get<tv.own.owntv.core.repository.SourceRepository>()
                 if (sources.observeSources(pid).first().isEmpty()) {
                     val importer = GlobalContext.get().get<tv.own.owntv.core.setup.SourceImporter>()

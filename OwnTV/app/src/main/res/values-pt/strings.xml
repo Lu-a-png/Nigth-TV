@@ -117,4 +117,12 @@
     <string name="night_upscale_animation">Animação</string>
     <string name="night_back_home">Voltar ao início do Night TV</string>
     <string name="night_default_list">Lista padrão de canais Night TV</string>
+    <string name="night_desc_back_home">Volta para a tela inicial do Night TV</string>
+    <string name="night_desc_upscale">Nitidez por shader no motor mpv: Cinema para filmes e esportes, Animação para desenhos e animes. Vale ao abrir o próximo canal ou filme.</string>
+    <string name="night_desc_volume_levelling">Todos os canais com o mesmo volume</string>
+    <string name="night_desc_night_mode">Cenas altas mais baixas, diálogos mais altos</string>
+    <string name="night_desc_deinterlace">Remove as linhas serrilhadas de canais 1080i (motor mpv)</string>
+    <string name="night_desc_tone_mapping">Ajusta o brilho HDR para telas SDR (motor mpv)</string>
+    <string name="more_about_description">O Night TV é um fork do OwnTV: seu player de IPTV para Android TV com launcher próprio. Ele não oferece canais nem conteúdo; você adiciona suas próprias fontes legais. Baseado no OwnTV de ahXN00 (GPLv3).</string>
+    <string name="update_failed_check_http">Nenhuma atualização publicada ainda, ou o GitHub está limitando as consultas agora. Tente de novo mais tarde. (HTTP %1$s)</string>
 </resources>
