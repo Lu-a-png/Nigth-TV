@@ -169,9 +169,6 @@ não é um APK de release para a Play Store. Como o fork tem package ID próprio
 OwnTV oficial não são atualizações do Night TV. Mais detalhes em
 [`BUILD-AND-LICENSE.md`](BUILD-AND-LICENSE.md).
 
-> Nota sobre este repositório: o envio foi feito pela ferramenta de snapshot do GitHub, que só aceita
-> arquivos de texto. Os arquivos binários (imagens, fontes e o `gradle-wrapper.jar`) não subiram por
-> essa via; o código-fonte completo, com os binários, acompanha o APK entregue pelo mantenedor.
 
 ---
 
