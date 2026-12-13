@@ -123,6 +123,11 @@ fun NightPersonalizationPanel(
                         val pid = profileDao.resolveExistingProfileId(settings.activeProfileId.first())
                             ?: profileDao.getAllOnce().firstOrNull()?.id
                             ?: profileDao.insert(tv.own.owntv.core.database.entity.ProfileEntity(name = "Night TV", avatarColor = 0xFF2563EB.toInt()))
+                        context.getSharedPreferences("night_launcher", android.content.Context.MODE_PRIVATE)
+                            .edit().putString("night_default_list_choice", if (on) "on" else "off").apply()
+                        if (on && profileDao.resolveExistingProfileId(settings.activeProfileId.first()) == null) {
+                            settings.setActiveProfile(pid)
+                        }
                         val sources = GlobalContext.get().get<tv.own.owntv.core.repository.SourceRepository>()
                         val existing = sources.observeSources(pid).first()
                             .firstOrNull { it.url == NIGHT_DEFAULT_LIST_URL }

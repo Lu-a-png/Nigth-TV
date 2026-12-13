@@ -71,6 +71,10 @@
 1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	Night TV Canais
 1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	https://irpra.link/JZBPuG3
 2	technical	app/src/main/java/tv/own/owntv/NightPersonalization.kt	image/*
+1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_default_list_choice
+1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_launcher
+1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	off
+1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	on
 1	technical	app/src/main/java/tv/own/owntv/NightPersonalization.kt	−
 2	technical	app/src/main/java/tv/own/owntv/NightPrefs.kt	\0
 2	technical	app/src/main/java/tv/own/owntv/NightPrefs.kt	apply_scope
@@ -98,6 +102,9 @@
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Night TV Canais
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
+1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	night_default_list_choice
+1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	night_launcher
+1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	off
 3	empty	app/src/main/java/tv/own/owntv/core/i18n/LocalizedContent.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	\0
 1	file-path	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	/proc/self/cmdline
