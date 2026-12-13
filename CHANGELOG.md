@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.10
+
+- Verificação de atualizações ao iniciar funcionando novamente.
+
 ## 0.3.9
 
 - Validação automática de fontes por amostragem; logos do lobo em várias cores; marca Night TV na tela antiga.
