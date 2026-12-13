@@ -135,4 +135,5 @@
     <string name="night_quarantine_reason">Falhou 3 vezes seguidas. É só comportamento técnico recente, não um veredito de segurança.</string>
     <string name="night_quarantine_clear">Tirar da quarentena</string>
     <string name="night_quarantine_retest">Retestar agora</string>
+    <string name="night_auto_validate">Validação automática de fontes</string>
 </resources>

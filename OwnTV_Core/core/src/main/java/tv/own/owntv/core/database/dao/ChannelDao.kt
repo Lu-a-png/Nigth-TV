@@ -59,6 +59,10 @@ interface ChannelDao {
     @Query("SELECT * FROM channels WHERE id = :id")
     suspend fun getById(id: Long): ChannelEntity?
 
+    /** Night TV: bounded sample for background source validation. */
+    @Query("SELECT * FROM channels ORDER BY sortOrder LIMIT :limit")
+    suspend fun sampleForValidation(limit: Int): List<ChannelEntity>
+
     // --- Stable-key lookups (Backup & Restore resolution: content ids change on re-sync) ---
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND remoteId = :remoteId LIMIT 1")
     suspend fun findByRemote(sourceId: Long, remoteId: String): ChannelEntity?

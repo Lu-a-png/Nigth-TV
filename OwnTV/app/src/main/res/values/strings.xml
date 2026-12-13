@@ -136,4 +136,5 @@
     <string name="night_quarantine_reason">Failed 3 times in a row. This is only recent technical behaviour, not a safety verdict.</string>
     <string name="night_quarantine_clear">Remove from quarantine</string>
     <string name="night_quarantine_retest">Retest now</string>
+    <string name="night_auto_validate">Automatic source validation</string>
 </resources>

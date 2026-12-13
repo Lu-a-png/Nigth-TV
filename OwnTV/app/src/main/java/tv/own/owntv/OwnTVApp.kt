@@ -205,6 +205,33 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
         appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { java.io.File(filesDir, "updates").deleteRecursively() }
         }
+        // Night TV: background source validation by sampling (toggle in Personalizar;
+        // off by default on low-RAM devices). One light request per source, sequential.
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val prefs = getSharedPreferences("night_launcher", android.content.Context.MODE_PRIVATE)
+                val am = getSystemService(android.app.ActivityManager::class.java)
+                val mem = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
+                val lowRam = mem.totalMem in 1 until 2_000_000_000L
+                if (!prefs.getBoolean("night_auto_validate", !lowRam)) return@runCatching
+                kotlinx.coroutines.delay(30_000)
+                val dao = GlobalContext.get().get<tv.own.owntv.core.database.dao.ChannelDao>()
+                val client = okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(5, java.util.concurrent.TimeUnit.SECONDS).build()
+                dao.sampleForValidation(200)
+                    .filter { NightSourceHealth.state(this@OwnTVApp, it.id) == NightSourceHealth.State.UNTESTED }
+                    .take(60)
+                    .forEach { channel ->
+                        val ok = runCatching {
+                            val req = okhttp3.Request.Builder().url(channel.streamUrl).head().build()
+                            client.newCall(req).execute().use { it.isSuccessful || it.code == 405 }
+                        }.getOrDefault(false)
+                        NightSourceHealth.recordProbe(this@OwnTVApp, channel.id, ok)
+                        kotlinx.coroutines.delay(300)
+                    }
+            }
+        }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start",
         // or older than the chosen hours). It reads one small file and touches no database.
         appScope.launch {

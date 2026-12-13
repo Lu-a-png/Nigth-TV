@@ -73,6 +73,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	Night TV Canais
 1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	https://irpra.link/JZBPuG3
 2	technical	app/src/main/java/tv/own/owntv/NightPersonalization.kt	image/*
+2	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_auto_validate
 1	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_default_list_choice
 3	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_launcher
 2	protocol	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_quarantine_enabled
@@ -105,6 +106,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Night TV Canais
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
+1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	night_auto_validate
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	night_default_list_choice
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	night_launcher
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	off
@@ -1168,6 +1170,7 @@
 1	file-path	app/src/main/java/tv/own/owntv/ui/components/BackgroundImageChooserDialog.kt	png
 1	log	app/src/main/java/tv/own/owntv/ui/components/BackgroundPicture.kt	BgImage
 1	log	app/src/main/java/tv/own/owntv/ui/components/BackgroundPicture.kt	background image load failed: ${it.result.throwable.message}
+1	protocol	app/src/main/java/tv/own/owntv/ui/components/BrandLockup.kt	Night TV
 1	protocol	app/src/main/java/tv/own/owntv/ui/components/GenreColor.kt	+18
 1	protocol	app/src/main/java/tv/own/owntv/ui/components/GenreColor.kt	18+
 1	protocol	app/src/main/java/tv/own/owntv/ui/components/GenreColor.kt	Action

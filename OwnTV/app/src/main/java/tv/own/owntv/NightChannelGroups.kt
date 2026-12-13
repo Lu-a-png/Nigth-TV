@@ -118,6 +118,18 @@ object NightSourceHealth {
         editor.apply()
     }
 
+    /** Background probe result: success clears quarantine; failure alone never quarantines. */
+    fun recordProbe(context: Context, channelId: Long, ok: Boolean) {
+        val p = prefs(context)
+        if (ok) {
+            p.edit().putInt("streak_$channelId", 0).putLong("quarUntil_$channelId", 0L)
+                .putInt("ok_$channelId", p.getInt("ok_$channelId", 0) + 1).apply()
+        } else if (p.getInt("streak_$channelId", 0) == 0) {
+            p.edit().putInt("streak_$channelId", 1)
+                .putInt("bad_$channelId", p.getInt("bad_$channelId", 0) + 1).apply()
+        }
+    }
+
     enum class State { UNTESTED, AVAILABLE, UNSTABLE, UNAVAILABLE, QUARANTINED }
 
     fun enabled(context: Context): Boolean =

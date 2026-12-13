@@ -67,6 +67,12 @@ fun NightPersonalizationPanel(
     val context = LocalContext.current
     var state by remember { mutableStateOf(NightPrefs.read(context)) }
     var defaultListOn by remember { mutableStateOf(false) }
+    var autoValidateOn by remember {
+        mutableStateOf(
+            context.getSharedPreferences("night_launcher", android.content.Context.MODE_PRIVATE)
+                .getBoolean("night_auto_validate", true)
+        )
+    }
     var quarantineOn by remember {
         mutableStateOf(
             context.getSharedPreferences("night_launcher", android.content.Context.MODE_PRIVATE)
@@ -228,6 +234,15 @@ fun NightPersonalizationPanel(
                 quarantineOn = on
                 context.getSharedPreferences("night_launcher", android.content.Context.MODE_PRIVATE)
                     .edit().putBoolean("night_quarantine_enabled", on).apply()
+            },
+        )
+        ToggleRow(
+            title = stringResource(R.string.night_auto_validate),
+            on = autoValidateOn,
+            onToggle = { on ->
+                autoValidateOn = on
+                context.getSharedPreferences("night_launcher", android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean("night_auto_validate", on).apply()
             },
         )
         ToggleRow(
