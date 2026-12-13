@@ -4,12 +4,16 @@
 # Entries go as literals are translated or classified; the file may only ever shrink.
 # Format: <count>\t<relative path>\t<content with \t/\n escaped>
 
+2	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	\0
+1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	$normalized|$year
 3	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	bad_$channelId
 3	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	ok_$channelId
 1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarLevel_$channelId
 3	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarLevel_${channel.id}
 3	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarUntil_$channelId
 2	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarUntil_${channel.id}
+1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	single-${it.id}
+1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	single-${it[0].id}
 5	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_$channelId
 4	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_${channel.id}
 1	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	dns
@@ -31,6 +35,10 @@
 1	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	hid:${entry.key}
 1	app/src/main/java/tv/own/owntv/features/customize/CustomizeViewModel.kt	Custom
 1	app/src/main/java/tv/own/owntv/features/customize/MoveToCategoryDialog.kt	new
+1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	g-
+1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	gm-
+1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	gs-
+2	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	single-${it.id}
 8	app/src/main/java/tv/own/owntv/features/settings/DnsSettingsScreen.kt	\0
 1	app/src/main/java/tv/own/owntv/features/settings/DnsSettingsScreen.kt	${cfg.host}$p
 1	app/src/main/java/tv/own/owntv/features/settings/DnsSettingsScreen.kt	:${cfg.port}

@@ -137,4 +137,6 @@
     <string name="night_quarantine_clear">Remove from quarantine</string>
     <string name="night_quarantine_retest">Retest now</string>
     <string name="night_auto_validate">Automatic source validation</string>
+    <string name="night_search_expand">%1$d sources — OK to expand</string>
+    <string name="night_search_collapse">%1$d sources — OK to collapse</string>
 </resources>

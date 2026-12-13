@@ -136,4 +136,6 @@
     <string name="night_quarantine_clear">Tirar da quarentena</string>
     <string name="night_quarantine_retest">Retestar agora</string>
     <string name="night_auto_validate">Validação automática de fontes</string>
+    <string name="night_search_expand">%1$d fontes — OK para expandir</string>
+    <string name="night_search_collapse">%1$d fontes — OK para recolher</string>
 </resources>

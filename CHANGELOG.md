@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.11
+
+- Busca unificada com agrupamento (melhoria 2): canais de mesmo nome viram uma linha só com o número de fontes, expansível pra escolher a fonte (disponível antes de quarentena); filmes agrupam por título+ano; séries só agrupam se temporadas e episódios forem iguais e conhecidos.
+
 ## 0.3.10
 
 - Verificação de atualizações ao iniciar funcionando novamente.

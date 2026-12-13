@@ -137,6 +137,8 @@ private sealed interface Entry {
         override val key = "p${found.programme.id}-${found.channel.id}"
     }
     data class AllChannels(val count: Int) : Entry { override val key = "all-channels" }
+    /** Night TV: same channel/movie/series from several sources, expandable. */
+    data class Group(val label: String, val count: Int, override val key: String) : Entry
 }
 
 /** With several kinds shown: the first four channels, then the "All n channels" row, so the rest stay on screen. */
@@ -197,7 +199,9 @@ fun SearchScreen(
     val shown = if (searching) results.only(kinds) else curated
     // One filter button on lists that kind alone, uncapped; otherwise the kinds are grouped under headings.
     val singleKind = searching && kinds.size == 1
-    val entries = searchEntries(shown, grouped = !singleKind, capChannels = searching && !singleKind)
+    var expandedGroups by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val seriesCounts by vm.seriesCounts.collectAsStateWithLifecycle()
+    val entries = searchEntries(shown, grouped = !singleKind, capChannels = searching && !singleKind, expanded = expandedGroups, seriesCounts = seriesCounts)
     // ▼ from the field and ▲ out of the results land on the first button that is on, else the first.
     val filterEntry = filterFocus.getValue(kinds.minOrNull() ?: SearchKind.entries.first())
     var filterFocused by remember { mutableStateOf<SearchKind?>(null) }
@@ -348,6 +352,7 @@ fun SearchScreen(
 
         if (showingResults && !shown.isEmpty) {
             val sep = dotSeparator()
+    val searchContext = androidx.compose.ui.platform.LocalContext.current
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -390,6 +395,21 @@ fun SearchScreen(
                                 }
                             },
                             modifier = rowModifier.padding(top = 10.mpx),
+                        )
+                        is Entry.Group -> SearchRow(
+                            title = e.label,
+                            line = AnnotatedString(
+                                stringResource(
+                                    if (e.key in expandedGroups) tv.own.owntv.R.string.night_search_collapse
+                                    else tv.own.owntv.R.string.night_search_expand, e.count,
+                                )
+                            ),
+                            tags = emptyList(), mark = null,
+                            onClick = {
+                                expandedGroups = if (e.key in expandedGroups) expandedGroups - e.key else expandedGroups + e.key
+                            },
+                            leading = { LivePlate(null, 76.mpx, 54.mpx) },
+                            modifier = rowModifier,
                         )
                         is Entry.Channel -> {
                             val ch = e.row.channel
@@ -505,13 +525,14 @@ private fun Entry.channel(): ChannelEntity? = when (this) {
 
 /** The rows in display order; [grouped] puts each kind under its heading, else one flat list. */
 @Composable
-private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels: Boolean): List<Entry> {
+private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels: Boolean, expanded: Set<String> = emptySet(), seriesCounts: Map<Long, Pair<Int, Int>> = emptyMap()): List<Entry> {
     val live = stringResource(R.string.common_nav_live_tv)
     val movies = stringResource(R.string.common_nav_movies)
     val series = stringResource(R.string.common_nav_series)
     val onTv = stringResource(R.string.search_on_tv)
     val sep = dotSeparator()
-    return remember(results, grouped, capChannels, live, movies, series, onTv, sep) {
+    val searchContext = androidx.compose.ui.platform.LocalContext.current
+    return remember(results, grouped, capChannels, expanded, seriesCounts, live, movies, series, onTv, sep) {
         val locale = java.util.Locale.getDefault()
         fun heading(label: String, n: Int, key: String) = Entry.Heading(label.uppercase(locale) + sep + n.toString(), key)
         if (!grouped) {
@@ -521,8 +542,20 @@ private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels:
             buildList {
                 if (results.channels.isNotEmpty()) {
                     add(heading(live, results.channels.size, "h-live"))
-                    val cap = capChannels && results.channels.size > ALL_TAB_CHANNELS
-                    (if (cap) results.channels.take(ALL_TAB_CHANNELS) else results.channels).forEach { add(Entry.Channel(it)) }
+                    val byId = results.channels.associateBy { it.channel.id }
+                    val groups = tv.own.owntv.NightSearchGroups.channelGroups(results.channels.map { it.channel })
+                    val cap = capChannels && groups.size > ALL_TAB_CHANNELS
+                    (if (cap) groups.take(ALL_TAB_CHANNELS) else groups).forEach { group ->
+                        if (group.size == 1) add(Entry.Channel(byId.getValue(group[0].id)))
+                        else {
+                            val gkey = "g-" + (tv.own.owntv.NightChannelGroups.groupKey(group[0]) ?: group[0].id.toString())
+                            add(Entry.Group(ProviderTags.parse(group[0].name).name, group.size, gkey))
+                            if (gkey in expanded) {
+                                group.sortedBy { tv.own.owntv.NightSourceHealth.isQuarantined(searchContext, it.id) }
+                                    .forEach { add(Entry.Channel(byId.getValue(it.id))) }
+                            }
+                        }
+                    }
                     if (cap) add(Entry.AllChannels(results.channels.size))
                 }
                 if (results.programmes.isNotEmpty()) {
@@ -531,11 +564,33 @@ private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels:
                 }
                 if (results.movies.isNotEmpty()) {
                     add(heading(movies, results.movies.size, "h-movies"))
-                    results.movies.forEach { add(Entry.Movie(it)) }
+                    val movieGroups = results.movies.groupBy { tv.own.owntv.NightSearchGroups.vodKey(it.name, it.year) ?: "single-${it.id}" }
+                    movieGroups.values.forEach { group ->
+                        if (group.size == 1) add(Entry.Movie(group[0]))
+                        else {
+                            val gkey = "gm-" + group[0].id
+                            add(Entry.Group(group[0].name, group.size, gkey))
+                            if (gkey in expanded) group.forEach { add(Entry.Movie(it)) }
+                        }
+                    }
                 }
                 if (results.series.isNotEmpty()) {
                     add(heading(series, results.series.size, "h-series"))
-                    results.series.forEach { add(Entry.Series(it)) }
+                    val seriesGroups = results.series.groupBy {
+                        val counts = seriesCounts[it.id]
+                        val base = tv.own.owntv.NightSearchGroups.vodKey(it.name, it.year)
+                        // Series only group when seasons AND episodes are known and equal.
+                        if (base == null || counts == null || counts.first == 0 || counts.second == 0) "single-${it.id}"
+                        else base + counts.first + counts.second
+                    }
+                    seriesGroups.values.forEach { group ->
+                        if (group.size == 1) add(Entry.Series(group[0]))
+                        else {
+                            val gkey = "gs-" + group[0].id
+                            add(Entry.Group(group[0].name, group.size, gkey))
+                            if (gkey in expanded) group.forEach { add(Entry.Series(it)) }
+                        }
+                    }
                 }
             }
         }
@@ -546,6 +601,7 @@ private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels:
 @Composable
 private fun vodRowLine(year: Int?, rating: Double?, category: String?): AnnotatedString {
     val sep = dotSeparator()
+    val searchContext = androidx.compose.ui.platform.LocalContext.current
     val yearText = year?.let { localizedInteger(it, grouping = false) }
     return buildAnnotatedString {
         var first = true

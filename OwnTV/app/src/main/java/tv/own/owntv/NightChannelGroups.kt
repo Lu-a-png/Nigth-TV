@@ -73,6 +73,29 @@ object NightChannelGroups {
     }
 }
 
+/** Night TV search grouping: same identity becomes one expandable row. */
+object NightSearchGroups {
+    fun channelGroups(channels: List<ChannelEntity>): List<List<ChannelEntity>> {
+        val groups = LinkedHashMap<String, MutableList<ChannelEntity>>()
+        val singles = mutableListOf<List<ChannelEntity>>()
+        for (channel in channels) {
+            val key = NightChannelGroups.groupKey(channel)
+            if (key == null) singles.add(listOf(channel))
+            else groups.getOrPut(key) { mutableListOf() }.add(channel)
+        }
+        // Preserve first-appearance order across groups and singles.
+        val order = channels.map { NightChannelGroups.groupKey(it) ?: "single-${it.id}" }.distinct()
+        return order.map { k -> groups[k] ?: singles.first { NightChannelGroups.groupKey(it[0]) == null && "single-${it[0].id}" == k } }
+    }
+
+    fun vodKey(name: String, year: Int?): String? {
+        if (year == null) return null
+        val normalized = java.text.Normalizer.normalize(name.lowercase(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]+"), " ").trim()
+        return if (normalized.length < 2) null else "$normalized|$year"
+    }
+}
+
 /**
  * Per-source health, learned from real playback: how often a source opened,
  * how often it failed for good, and when it last failed. Drives the order

@@ -36,6 +36,8 @@
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onNewIntent deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profile-id-loaded
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profiles-loaded
+1	protocol	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	[^a-z0-9]+
+1	protocol	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	\\p{Mn}+
 1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	badAt_$channelId
 1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	badAt_${channel.id}
 1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	bad_$channelId

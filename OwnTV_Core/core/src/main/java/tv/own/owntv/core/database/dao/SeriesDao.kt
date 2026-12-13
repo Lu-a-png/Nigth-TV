@@ -390,6 +390,12 @@ interface SeriesDao {
     )
     suspend fun storedSeasonCounts(seriesIds: List<Long>): List<SeriesSeasonCountRow>
 
+    @Query(
+        "SELECT seriesId, COUNT(*) AS seasonCount FROM episodes " +
+            "WHERE seriesId IN (:seriesIds) GROUP BY seriesId",
+    )
+    suspend fun storedEpisodeCounts(seriesIds: List<Long>): List<SeriesSeasonCountRow>
+
     @Query("DELETE FROM episodes WHERE seriesId = :seriesId")
     suspend fun deleteEpisodes(seriesId: Long)
 

@@ -69,4 +69,18 @@ class NightChannelGroupsTest {
     fun `quarantine needs three consecutive failures`() {
         assertEquals(3, NightSourceHealth.FAILURES_TO_QUARANTINE)
     }
+
+    @Test
+    fun `search groups same channel and keeps regionals apart`() {
+        val groups = NightSearchGroups.channelGroups(listOf(channel(1, "SBT"), channel(2, "SBT HD"), channel(3, "SBT SP"), channel(4, "Globo")))
+        assertEquals(3, groups.size)
+        assertEquals(2, groups.first { it[0].name.startsWith("SBT") && it.size == 2 }.size)
+    }
+
+    @Test
+    fun `vod grouping needs same title and year, accents ignored`() {
+        assertEquals(NightSearchGroups.vodKey("Ação Total", 2020), NightSearchGroups.vodKey("acao total", 2020))
+        assertNotEquals(NightSearchGroups.vodKey("Ação Total", 2020), NightSearchGroups.vodKey("Ação Total", 2021))
+        assertNull(NightSearchGroups.vodKey("Ação Total", null))
+    }
 }

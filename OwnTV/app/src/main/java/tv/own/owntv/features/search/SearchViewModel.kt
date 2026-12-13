@@ -30,6 +30,7 @@ import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.metadata.MetadataRepository
 import tv.own.owntv.ui.stage.PlaylistMark
 import tv.own.owntv.core.database.dao.SourceDao
+import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.dao.resolveExistingProfileId
 import tv.own.owntv.core.content.SearchIntent
 import tv.own.owntv.core.content.SearchKind
@@ -54,7 +55,9 @@ class SearchViewModel(
     private val settings: SettingsRepository,
     private val searchReader: SearchReader,
     private val metadata: MetadataRepository,
+    private val seriesDao: SeriesDao,
 ) : ViewModel() {
+
 
     // Observe the active profile's sources reactively so adding/removing a playlist refreshes Search
     // immediately (was read once at startup, so a new playlist showed nothing until app restart).
@@ -111,6 +114,18 @@ class SearchViewModel(
             else flowOf(searchReader.curated(c.profileId, c, i))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
+
+/** Night TV: stored season/episode counts per series result; series only group when both match. */
+    val seriesCounts: StateFlow<Map<Long, Pair<Int, Int>>> = combine(results, curatedResults) { a, b ->
+        (a.series + b.series).map { it.id }.distinct()
+    }.distinctUntilChanged().mapLatest { ids ->
+        if (ids.isEmpty()) emptyMap()
+        else {
+            val seasons = seriesDao.storedSeasonCounts(ids).associate { it.seriesId to it.seasonCount }
+            val episodes = seriesDao.storedEpisodeCounts(ids).associate { it.seriesId to it.seasonCount }
+            ids.associateWith { (seasons[it] ?: 0) to (episodes[it] ?: 0) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private suspend fun search(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
