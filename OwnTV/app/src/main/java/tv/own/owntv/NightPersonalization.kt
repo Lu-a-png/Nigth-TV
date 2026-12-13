@@ -67,6 +67,12 @@ fun NightPersonalizationPanel(
     val context = LocalContext.current
     var state by remember { mutableStateOf(NightPrefs.read(context)) }
     var defaultListOn by remember { mutableStateOf(false) }
+    var quarantineOn by remember {
+        mutableStateOf(
+            context.getSharedPreferences("night_launcher", android.content.Context.MODE_PRIVATE)
+                .getBoolean("night_quarantine_enabled", true)
+        )
+    }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         defaultListOn = runCatching {
             val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
@@ -214,6 +220,15 @@ fun NightPersonalizationPanel(
             title = stringResource(R.string.night_start_launcher),
             on = state.startWithLauncher,
             onToggle = { update(state.copy(startWithLauncher = it), syncBackground = false) },
+        )
+        ToggleRow(
+            title = stringResource(R.string.night_quarantine),
+            on = quarantineOn,
+            onToggle = { on ->
+                quarantineOn = on
+                context.getSharedPreferences("night_launcher", android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean("night_quarantine_enabled", on).apply()
+            },
         )
         ToggleRow(
             title = stringResource(R.string.night_show_metrics),

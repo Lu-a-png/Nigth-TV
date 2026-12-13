@@ -126,4 +126,14 @@
     <string name="night_desc_tone_mapping">Maps HDR brightness for SDR screens (mpv engine)</string>
     <string name="more_about_description">Night TV is a fork of OwnTV: your IPTV player for Android TV with its own launcher. It provides no channels or content; you bring your own legally accessible sources. Based on OwnTV by ahXN00 (GPLv3).</string>
     <string name="update_failed_check_http">No update published yet, or GitHub is limiting checks right now. Try again later. (HTTP %1$s)</string>
+    <string name="night_quarantine">Source quarantine</string>
+    <string name="night_desc_quarantine">A source that fails 3 times in a row rests before being tried again</string>
+    <string name="night_state_untested">not tested</string>
+    <string name="night_state_available">available</string>
+    <string name="night_state_unstable">unstable</string>
+    <string name="night_state_unavailable">unavailable</string>
+    <string name="night_state_quarantined">in quarantine, retests in %1$d min</string>
+    <string name="night_quarantine_reason">Failed 3 times in a row. This is only recent technical behaviour, not a safety verdict.</string>
+    <string name="night_quarantine_clear">Remove from quarantine</string>
+    <string name="night_quarantine_retest">Retest now</string>
 </resources>

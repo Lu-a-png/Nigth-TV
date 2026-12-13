@@ -158,6 +158,9 @@ internal val VIDEO_QUICK_ROWS: List<VideoQuickRef> = listOf(
     VideoQuickRef("vp_hdr", SECTION_PICTURE, OwnTVIcon.VIDEO, R.string.settings_quick_prefer_sdr, R.string.settings_prefer_sdr_description),
     VideoQuickRef("vp_max_quality", SECTION_PICTURE, OwnTVIcon.VIDEO, R.string.settings_max_video_quality, R.string.settings_max_video_quality_description),
     VideoQuickRef("vp_tunneled", SECTION_PICTURE, OwnTVIcon.VIDEO, R.string.settings_tunneled_playback, R.string.settings_tunneled_playback_description),
+    VideoQuickRef("vp_night_upscale", SECTION_PICTURE, OwnTVIcon.VIDEO, R.string.night_quick_upscale, R.string.night_desc_upscale),
+    VideoQuickRef("vp_night_deinterlace", SECTION_PICTURE, OwnTVIcon.VIDEO, R.string.night_quick_deinterlace, R.string.night_desc_deinterlace),
+    VideoQuickRef("vp_night_tone_mapping", SECTION_PICTURE, OwnTVIcon.VIDEO, R.string.night_quick_tone_mapping, R.string.night_desc_tone_mapping),
     VideoQuickRef("vp_zoom", SECTION_PICTURE, OwnTVIcon.ASPECT, R.string.settings_default_zoom, R.string.settings_default_zoom_description),
     VideoQuickRef("vp_reset_zoom", SECTION_PICTURE, OwnTVIcon.ASPECT, R.string.settings_reset_saved_zoom, R.string.settings_reset_saved_zoom_description),
     VideoQuickRef("vp_afr", SECTION_FRAME_RATE, OwnTVIcon.VIDEO, R.string.settings_auto_frame_rate_films, R.string.settings_auto_frame_rate_films_description),
@@ -253,6 +256,25 @@ internal fun videoQuickBinding(key: String, vm: SettingsViewModel): VideoQuickBi
         "vp_hdr" -> {
             val on by vm.preferSdr.collectAsStateWithLifecycle()
             toggle(onOff(on), on) { vm.setPreferSdr(!on) }
+        }
+        "vp_night_upscale" -> {
+            val mode by vm.upscaleMode.collectAsStateWithLifecycle()
+            val label = stringResource(when (mode) {
+                "cinema" -> R.string.night_upscale_cinema
+                "animation" -> R.string.night_upscale_animation
+                else -> R.string.common_off
+            })
+            toggle(label, mode != "off") {
+                vm.setUpscaleMode(when (mode) { "off" -> "cinema"; "cinema" -> "animation"; else -> "off" })
+            }
+        }
+        "vp_night_deinterlace" -> {
+            val on by vm.deinterlace.collectAsStateWithLifecycle()
+            toggle(onOff(on), on) { vm.setDeinterlace(!on) }
+        }
+        "vp_night_tone_mapping" -> {
+            val on by vm.toneMapping.collectAsStateWithLifecycle()
+            toggle(onOff(on), on) { vm.setToneMapping(!on) }
         }
         "vp_max_quality" -> {
             val height by vm.maxVideoHeight.collectAsStateWithLifecycle()

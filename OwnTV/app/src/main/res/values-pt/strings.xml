@@ -125,4 +125,14 @@
     <string name="night_desc_tone_mapping">Ajusta o brilho HDR para telas SDR (motor mpv)</string>
     <string name="more_about_description">O Night TV é um fork do OwnTV: seu player de IPTV para Android TV com launcher próprio. Ele não oferece canais nem conteúdo; você adiciona suas próprias fontes legais. Baseado no OwnTV de ahXN00 (GPLv3).</string>
     <string name="update_failed_check_http">Nenhuma atualização publicada ainda, ou o GitHub está limitando as consultas agora. Tente de novo mais tarde. (HTTP %1$s)</string>
+    <string name="night_quarantine">Quarentena de fontes</string>
+    <string name="night_desc_quarantine">Fonte que falha 3 vezes seguidas descansa antes de ser tentada de novo</string>
+    <string name="night_state_untested">não testada</string>
+    <string name="night_state_available">disponível</string>
+    <string name="night_state_unstable">instável</string>
+    <string name="night_state_unavailable">indisponível</string>
+    <string name="night_state_quarantined">em quarentena, retesta em %1$d min</string>
+    <string name="night_quarantine_reason">Falhou 3 vezes seguidas. É só comportamento técnico recente, não um veredito de segurança.</string>
+    <string name="night_quarantine_clear">Tirar da quarentena</string>
+    <string name="night_quarantine_retest">Retestar agora</string>
 </resources>

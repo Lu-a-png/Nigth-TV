@@ -56,4 +56,17 @@ class NightChannelGroupsTest {
         assertEquals(listOf(1L, 2L), NightChannelGroups.dedupe(list).map { it.id })
         assertEquals(listOf(2L, 4L), NightChannelGroups.dedupe(list, keepId = 4).map { it.id })
     }
+
+    @Test
+    fun `quarantine duration doubles and caps at four hours`() {
+        assertEquals(30L * 60 * 1000, NightSourceHealth.quarantineDurationMs(0))
+        assertEquals(60L * 60 * 1000, NightSourceHealth.quarantineDurationMs(1))
+        assertEquals(4L * 60 * 60 * 1000, NightSourceHealth.quarantineDurationMs(3))
+        assertEquals(4L * 60 * 60 * 1000, NightSourceHealth.quarantineDurationMs(9))
+    }
+
+    @Test
+    fun `quarantine needs three consecutive failures`() {
+        assertEquals(3, NightSourceHealth.FAILURES_TO_QUARANTINE)
+    }
 }

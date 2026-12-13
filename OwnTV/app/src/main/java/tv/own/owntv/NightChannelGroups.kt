@@ -82,6 +82,9 @@ object NightChannelGroups {
 object NightSourceHealth {
     private const val PREFS = "night_source_health"
     private const val COOLDOWN_MS = 10 * 60 * 1000L
+    const val FAILURES_TO_QUARANTINE = 3
+    const val BASE_QUARANTINE_MS = 30 * 60 * 1000L
+    const val MAX_QUARANTINE_MS = 4 * 60 * 60 * 1000L
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -90,18 +93,66 @@ object NightSourceHealth {
         val key = NightChannelGroups.groupKey(channel)
         p.edit()
             .putInt("ok_${channel.id}", p.getInt("ok_${channel.id}", 0) + 1)
+            .putInt("streak_${channel.id}", 0)
+            .putLong("quarUntil_${channel.id}", 0L)
+            .putInt("quarLevel_${channel.id}", 0)
             .apply {
                 if (key != null) putLong("good_$key", channel.id)
             }
             .apply()
     }
 
-    fun recordFailure(context: Context, channel: ChannelEntity) {
+    fun recordFailure(context: Context, channel: ChannelEntity, now: Long = System.currentTimeMillis()) {
         val p = prefs(context)
-        p.edit()
+        val streak = p.getInt("streak_${channel.id}", 0) + 1
+        val editor = p.edit()
             .putInt("bad_${channel.id}", p.getInt("bad_${channel.id}", 0) + 1)
-            .putLong("badAt_${channel.id}", System.currentTimeMillis())
+            .putInt("streak_${channel.id}", streak)
+            .putLong("badAt_${channel.id}", now)
+        if (enabled(context) && streak >= FAILURES_TO_QUARANTINE) {
+            val level = p.getInt("quarLevel_${channel.id}", 0)
+            editor.putLong("quarUntil_${channel.id}", now + quarantineDurationMs(level))
+                .putInt("quarLevel_${channel.id}", level + 1)
+                .putInt("streak_${channel.id}", 0)
+        }
+        editor.apply()
+    }
+
+    enum class State { UNTESTED, AVAILABLE, UNSTABLE, UNAVAILABLE, QUARANTINED }
+
+    fun enabled(context: Context): Boolean =
+        context.getSharedPreferences("night_launcher", Context.MODE_PRIVATE)
+            .getBoolean("night_quarantine_enabled", true)
+
+    fun quarantineDurationMs(level: Int): Long =
+        minOf(BASE_QUARANTINE_MS shl level.coerceIn(0, 3), MAX_QUARANTINE_MS)
+
+    fun quarantinedUntil(context: Context, channelId: Long): Long =
+        if (enabled(context)) prefs(context).getLong("quarUntil_$channelId", 0L) else 0L
+
+    fun isQuarantined(context: Context, channelId: Long, now: Long = System.currentTimeMillis()): Boolean =
+        quarantinedUntil(context, channelId) > now
+
+    fun clearQuarantine(context: Context, channelId: Long) {
+        prefs(context).edit()
+            .putLong("quarUntil_$channelId", 0L)
+            .putInt("quarLevel_$channelId", 0)
+            .putInt("streak_$channelId", 0)
             .apply()
+    }
+
+    fun state(context: Context, channelId: Long, now: Long = System.currentTimeMillis()): State {
+        if (isQuarantined(context, channelId, now)) return State.QUARANTINED
+        val p = prefs(context)
+        val ok = p.getInt("ok_$channelId", 0)
+        val bad = p.getInt("bad_$channelId", 0)
+        val streak = p.getInt("streak_$channelId", 0)
+        return when {
+            ok == 0 && bad == 0 -> State.UNTESTED
+            streak >= 2 -> State.UNAVAILABLE
+            streak == 1 || bad > ok -> State.UNSTABLE
+            else -> State.AVAILABLE
+        }
     }
 
     fun lastGoodId(context: Context, channel: ChannelEntity): Long {
@@ -142,7 +193,8 @@ object NightSourceHealth {
         val healthFirst = profile != NightPrefs.QualityProfile.MAX &&
             profile != NightPrefs.QualityProfile.DATA_SAVER
         return versions.sortedWith(
-            compareByDescending<ChannelVersion> {
+            compareBy<ChannelVersion> { isQuarantined(context, it.channel.id) }
+                .thenByDescending {
                 healthFirst && it.channel.id == lastGoodId
             }.thenByDescending {
                 if (healthFirst) score(context, it.channel.id) else 0.0

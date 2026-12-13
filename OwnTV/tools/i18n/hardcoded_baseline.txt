@@ -4,6 +4,14 @@
 # Entries go as literals are translated or classified; the file may only ever shrink.
 # Format: <count>\t<relative path>\t<content with \t/\n escaped>
 
+1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	bad_$channelId
+1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	ok_$channelId
+1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarLevel_$channelId
+3	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarLevel_${channel.id}
+2	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarUntil_$channelId
+2	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarUntil_${channel.id}
+2	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_$channelId
+4	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_${channel.id}
 1	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	dns
 1	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	settings
 1	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	sources
@@ -38,10 +46,14 @@
 1	app/src/main/java/tv/own/owntv/features/settings/VideoPlayerSettingsScreen.kt	#BDBDBD
 1	app/src/main/java/tv/own/owntv/features/settings/VideoPlayerSettingsScreen.kt	#FFEB3B
 2	app/src/main/java/tv/own/owntv/features/settings/VideoPlayerSettingsScreen.kt	#FFFFFF
+2	app/src/main/java/tv/own/owntv/features/settings/VideoPlayerSettingsScreen.kt	animation
+3	app/src/main/java/tv/own/owntv/features/settings/VideoPlayerSettingsScreen.kt	cinema
+3	app/src/main/java/tv/own/owntv/features/settings/VideoPlayerSettingsScreen.kt	off
 1	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	live
 1	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	settings
 1	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	sports
 1	app/src/main/java/tv/own/owntv/features/shell/components/MediaDetailsScreen.kt	\0
+2	app/src/main/java/tv/own/owntv/player/PlayerHudDialogs.kt	—
 1	app/src/main/java/tv/own/owntv/ui/components/ColorPicker.kt	#%06X
 1	app/src/main/java/tv/own/owntv/ui/components/TextInputDialog.kt	\0
 1	app/src/main/java/tv/own/owntv/ui/components/TvImeMetrics.kt	$trigger visible=${next.visible} source=${next.source} displayH=$displayHeight

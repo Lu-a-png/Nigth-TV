@@ -368,13 +368,55 @@ internal fun SourcesDialog(sources: HudSources, onDismiss: () -> Unit) {
             val playing = v.channel.id == sources.playingId
             tv.own.owntv.ui.stage.StagePopupOption(
                 title = stringResource(tv.own.owntv.R.string.night_source_switch, index + 1) + " — " + v.name,
-                subtitle = listOfNotNull(v.categoryName, v.playlistName).filter { it.isNotBlank() }.distinct().joinToString(separator).ifEmpty { null },
+                subtitle = listOfNotNull(
+                    v.categoryName, v.playlistName,
+                    when (tv.own.owntv.NightSourceHealth.state(context, v.channel.id)) {
+                        tv.own.owntv.NightSourceHealth.State.QUARANTINED -> stringResource(
+                            tv.own.owntv.R.string.night_state_quarantined,
+                            ((tv.own.owntv.NightSourceHealth.quarantinedUntil(context, v.channel.id) - System.currentTimeMillis()) / 60000).toInt().coerceAtLeast(1),
+                        )
+                        tv.own.owntv.NightSourceHealth.State.UNSTABLE -> stringResource(tv.own.owntv.R.string.night_state_unstable)
+                        tv.own.owntv.NightSourceHealth.State.UNAVAILABLE -> stringResource(tv.own.owntv.R.string.night_state_unavailable)
+                        tv.own.owntv.NightSourceHealth.State.AVAILABLE -> stringResource(tv.own.owntv.R.string.night_state_available)
+                        tv.own.owntv.NightSourceHealth.State.UNTESTED -> stringResource(tv.own.owntv.R.string.night_state_untested)
+                    },
+                ).filter { it.isNotBlank() }.distinct().joinToString(separator).ifEmpty { null },
                 value = v.tags.joinToString(" ").ifEmpty { null },
                 chosen = playing,
                 modifier = if (index == focusIndex) Modifier.focusRequester(focus) else Modifier,
                 leading = { f -> tv.own.owntv.ui.stage.StagePopupRadio(playing, f) },
                 onClick = { onDismiss(); if (!playing) sources.onPick(v.channel) },
             )
+        }
+        // Quarantined sources: reason plus manual recovery, reachable by remote.
+        list.filter { tv.own.owntv.NightSourceHealth.isQuarantined(context, it.channel.id) }.forEach { v ->
+            item {
+                tv.own.owntv.ui.stage.StagePopupOption(
+                    title = stringResource(tv.own.owntv.R.string.night_quarantine_clear) + " — " + v.name,
+                    subtitle = stringResource(tv.own.owntv.R.string.night_quarantine_reason),
+                    onClick = { tv.own.owntv.NightSourceHealth.clearQuarantine(context, v.channel.id); onDismiss() },
+                )
+            }
+            item {
+                tv.own.owntv.ui.stage.StagePopupOption(
+                    title = stringResource(tv.own.owntv.R.string.night_quarantine_retest) + " — " + v.name,
+                    onClick = {
+                        // One light request straight to the configured origin; the URL is never logged.
+                        Thread {
+                            val ok = runCatching {
+                                val client = okhttp3.OkHttpClient.Builder()
+                                    .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+                                    .readTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+                                    .build()
+                                val request = okhttp3.Request.Builder().url(v.channel.streamUrl).head().build()
+                                client.newCall(request).execute().use { it.isSuccessful || it.code == 405 }
+                            }.getOrDefault(false)
+                            if (ok) tv.own.owntv.NightSourceHealth.clearQuarantine(context, v.channel.id)
+                        }.start()
+                        onDismiss()
+                    },
+                )
+            }
         }
         // Only the channel itself: say so, rather than leave a list of one that looks like a fault.
         if (list.size <= 1) item {
