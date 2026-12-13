@@ -245,7 +245,7 @@ private fun NightLauncher(
                         .padding(horizontal = 36.dp, vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    Header(now, state.showMetrics, memory, cpu, temperature)
+                    Header(now, state.showMetrics, memory, cpu, temperature, showLogo = false)
                     ActionRow(
                         onPersonalize = { showPersonalize = true },
                         onDns = { openPlayer("dns") },
@@ -471,14 +471,16 @@ private fun NightBackground(state: NightPrefs.State) {
 }
 
 @Composable
-private fun Header(now: Date, showMetrics: Boolean, memory: String, cpu: String, temperature: String) {
+private fun Header(now: Date, showMetrics: Boolean, memory: String, cpu: String, temperature: String, showLogo: Boolean = true) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painterResource(R.drawable.night_logo), contentDescription = null,
-            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)),
-        )
-        Spacer(Modifier.width(16.dp))
+        if (showLogo) {
+            Image(
+                painterResource(R.drawable.night_logo), contentDescription = null,
+                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)),
+            )
+            Spacer(Modifier.width(16.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(greeting(context, now), color = NightCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.Bottom) {
@@ -489,7 +491,8 @@ private fun Header(now: Date, showMetrics: Boolean, memory: String, cpu: String,
                 Spacer(Modifier.width(14.dp))
                 Text(
                     DateFormat.getMediumDateFormat(context).format(now),
-                    color = NightMuted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 6.dp),
+                    color = Color.White.copy(alpha = 0.88f), fontSize = 15.sp,
+                    maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 6.dp),
                 )
             }
         }

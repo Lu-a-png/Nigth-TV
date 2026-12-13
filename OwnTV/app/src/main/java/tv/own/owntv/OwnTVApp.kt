@@ -201,6 +201,10 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
                 }
             }
         }
+        // Night TV: drop the downloaded update APK once installed (it is ~90 MB).
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { java.io.File(filesDir, "updates").deleteRecursively() }
+        }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start",
         // or older than the chosen hours). It reads one small file and touches no database.
         appScope.launch {
