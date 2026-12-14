@@ -35,6 +35,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -214,6 +216,17 @@ private fun NightLauncher(
     LaunchedEffect(Unit) {
         apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { installedApps(context) }
     }
+    // Night TV: update card on the launcher itself, not hidden in player settings.
+    val updateManager = remember {
+        runCatching { org.koin.core.context.GlobalContext.get().get<tv.own.owntv.core.update.UpdateManager>() }.getOrNull()
+    }
+    val updateState by (updateManager?.state ?: kotlinx.coroutines.flow.MutableStateFlow<tv.own.owntv.core.update.UpdateManager.State>(tv.own.owntv.core.update.UpdateManager.State.Idle))
+        .collectAsState()
+    var updateDismissed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val settings = runCatching { org.koin.core.context.GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>() }.getOrNull()
+        if (settings?.updateCheckOnStart?.first() != false) updateManager?.check()
+    }
     LaunchedEffect(Unit) {
         while (true) {
             now = Date()
@@ -358,6 +371,28 @@ private fun NightLauncher(
                     ChannelsRow(channels, openChannel, openPlayer)
                     FavoritesRow(favorites, openPlayer, { showAppLibrary = true }, { showFavoritePicker = true })
                     AppsRow(apps)
+                }
+            }
+        }
+
+        val availableUpdate = updateState as? tv.own.owntv.core.update.UpdateManager.State.Available
+        val downloadingUpdate = updateState as? tv.own.owntv.core.update.UpdateManager.State.Downloading
+        if (!updateDismissed && (availableUpdate != null || downloadingUpdate != null)) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)
+                    .background(Color(0xE6101B2D), RoundedCornerShape(20.dp)).padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    if (downloadingUpdate != null) stringResource(R.string.night_update_downloading, downloadingUpdate.percent)
+                    else stringResource(R.string.night_update_available, availableUpdate!!.info.version),
+                    color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                )
+                if (availableUpdate != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        NightChip(stringResource(R.string.night_update_now), selected = true) { updateManager?.downloadAndInstall() }
+                        NightChip(stringResource(R.string.night_update_later), selected = false) { updateDismissed = true }
+                    }
                 }
             }
         }
@@ -686,7 +721,7 @@ private fun AppLibraryDialog(apps: List<InstalledApp>, title: String, onDismiss:
         Column(
             Modifier.fillMaxWidth().background(Color(0xFF101B2D), RoundedCornerShape(20.dp)).padding(24.dp),
         ) {
-            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             Spacer(Modifier.height(14.dp))
             LazyColumn(Modifier.height(440.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(apps, key = { it.packageName }) { app ->

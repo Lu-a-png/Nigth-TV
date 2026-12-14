@@ -138,4 +138,8 @@
     <string name="night_auto_validate">Validação automática de fontes</string>
     <string name="night_search_expand">%1$d fontes — OK para expandir</string>
     <string name="night_search_collapse">%1$d fontes — OK para recolher</string>
+    <string name="night_update_available">Atualização disponível: Night TV %1$s</string>
+    <string name="night_update_now">Atualizar agora</string>
+    <string name="night_update_later">Depois</string>
+    <string name="night_update_downloading">Baixando atualização… %1$d%%</string>
 </resources>

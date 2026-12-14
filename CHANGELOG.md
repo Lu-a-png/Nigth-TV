@@ -1,5 +1,10 @@
 # Registro de versões — Night TV
 
+## 0.3.13
+
+- Card de atualização no launcher: quando há versão nova, aparece na tela inicial com Atualizar agora / Depois e progresso do download.
+- Título dos blocos do Foco IPTV menor, sem cortar Esportes/Adicionar em telas estreitas.
+
 ## 0.3.12
 
 - Listas de reprodução: tocar numa lista abre menu com Atualizar, Editar, Info, Limpar nomes e Excluir (antes as ações ficavam escondidas no painel lateral do controle remoto).
