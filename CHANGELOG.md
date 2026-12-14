@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.12
+
+- Listas de reprodução: tocar numa lista abre menu com Atualizar, Editar, Info, Limpar nomes e Excluir (antes as ações ficavam escondidas no painel lateral do controle remoto).
+
 ## 0.3.11
 
 - Busca unificada com agrupamento (melhoria 2): canais de mesmo nome viram uma linha só com o número de fontes, expansível pra escolher a fonte (disponível antes de quarentena); filmes agrupam por título+ano; séries só agrupam se temporadas e episódios forem iguais e conhecidos.

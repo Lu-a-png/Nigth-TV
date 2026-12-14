@@ -516,12 +516,27 @@ private fun SourceRow(
         if (source.type == SourceType.JELLYFIN && source.password != null) StageAction(OwnTVIcon.CLOSE, stringResource(R.string.jellyfin_sign_out), onSignOut) else null,
         StageAction(OwnTVIcon.TRASH, stringResource(R.string.settings_sources_delete), onDelete, danger = true),
     )
+    var showMenu by androidx.compose.runtime.remember(source.id) { androidx.compose.runtime.mutableStateOf(false) }
+    if (showMenu) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showMenu = false }) {
+            androidx.compose.foundation.layout.Column(
+                Modifier.stageGlass(16.mpx).padding(20.mpx),
+                verticalArrangement = Arrangement.spacedBy(10.mpx),
+            ) {
+                Text(source.name, style = tv.own.owntv.ui.theme.stageText(22, 700), color = tv.own.owntv.ui.theme.StageColors.Text)
+                actions.forEach { action ->
+                    tv.own.owntv.ui.stage.StageButton(action.label, onClick = { showMenu = false; action.onClick() })
+                }
+                tv.own.owntv.ui.stage.StageButton(stringResource(R.string.common_cancel), onClick = { showMenu = false })
+            }
+        }
+    }
     StageSettingRow(
         icon = OwnTVIcon.PLAYLIST,
         title = source.name,
         desc = line.ifBlank { typeName },
         value = status?.let { SettingValue.Action(it) },
-        onClick = { runCatching { actionsFocus.requestFocus() } },
+        onClick = { showMenu = true },
         keepPanel = keepPanel,
         help = SettingHelp(
             title = source.name,
