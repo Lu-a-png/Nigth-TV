@@ -235,7 +235,7 @@ private fun NightLauncher(
                 temperature = readTemperature(context)
                 cpu = readCpuUsage(context)
             }
-            delay(3_000)
+            delay(if (isLowRamDevice(context)) 10_000 else 3_000)
         }
     }
 
@@ -459,8 +459,9 @@ private fun NightLauncher(
 
 @Composable
 private fun NightBackground(state: NightPrefs.State) {
+    val context = LocalContext.current
     // The Light RAM profile skips the blur pass entirely.
-    val blurModifier = if (state.blurDp > 0 && state.ramProfile != NightPrefs.RamProfile.LIGHT) {
+    val blurModifier = if (state.blurDp > 0 && state.ramProfile != NightPrefs.RamProfile.LIGHT && !isLowRamDevice(context)) {
         Modifier.blur(state.blurDp.dp)
     } else {
         Modifier
@@ -887,4 +888,11 @@ private fun openStore(context: Context) {
 
 private fun launchPackage(context: Context, packageName: String) {
     context.packageManager.getLaunchIntentForPackage(packageName)?.let { runCatching { context.startActivity(it) } }
+}
+
+
+internal fun isLowRamDevice(context: android.content.Context): Boolean {
+    val am = context.getSystemService(android.app.ActivityManager::class.java) ?: return false
+    val info = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+    return am.isLowRamDevice || info.totalMem in 1 until 2_000_000_000L
 }

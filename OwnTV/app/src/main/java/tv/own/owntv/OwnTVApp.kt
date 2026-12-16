@@ -261,7 +261,10 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
      * pipeline, not to channel-logo bitmaps: 15% of the heap up to 64 MB, and 10% on low-RAM devices.
      */
     override fun newImageLoader(context: PlatformContext): ImageLoader {
-        val lowRam = context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
+        val am = context.getSystemService(android.app.ActivityManager::class.java)
+        val memInfo = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
+        // Many 1 GB boxes never set isLowRamDevice; total RAM is the honest signal.
+        val lowRam = am?.isLowRamDevice == true || memInfo.totalMem in 1 until 2_000_000_000L
         // The shared client deliberately disables connection retries so catalog/EPG sync owns its retry
         // policy. That setting is harmful for CDN images, though: hosts such as image.tmdb.org publish
         // both IPv6 and IPv4, and some Android TV boxes resolve IPv6 first even when their IPv6 route is

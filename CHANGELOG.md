@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.14
+
+- Aparelhos fracos (menos de 2 GB de RAM): cache de imagem menor e sem crossfade pela RAM total do aparelho, blur do fundo desligado automaticamente e métricas do launcher mais espaçadas. Nenhuma função removida.
+
 ## 0.3.13
 
 - Card de atualização no launcher: quando há versão nova, aparece na tela inicial com Atualizar agora / Depois e progresso do download.
