@@ -142,4 +142,15 @@
     <string name="night_update_now">Atualizar agora</string>
     <string name="night_update_later">Depois</string>
     <string name="night_update_downloading">Baixando atualização… %1$d%%</string>
+    <string name="night_phone_search">Buscar canal, filme ou série</string>
+    <string name="night_phone_continue">CONTINUAR ASSISTINDO</string>
+    <string name="night_phone_recent">Canais recentes</string>
+    <string name="night_phone_home">Início</string>
+    <string name="night_phone_favorites">Favoritos</string>
+    <string name="night_phone_playlist">Lista</string>
+    <string name="night_phone_settings">Ajustes</string>
+    <string name="night_phone_greeting_morning">Bom dia</string>
+    <string name="night_phone_greeting_afternoon">Boa tarde</string>
+    <string name="night_phone_greeting_evening">Boa noite</string>
+    <string name="night_play_symbol">▶</string>
 </resources>

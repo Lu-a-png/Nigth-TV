@@ -107,7 +107,6 @@
         <activity
             android:name=".NightLauncherActivity"
             android:exported="true"
-            android:screenOrientation="landscape"
             android:banner="@drawable/night_banner"
             android:icon="@mipmap/owntv_icon_eggshell"
             android:label="@string/night_app_name"

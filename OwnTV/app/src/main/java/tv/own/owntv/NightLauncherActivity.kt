@@ -20,6 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -83,7 +84,12 @@ private val Night = Color(0xFF050A14)
 class NightLauncherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        // TV keeps landscape; phones rotate freely and get the portrait layout.
+        requestedOrientation = if (isTelevision(this)) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         setContent {
             MaterialTheme {
                 NightLauncher(
@@ -239,9 +245,17 @@ private fun NightLauncher(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Night)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
         NightBackground(state)
-        when (state.layout) {
+        val phonePortrait = maxHeight > maxWidth && maxWidth < 600.dp
+        if (phonePortrait) {
+            PhoneLauncher(
+                now = now, channels = channels, coverage = coverage,
+                openPlayer = openPlayer, openChannel = openChannel,
+                onPersonalize = { showPersonalize = true },
+                onWifi = openWifi, onSystemSettings = openSystemSettings,
+            )
+        } else when (state.layout) {
             NightPrefs.Layout.SIDE_RAIL -> Row(Modifier.fillMaxSize()) {
                 SideRail(
                     onLive = { openPlayer("live") },
@@ -890,6 +904,202 @@ private fun launchPackage(context: Context, packageName: String) {
     context.packageManager.getLaunchIntentForPackage(packageName)?.let { runCatching { context.startActivity(it) } }
 }
 
+
+internal fun isTelevision(context: Context): Boolean {
+    val uiMode = context.getSystemService(android.app.UiModeManager::class.java)
+    return uiMode?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+        context.packageManager.hasSystemFeature("android.software.leanback")
+}
+
+/** Phone portrait home (approved modern mock). TV/landscape never reach here. */
+@Composable
+private fun PhoneLauncher(
+    now: Date,
+    channels: List<tv.own.owntv.core.database.entity.ChannelEntity>,
+    coverage: Triple<Boolean, Boolean, Boolean>,
+    openPlayer: (String?) -> Unit,
+    openChannel: (tv.own.owntv.core.database.entity.ChannelEntity) -> Unit,
+    onPersonalize: () -> Unit,
+    onWifi: () -> Unit,
+    onSystemSettings: () -> Unit,
+) {
+    val context = LocalContext.current
+    var showSettings by remember { mutableStateOf(false) }
+    val hour = java.util.Calendar.getInstance().apply { time = now }.get(java.util.Calendar.HOUR_OF_DAY)
+    val greeting = stringResource(
+        when (hour) {
+            in 5..11 -> R.string.night_phone_greeting_morning
+            in 12..17 -> R.string.night_phone_greeting_afternoon
+            else -> R.string.night_phone_greeting_evening
+        },
+    )
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 110.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(listOf(Color(0xFF123A6E), Color(0xFF2F7FE0), Color(0xFF7DB8FF))),
+                        RoundedCornerShape(24.dp),
+                    )
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    DateFormat.getMediumDateFormat(context).format(now).uppercase(Locale.getDefault()),
+                    color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                )
+                Text(greeting, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp)
+                        .background(Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                        .clickable { openPlayer("search") }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.night_card_symbol), color = Color.White, fontSize = 15.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.night_phone_search), color = Color.White, fontSize = 14.sp)
+                }
+            }
+            val first = channels.firstOrNull()
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(Color(0xE6101C30), RoundedCornerShape(20.dp))
+                    .border(BorderStroke(1.dp, Color(0x22FFFFFF)), RoundedCornerShape(20.dp))
+                    .clickable { if (first != null) openChannel(first) else openPlayer(if (coverage.first) "live" else "sources") }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    Modifier.size(52.dp).background(Color(0xFF2F7FE0), RoundedCornerShape(50)),
+                    contentAlignment = Alignment.Center,
+                ) { Text(stringResource(R.string.night_play_symbol), color = Color.White, fontSize = 20.sp) }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.night_phone_continue), color = Color(0xFF7DB8FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        first?.name ?: stringResource(R.string.night_live_tv),
+                        color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(stringResource(R.string.night_last_channel), color = NightMuted, fontSize = 12.sp)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PhoneShortcut(stringResource(R.string.night_live_tv), NightCyan, Modifier.weight(1f)) {
+                    openPlayer(if (coverage.first) "live" else "sources")
+                }
+                PhoneShortcut(stringResource(R.string.night_sports), Color(0xFFF59E0B), Modifier.weight(1f)) {
+                    openPlayer(if (coverage.first) "sports" else "sources")
+                }
+                PhoneShortcut(stringResource(R.string.night_movies), Color(0xFF38BDF8), Modifier.weight(1f)) {
+                    openPlayer(if (coverage.second) "movies" else "sources")
+                }
+                PhoneShortcut(stringResource(R.string.night_series), Color(0xFF818CF8), Modifier.weight(1f)) {
+                    openPlayer(if (coverage.third) "series" else "sources")
+                }
+            }
+            Text(stringResource(R.string.night_phone_recent), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            if (channels.isEmpty()) {
+                FavoriteTile(
+                    stringResource(R.string.night_no_channels), stringResource(R.string.night_no_channels_hint),
+                    onClick = { openPlayer("sources") }, accent = NightCyan,
+                )
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(channels, key = { "phone-channel-${it.id}" }) { channel ->
+                        Column(
+                            Modifier.width(120.dp)
+                                .background(Color(0xE614263F), RoundedCornerShape(16.dp))
+                                .clickable { openChannel(channel) }
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (!channel.logoUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = channel.logoUrl, contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.height(44.dp).fillMaxWidth(),
+                                )
+                            } else {
+                                Text(stringResource(R.string.night_card_symbol), color = NightCyan, fontSize = 22.sp)
+                            }
+                            Text(
+                                channel.name, color = Color.White, fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 18.dp)
+                .background(Color(0xF2101C30), RoundedCornerShape(50))
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PhoneBarItem(stringResource(R.string.night_phone_home), selected = true) { }
+            PhoneBarItem(stringResource(R.string.night_phone_favorites), selected = false) { openPlayer("favorites") }
+            PhoneBarItem(stringResource(R.string.night_phone_playlist), selected = false) { openPlayer("sources") }
+            PhoneBarItem(stringResource(R.string.night_phone_settings), selected = false) { showSettings = true }
+        }
+    }
+    if (showSettings) {
+        Dialog(onDismissRequest = { showSettings = false }) {
+            Column(
+                Modifier.fillMaxWidth().background(Color(0xFF101B2D), RoundedCornerShape(20.dp)).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(stringResource(R.string.night_phone_settings), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                PhoneSettingsRow(stringResource(R.string.night_personalize)) { showSettings = false; onPersonalize() }
+                PhoneSettingsRow(stringResource(R.string.night_dns)) { showSettings = false; openPlayer("dns") }
+                PhoneSettingsRow(stringResource(R.string.night_wifi)) { showSettings = false; onWifi() }
+                PhoneSettingsRow(stringResource(R.string.night_player_settings)) { showSettings = false; openPlayer("settings") }
+                PhoneSettingsRow(stringResource(R.string.night_system_settings)) { showSettings = false; onSystemSettings() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhoneShortcut(label: String, accent: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(64.dp)
+                .background(Color(0xE614263F), RoundedCornerShape(18.dp))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Text(stringResource(R.string.night_card_symbol), color = accent, fontSize = 22.sp) }
+        Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PhoneBarItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        color = if (selected) Color(0xFF7DB8FF) else Color.White,
+        fontSize = 12.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun PhoneSettingsRow(label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(NightPanel, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+    ) { Text(label, color = Color.White, fontSize = 15.sp) }
+}
 
 internal fun isLowRamDevice(context: android.content.Context): Boolean {
     val am = context.getSystemService(android.app.ActivityManager::class.java) ?: return false

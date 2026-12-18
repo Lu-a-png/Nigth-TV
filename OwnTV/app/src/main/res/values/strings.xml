@@ -143,4 +143,15 @@
     <string name="night_update_now">Update now</string>
     <string name="night_update_later">Later</string>
     <string name="night_update_downloading">Downloading update… %1$d%%</string>
+    <string name="night_phone_search">Search channel, movie or series</string>
+    <string name="night_phone_continue">CONTINUE WATCHING</string>
+    <string name="night_phone_recent">Recent channels</string>
+    <string name="night_phone_home">Home</string>
+    <string name="night_phone_favorites">Favorites</string>
+    <string name="night_phone_playlist">Playlist</string>
+    <string name="night_phone_settings">Settings</string>
+    <string name="night_phone_greeting_morning">Good morning</string>
+    <string name="night_phone_greeting_afternoon">Good afternoon</string>
+    <string name="night_phone_greeting_evening">Good evening</string>
+    <string name="night_play_symbol">▶</string>
 </resources>

@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.16
+
+- Compatibilidade com celular, etapa 1: launcher em pé com desenho moderno (saudação, busca, continuar assistindo, atalhos, canais recentes e barra inferior). TV e paisagem continuam como sempre.
+
 ## 0.3.15
 
 - Primeira build release definitiva: código minificado e otimizado (R8), APK de 94 MB para 68 MB, abertura e navegação mais rápidas, principalmente em aparelho fraco. Mesma assinatura, atualiza por cima.

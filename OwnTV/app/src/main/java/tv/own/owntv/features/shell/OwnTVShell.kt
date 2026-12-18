@@ -986,6 +986,8 @@ fun OwnTVShell(
             is LauncherDeepLink.OpenSection -> {
                 when (deepLink.section) {
                     "home" -> onSelectSection(MainSection.HOME)
+                    "search" -> onSelectSection(MainSection.SEARCH)
+                    "more", "favorites" -> onSelectSection(MainSection.MORE)
                     "live" -> onSelectSection(MainSection.LIVE_TV)
                     "settings" -> onSelectSection(MainSection.SETTINGS)
                     "movies" -> onSelectSection(MainSection.MOVIES)
