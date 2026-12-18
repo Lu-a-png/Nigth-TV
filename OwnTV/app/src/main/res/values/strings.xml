@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="night_app_name">Night TV</string>
     <string name="night_unavailable">--</string>
     <string name="night_percent_unavailable">--%</string>
@@ -77,9 +77,9 @@
     <string name="night_optimized">Own caches cleared. Android manages other apps.</string>
     <string name="night_personalization_title">Night TV personalization</string>
     <string name="night_personalization_desc">Layout, background, RAM and quality profiles</string>
-    <string name="night_sources_grouped">%1$d sources</string>
+    <string name="night_sources_grouped" tools:ignore="PluralsCandidate">%1$d sources</string>
     <string name="night_source_switch">Source %1$d</string>
-    <string name="night_source_failed_switching">Source %1$d failed, trying source %2$d</string>
+    <string name="night_source_failed_switching" tools:ignore="PluralsCandidate">Source %1$d failed, trying source %2$d</string>
     <string name="night_all_sources_failed">All sources for this channel failed</string>
     <string name="night_list_type">What does this list contain?</string>
     <string name="night_list_general">General — Channels + Movies + Series</string>
@@ -137,8 +137,8 @@
     <string name="night_quarantine_clear">Remove from quarantine</string>
     <string name="night_quarantine_retest">Retest now</string>
     <string name="night_auto_validate">Automatic source validation</string>
-    <string name="night_search_expand">%1$d sources — OK to expand</string>
-    <string name="night_search_collapse">%1$d sources — OK to collapse</string>
+    <string name="night_search_expand" tools:ignore="PluralsCandidate">%1$d sources — OK to expand</string>
+    <string name="night_search_collapse" tools:ignore="PluralsCandidate">%1$d sources — OK to collapse</string>
     <string name="night_update_available">Update available: Night TV %1$s</string>
     <string name="night_update_now">Update now</string>
     <string name="night_update_later">Later</string>

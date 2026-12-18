@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.15
+
+- Primeira build release definitiva: código minificado e otimizado (R8), APK de 94 MB para 68 MB, abertura e navegação mais rápidas, principalmente em aparelho fraco. Mesma assinatura, atualiza por cima.
+
 ## 0.3.14
 
 - Aparelhos fracos (menos de 2 GB de RAM): cache de imagem menor e sem crossfade pela RAM total do aparelho, blur do fundo desligado automaticamente e métricas do launcher mais espaçadas. Nenhuma função removida.
