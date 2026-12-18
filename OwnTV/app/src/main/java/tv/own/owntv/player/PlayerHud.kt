@@ -34,6 +34,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -305,6 +310,9 @@ fun PlayerHud(
     val showNextNotice = nextDue && upNext.notice
 
     var controlsVisible by remember { mutableStateOf(true) }
+    // Estilo celular portrait: touch drives the HUD (tap toggles, phone-sized buttons).
+    // TV/landscape/other layouts keep the key-driven HUD exactly as before.
+    val nightPhone = tv.own.owntv.isNightPhonePortrait()
     var showInfo by remember { mutableStateOf(false) } // stream technical-info overlay
     // Used only by "Report this stream", which writes the current readout into the playback log.
     val reportContext = androidx.compose.ui.platform.LocalContext.current
@@ -690,6 +698,17 @@ fun PlayerHud(
             )
         }
 
+        // Phone touch layer: sits under the controls, so buttons drawn later win their own taps
+        // and a tap anywhere else toggles the controls. Without it the HUD could only be revealed
+        // by a remote key, which a phone does not have — video with no way in or out.
+        if (nightPhone && !inert && dialog == HudDialog.NONE && error == null && !showNextCard) {
+            Box(
+                Modifier.fillMaxSize().pointerInput(Unit) {
+                    detectTapGestures { controlsVisible = !controlsVisible; wakeTick++ }
+                },
+            )
+        }
+
         // Stream technical info — drawn over everything (and kept up even when the controls auto-hide), so
         // you can read live bitrate/buffer while watching. Toggled from the bottom bar's info button.
         if (showInfo) {
@@ -734,7 +753,15 @@ fun PlayerHud(
         // stop button one stray D-pad press from the middle of a programme is not a kindness.
         RecordingBadge(modifier = Modifier.align(Alignment.TopEnd))
 
-        if (controlsVisible) {
+        if (controlsVisible && nightPhone && error == null) {
+            PhonePlayerControls(
+                player = player, isPlaying = isPlaying, isLive = isLive, nav = nav,
+                onBack = onBack, onChannelUp = onChannelUp, onChannelDown = onChannelDown,
+                onOpenChannelList = onOpenChannelList,
+                favorite = favorite, onToggleFavorite = onToggleFavorite,
+                onWake = { wakeTick++ },
+            )
+        } else if (controlsVisible) {
             // Scrims: a FLAT semi-transparent panel behind the controls, feathered to transparent only at
             // the inner edge. A pure gradient faded out exactly where the chips and the Now/Next text sit,
             // so those washed out on bright scenes; a hard-edged band would instead draw a visible seam
@@ -1083,5 +1110,103 @@ fun PlayerHud(
             }
         }
         HudDialog.NONE -> Unit
+    }
+}
+
+/**
+ * Estilo celular portrait controls: big tappable buttons over the video — back + title on top,
+ * previous / play-pause / next in the middle, channel list, favourite and rotate at the bottom.
+ * Every button wakes the auto-hide timer; tapping the video itself toggles this layer.
+ */
+@Composable
+private fun PhonePlayerControls(
+    player: PlaybackEngine,
+    isPlaying: Boolean,
+    isLive: Boolean,
+    nav: NavState,
+    onBack: () -> Unit,
+    onChannelUp: (() -> Unit)?,
+    onChannelDown: (() -> Unit)?,
+    onOpenChannelList: (() -> Unit)?,
+    favorite: Boolean,
+    onToggleFavorite: (() -> Unit)?,
+    onWake: () -> Unit,
+) {
+    val meta by player.currentMeta.collectAsStateWithLifecycle()
+    val seekStep by player.seekStepMs.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val activity = context as? android.app.Activity
+    // Leaving the player after a rotate must not leave the browse UI locked sideways.
+    DisposableEffect(activity) {
+        onDispose {
+            if (activity?.requestedOrientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
+                activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+    }
+    val backLabel = stringResource(R.string.night_phone_player_back)
+    val playLabel = stringResource(if (isPlaying) R.string.night_phone_player_pause else R.string.night_phone_player_play)
+    val prevLabel = stringResource(R.string.night_phone_player_previous)
+    val nextLabel = stringResource(R.string.night_phone_player_next)
+    val listLabel = stringResource(R.string.night_phone_player_channels)
+    val rotateLabel = stringResource(R.string.night_phone_player_rotate)
+    val favLabel = stringResource(R.string.night_phone_player_favorite)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))) {
+        Row(
+            Modifier.align(Alignment.TopStart).fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircleButton(OwnTVIcon.BACK, size = 48, modifier = Modifier.semantics { contentDescription = backLabel }) { onWake(); onBack() }
+            Spacer(Modifier.height(0.dp))
+            Text(
+                meta.title?.takeIf { it.isNotBlank() }.orEmpty(),
+                color = Color.White, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 12.dp).weight(1f),
+                maxLines = 1,
+            )
+        }
+        Row(
+            Modifier.align(Alignment.Center),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            val prev: (() -> Unit)? = when {
+                isLive -> onChannelUp
+                nav.hasPrev -> ({ player.previous() })
+                else -> ({ player.seekBy(-seekStep) })
+            }
+            val next: (() -> Unit)? = when {
+                isLive -> onChannelDown
+                nav.hasNext -> ({ player.next() })
+                else -> ({ player.seekBy(seekStep) })
+            }
+            if (prev != null) {
+                CircleButton(OwnTVIcon.SKIP_PREVIOUS, size = 56, modifier = Modifier.semantics { contentDescription = prevLabel }) { onWake(); prev() }
+            }
+            CircleButton(
+                if (isPlaying) OwnTVIcon.PAUSE else OwnTVIcon.PLAY, size = 76, primary = true,
+                modifier = Modifier.semantics { contentDescription = playLabel },
+            ) { onWake(); player.togglePlayPause() }
+            if (next != null) {
+                CircleButton(OwnTVIcon.SKIP_NEXT, size = 56, modifier = Modifier.semantics { contentDescription = nextLabel }) { onWake(); next() }
+            }
+        }
+        Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (onOpenChannelList != null) {
+                CircleButton(OwnTVIcon.LIST, size = 48, modifier = Modifier.semantics { contentDescription = listLabel }) { onWake(); onOpenChannelList() }
+            }
+            if (onToggleFavorite != null) {
+                CircleButton(OwnTVIcon.FAVORITE, size = 48, primary = favorite, modifier = Modifier.semantics { contentDescription = favLabel }) { onWake(); onToggleFavorite() }
+            }
+            Spacer(Modifier.weight(1f))
+            CircleButton(OwnTVIcon.EXPAND, size = 48, modifier = Modifier.semantics { contentDescription = rotateLabel }) {
+                onWake()
+                activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+        }
     }
 }

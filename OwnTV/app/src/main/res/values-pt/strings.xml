@@ -178,4 +178,20 @@
     <string name="night_phone_favorites_tab">Favoritas</string>
     <string name="night_phone_season">Temporada %1$d</string>
     <string name="night_phone_episode">T%1$d E%2$d</string>
+    <string name="night_phone_player_back">Voltar</string>
+    <string name="night_phone_player_play">Reproduzir</string>
+    <string name="night_phone_player_pause">Pausar</string>
+    <string name="night_phone_player_previous">Anterior</string>
+    <string name="night_phone_player_next">Próximo</string>
+    <string name="night_phone_player_channels">Lista de canais</string>
+    <string name="night_phone_player_rotate">Girar para tela cheia</string>
+    <string name="night_phone_player_favorite">Favorito</string>
+    <string name="night_phone_fav_channels">Canais %1$d</string>
+    <string name="night_phone_movies_count">Filmes %1$d</string>
+    <string name="night_phone_series_count">Séries %1$d</string>
+    <string name="night_phone_fav_empty_channels">Nenhum canal favorito ainda. Favorite um canal e ele aparece aqui.</string>
+    <string name="night_phone_fav_empty_movies">Nenhum filme favorito ainda. Favorite um filme e ele aparece aqui.</string>
+    <string name="night_phone_fav_empty_series">Nenhuma série favorita ainda. Favorite uma série e ela aparece aqui.</string>
+    <string name="night_phone_fav_remove_title">Remover %1$s dos favoritos?</string>
+    <string name="night_phone_fav_remove">Remover</string>
 </resources>

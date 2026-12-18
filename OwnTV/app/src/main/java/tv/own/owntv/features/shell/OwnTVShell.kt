@@ -239,6 +239,8 @@ fun OwnTVShell(
     // Home's trending search and the way back from a "Go to" go straight into it.
     var searchTakesFocus by remember { mutableStateOf(true) }
     var moreEntry by remember { mutableStateOf<(() -> Boolean)?>(null) }
+    // Phone bottom bar Favoritos: its own screen, never the More/Settings hub.
+    var phoneFavorites by remember { mutableStateOf(false) }
     var sportsEntry by remember { mutableStateOf<(() -> Boolean)?>(null) }
     // Home's Live sports row opens a match page through the same request the player's Match button uses.
     val sportsMatchRequests = koinInject<tv.own.owntv.features.sports.SportsPlayback>()
@@ -988,7 +990,8 @@ fun OwnTVShell(
                 when (deepLink.section) {
                     "home" -> onSelectSection(MainSection.HOME)
                     "search" -> onSelectSection(MainSection.SEARCH)
-                    "more", "favorites" -> onSelectSection(MainSection.MORE)
+                    "more" -> { phoneFavorites = false; onSelectSection(MainSection.MORE) }
+                    "favorites" -> { phoneFavorites = true; onSelectSection(MainSection.MORE) }
                     "live" -> onSelectSection(MainSection.LIVE_TV)
                     "settings" -> onSelectSection(MainSection.SETTINGS)
                     "movies" -> onSelectSection(MainSection.MOVIES)
@@ -1338,6 +1341,14 @@ fun OwnTVShell(
                 ) {
                     when {
                         // More — the hub the rail's last item opens. Settings is a row in it.
+                        selectedSection == MainSection.MORE && nightPhone && phoneFavorites -> tv.own.owntv.NightPhoneFavorites(
+                            onPlayChannel = { id -> scope.launch { if (liveVm.ensurePlayingByIdAsync(id)) openFullscreen(MainSection.LIVE_TV) } },
+                            onPlayMovie = { id -> scope.launch { movieVm.playByIdAsync(id, 0L) { openFullscreen(MainSection.MOVIES) } } },
+                            onOpenSeries = { id -> seriesVm.openSeriesById(id); restoreFocus = true; onSelectSection(MainSection.SERIES) },
+                            onBack = { if (tv.own.owntv.NightNavigation.fromLauncher) onExitApp() else { phoneFavorites = false } },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+
                         selectedSection == MainSection.MORE -> tv.own.owntv.features.more.MoreScreen(
                             profileName = profileName.ifBlank { stringResource(R.string.common_own_tv_user) },
                             playlistLabel = playlistLabel,

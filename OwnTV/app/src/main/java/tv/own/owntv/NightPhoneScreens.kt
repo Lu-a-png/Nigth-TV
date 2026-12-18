@@ -2,6 +2,9 @@ package tv.own.owntv
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -636,5 +639,198 @@ internal fun NightPhoneEpisodes(
                 }
             }
         }
+    }
+}
+
+private enum class PhoneFavTab { CHANNELS, MOVIES, SERIES }
+
+/**
+ * Favoritos, example 1: own phone screen (never Settings) — heart title, Canais/Filmes/Séries
+ * chips, tappable list reusing More's favourite lists and removal. Long press asks before
+ * removing, like the TV favourites menu. Sealed-category items stay hidden (same source).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun NightPhoneFavorites(
+    onPlayChannel: (Long) -> Unit,
+    onPlayMovie: (Long) -> Unit,
+    onOpenSeries: (Long) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    vm: tv.own.owntv.features.more.MoreCountsViewModel = org.koin.androidx.compose.koinViewModel(),
+) {
+    val lists by vm.favouriteLists.collectAsStateWithLifecycle()
+    val counts by vm.favorites.collectAsStateWithLifecycle()
+    var tab by remember { mutableStateOf(PhoneFavTab.CHANNELS) }
+    var confirmRemove by remember { mutableStateOf<Triple<MediaType, Long, String>?>(null) }
+    BackHandler { onBack() }
+
+    Column(modifier.fillMaxSize().background(PhoneBg)) {
+        PhoneTitle(stringResource(R.string.night_phone_favorites), R.drawable.ic_night_heart)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item { PhoneChip(stringResource(R.string.night_phone_fav_channels, counts.live), tab == PhoneFavTab.CHANNELS) { tab = PhoneFavTab.CHANNELS } }
+            item { PhoneChip(stringResource(R.string.night_phone_movies_count, counts.movies), tab == PhoneFavTab.MOVIES) { tab = PhoneFavTab.MOVIES } }
+            item { PhoneChip(stringResource(R.string.night_phone_series_count, counts.series), tab == PhoneFavTab.SERIES) { tab = PhoneFavTab.SERIES } }
+        }
+        when (tab) {
+            PhoneFavTab.CHANNELS -> if (lists.live.isEmpty()) {
+                PhoneEmpty(R.string.night_phone_fav_empty_channels)
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(lists.live, key = { it.id }) { channel ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(PhoneCard)
+                                .combinedClickable(
+                                    onClick = { onPlayChannel(channel.id) },
+                                    onLongClick = { confirmRemove = Triple(MediaType.LIVE, channel.id, ProviderTags.parse(channel.name).name) },
+                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            ChannelLogoTile(logoUrl = channel.displayLogoUrl, modifier = Modifier.size(52.dp), fill = Color.Transparent) {
+                                Image(painterResource(R.drawable.ic_night_tv), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(PhoneMuted))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                androidx.tv.material3.Text(
+                                    ProviderTags.parse(channel.name).name,
+                                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                lists.onNow[channel.id]?.now?.title?.let {
+                                    androidx.tv.material3.Text(it, color = PhoneMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            tv.own.owntv.ui.components.OwnTVIcon(
+                                tv.own.owntv.ui.components.OwnTVIcon.PLAY, PhoneAccent, Modifier.size(22.dp), filled = true,
+                            )
+                        }
+                    }
+                }
+            }
+            PhoneFavTab.MOVIES -> if (lists.movies.isEmpty()) {
+                PhoneEmpty(R.string.night_phone_fav_empty_movies)
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(lists.movies, key = { it.id }) { movie ->
+                        PhoneFavVodRow(
+                            name = movie.name, year = movie.year, poster = movie.posterUrl,
+                            iconRes = R.drawable.ic_night_movies,
+                            onClick = { onPlayMovie(movie.id) },
+                            onLongClick = { confirmRemove = Triple(MediaType.MOVIE, movie.id, movie.name) },
+                        )
+                    }
+                }
+            }
+            PhoneFavTab.SERIES -> if (lists.series.isEmpty()) {
+                PhoneEmpty(R.string.night_phone_fav_empty_series)
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(lists.series, key = { it.id }) { show ->
+                        PhoneFavVodRow(
+                            name = show.name, year = show.year, poster = show.posterUrl,
+                            iconRes = R.drawable.ic_night_series,
+                            onClick = { onOpenSeries(show.id) },
+                            onLongClick = { confirmRemove = Triple(MediaType.SERIES, show.id, show.name) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    confirmRemove?.let { (type, id, name) ->
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable { confirmRemove = null },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 32.dp).clip(RoundedCornerShape(20.dp))
+                    .background(PhoneCard).clickable(enabled = false) {}.padding(20.dp),
+            ) {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.night_phone_fav_remove_title, name),
+                    color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .clickable { confirmRemove = null }.padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.tv.material3.Text(stringResource(R.string.common_cancel), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(999.dp)).background(PhoneAccent)
+                            .clickable { vm.removeFavourite(type, id); confirmRemove = null }.padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.night_phone_fav_remove),
+                            color = Color(0xFF08111F), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PhoneFavVodRow(
+    name: String,
+    year: Int?,
+    poster: String?,
+    iconRes: Int,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(PhoneCard)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Box(
+            Modifier.width(46.dp).height(64.dp).clip(RoundedCornerShape(10.dp)).background(PhoneBg),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!poster.isNullOrBlank()) {
+                AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Image(painterResource(iconRes), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(PhoneMuted))
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            androidx.tv.material3.Text(
+                name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            year?.let {
+                androidx.tv.material3.Text(it.toString(), color = PhoneMuted, fontSize = 12.sp, maxLines = 1)
+            }
+        }
+        tv.own.owntv.ui.components.OwnTVIcon(
+            tv.own.owntv.ui.components.OwnTVIcon.PLAY, PhoneAccent, Modifier.size(22.dp), filled = true,
+        )
     }
 }

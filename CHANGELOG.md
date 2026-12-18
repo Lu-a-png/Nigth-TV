@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.21
+
+- Player de celular com toque: tocar mostra controles, tocar de novo esconde. Favoritos com tela própria no Estilo celular, abas Canais/Filmes/Séries.
+
 ## 0.3.20
 
 - Correção das telas de celular: largura total sem a faixa do menu de TV, sem chips/relógio sobre o título, prévia tocando e TV ao vivo abrindo em Todos os canais.

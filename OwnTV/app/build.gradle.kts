@@ -50,10 +50,10 @@ android {
         // CI injects these from the git tag (see .github/workflows/android.yml) so releases never
         // need a manual edit here. Keep the local code high so the inherited OwnTV updater does not
         // offer an upstream APK for this separately-packaged fork.
-        versionCode = (System.getenv("VERSION_CODE") ?: "100320").toInt() // Night TV: sobe a cada versao (0.3.0=100300, 0.3.1=100301...)
+        versionCode = (System.getenv("VERSION_CODE") ?: "100321").toInt() // Night TV: sobe a cada versao (0.3.0=100300, 0.3.1=100301...)
         // CI injects VERSION_NAME from the git tag for releases. Local builds show the fork's own
         // initial version rather than OwnTV's 99.99.99 development placeholder.
-        versionName = System.getenv("VERSION_NAME") ?: "0.3.20"
+        versionName = System.getenv("VERSION_NAME") ?: "0.3.21"
 
         // Opt-in local diagnostic APKs keep the rolling playback trace enabled even when they are
         // release-signed (so they can update an installed production build without changing its data).
