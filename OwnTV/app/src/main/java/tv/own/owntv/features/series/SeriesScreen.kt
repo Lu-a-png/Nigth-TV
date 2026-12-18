@@ -195,15 +195,50 @@ fun SeriesScreen(
     // Where that show sat in the titles, when it was opened from them: the list reloads from its
     // first page on the way back, so a show further down is found only after scrolling there again.
     var returnToIndex by remember { mutableIntStateOf(-1) }
+    // Estilo celular: the series whose details were already passed on the way to its episodes,
+    // so rotating back to portrait lands on the episodes, not on the details again.
+    var phoneEpisodesFor by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf<Long?>(null)
+    }
 
     if (tv.own.owntv.isNightPhonePortrait()) {
         val opened = openedSeries
-        if (opened != null) {
-            androidx.activity.compose.BackHandler { vm.closeSeries() }
+        if (opened != null && phoneEpisodesFor != opened.id) {
+            // Details first (poster/year/genre, favourite, source); its button opens the
+            // existing seasons/episodes screen. Back closes the show, as Back from episodes did.
+            val phoneFavorites by vm.favoriteIds.collectAsStateWithLifecycle()
+            val phoneMeta by vm.selectedSeriesMeta.collectAsStateWithLifecycle()
+            val phoneMetadataMode by vm.metadataMode.collectAsStateWithLifecycle()
+            val phoneMarks by vm.playlistMarks.collectAsStateWithLifecycle()
+            LaunchedEffect(opened.id) { vm.onSeriesFocused(opened) }
+            tv.own.owntv.features.shell.components.MediaDetailsScreen(
+                details = buildSeriesDetails(
+                    opened,
+                    phoneMeta?.takeIf { it.seriesId == opened.id }?.cache,
+                    phoneMetadataMode.tmdbWins,
+                ),
+                onExit = { phoneEpisodesFor = null; vm.closeSeries() },
+                modifier = modifier,
+                onWatch = { phoneEpisodesFor = opened.id },
+                watchLabelRes = R.string.night_phone_seasons_episodes,
+                isFavorite = phoneFavorites.contains(opened.id),
+                onToggleFavorite = { vm.toggleFavorite(opened) },
+                sourceLabel = phoneMarks[opened.sourceId]?.text,
+            )
+        } else if (opened != null) {
+            androidx.activity.compose.BackHandler { phoneEpisodesFor = null; vm.closeSeries() }
             tv.own.owntv.NightPhoneEpisodes(opened, vm, onFullscreen, modifier)
         } else {
             val lockVm: tv.own.owntv.features.categorylock.CategoryLockViewModel = koinViewModel()
-            tv.own.owntv.NightPhoneSeries(vm, lockVm, lockedKey, modifier)
+            Box(modifier.fillMaxSize()) {
+                tv.own.owntv.NightPhoneSeries(vm, lockVm, lockedKey, Modifier.fillMaxSize())
+                // The sealed-category PIN prompt lives after this branch in the TV body;
+                // without composing it here, tapping a sealed chip silently did nothing.
+                tv.own.owntv.features.categorylock.CategoryLockPrompts(
+                    tv.own.owntv.core.model.MediaType.SERIES,
+                    onAction = { _, _ -> },
+                ) { _, _ -> }
+            }
         }
     } else if (openedSeries != null) {
         EpisodeView(

@@ -187,6 +187,7 @@
     <string name="night_phone_player_channels">Channel list</string>
     <string name="night_phone_player_rotate">Rotate to fullscreen</string>
     <string name="night_phone_player_favorite">Favorite</string>
+    <string name="night_phone_player_seek">Seek</string>
     <string name="night_phone_fav_channels">Channels %1$d</string>
     <string name="night_phone_movies_count">Movies %1$d</string>
     <string name="night_phone_series_count">Series %1$d</string>
@@ -195,4 +196,43 @@
     <string name="night_phone_fav_empty_series">No favourite series yet. Star a series and it shows up here.</string>
     <string name="night_phone_fav_remove_title">Remove %1$s from favourites?</string>
     <string name="night_phone_fav_remove">Remove</string>
+    <string name="night_phone_settings_search">Search settings</string>
+    <string name="night_phone_settings_hint">Tap a category. Quick is only a shortcut — every option also lives in its own category.</string>
+    <string name="night_phone_settings_count" tools:ignore="PluralsCandidate">%1$d options</string>
+    <string name="night_phone_pin_to_quick">Pin to Quick</string>
+    <string name="night_phone_unpin_from_quick">Remove from Quick</string>
+    <string name="night_phone_move_up">Move up</string>
+    <string name="night_phone_move_down">Move down</string>
+    <string name="night_phone_pinned">Pinned to Quick</string>
+    <string name="night_phone_sources_hint">Update, edit or make a playlist the default. Several playlists work together.</string>
+    <string name="night_phone_source_activate">Make default</string>
+    <string name="night_phone_source_active">Default</string>
+    <string name="night_phone_source_never_synced">Never updated</string>
+    <string name="night_phone_source_add_hint">Add an Xtream, M3U, Stalker or Jellyfin playlist.</string>
+    <string name="night_phone_source_remote_hint">Fill the form in a browser on another device.</string>
+    <string name="night_phone_source_manual_hint">Type the playlist details here.</string>
+    <string name="night_phone_form_required">Fill the required fields to continue.</string>
+    <string name="night_phone_launcher_downloads">Recordings and downloads</string>
+    <string name="night_phone_launcher_downloads_hint">What was recorded or downloaded to this phone</string>
+    <string name="night_phone_personalize_hint">Background and home layout</string>
+    <string name="night_phone_dns_hint">Custom DNS server</string>
+    <string name="night_phone_wifi_hint">Wi-Fi networks</string>
+    <string name="night_phone_player_settings_hint">All player options</string>
+    <string name="night_phone_system_settings_hint">Android settings</string>
+    <string name="night_phone_pin_hint">Enter your 4 to 6 digit PIN</string>
+    <string name="night_phone_pin_delete">Delete digit</string>
+    <string name="night_phone_profile_locked">PIN locked</string>
+    <string name="night_phone_downloads_hint">Tap a finished file to play it.</string>
+    <string name="night_phone_file_missing">File missing</string>
+    <string name="night_phone_details_actions">Details and actions</string>
+    <string name="night_phone_search_all">All</string>
+    <string name="night_phone_search_hint">Type at least 2 letters to search channels, movies and series.</string>
+    <string name="night_phone_sources_expand" tools:ignore="PluralsCandidate">%1$d sources — tap to expand</string>
+    <string name="night_phone_sources_collapse" tools:ignore="PluralsCandidate">%1$d sources — tap to collapse</string>
+    <string name="night_phone_remember_hint">Long-press a channel to always use it for this competition.</string>
+    <string name="night_phone_list_view">List</string>
+    <string name="night_phone_history_remove_title">Remove %1$s from history?</string>
+    <string name="night_phone_source">Source: %1$s</string>
+    <string name="night_phone_seasons_episodes">Seasons and episodes</string>
+    <string name="night_phone_history_hint">Long-press an entry to remove it.</string>
 </resources>

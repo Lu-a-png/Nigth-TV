@@ -509,7 +509,84 @@ fun AddSourceScreen(
     )
 
     Box(modifier.fillMaxSize()) {
-    StageFullPage(
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        // Portrait form: same state and callbacks, stacked fields and wrapping chips.
+        AddSourcePhoneForm(
+            AddSourceFormBinding(
+                kind = kind, editing = editing, pageTitle = pageTitle,
+                kinds = listOfNotNull(
+                    SourceKind.XTREAM, SourceKind.M3U,
+                    SourceKind.STALKER.takeIf { onStartStalker != null },
+                    SourceKind.JELLYFIN.takeIf { onStartJellyfin != null },
+                ),
+                onKind = if (editing) null else { k: SourceKind -> kind = k },
+                onEditFromPhone = if (editing) onEditFromPhone else null,
+                name = name, onName = { name = it },
+                server = server, onServer = { server = it },
+                username = username, onUsername = { username = it },
+                password = password, onPassword = { password = it },
+                m3uUrl = m3uUrl, onM3uUrl = { m3uUrl = it },
+                portalUrl = portalUrl, onPortalUrl = { portalUrl = it },
+                mac = mac, onMac = { mac = it }, macValid = macValid,
+                stalkerSerialNumber = stalkerSerialNumber,
+                onStalkerSerialNumber = { stalkerSerialNumber = it },
+                stalkerDeviceId = stalkerDeviceId, onStalkerDeviceId = { stalkerDeviceId = it },
+                stalkerDeviceId2 = stalkerDeviceId2, onStalkerDeviceId2 = { stalkerDeviceId2 = it },
+                stalkerSignature = stalkerSignature, onStalkerSignature = { stalkerSignature = it },
+                userAgent = userAgent, onUserAgent = { userAgent = it },
+                referer = referer, onReferer = { referer = it },
+                autoRefresh = autoRefresh, onAutoRefresh = { showAutoRefreshPicker = true },
+                showDefaultToggle = showDefaultToggle, isDefault = isDefault,
+                onToggleDefault = { isDefault = !isDefault },
+                canTest = canTest, testRunning = sourceTest is SourceTestUi.Running,
+                onTest = { if (sourceTest == null && canTest) runSourceTest() },
+                hlsTesting = hlsTest is HlsTestUi.Testing,
+                hlsLine = when (val t = hlsTest) {
+                    is HlsTestUi.Complete -> t.test.displayText(LocalResources.current)
+                    is HlsTestUi.Failed -> stringResource(R.string.setup_hls_test_failed, t.rawMessage)
+                    else -> null
+                },
+                onHlsTest = {
+                    if (hlsTest !is HlsTestUi.Testing && server.isNotBlank() &&
+                        username.isNotBlank() && password.isNotBlank()
+                    ) {
+                        runHlsTest()
+                    }
+                },
+                preferHls = preferHls, onTogglePreferHls = { preferHls = !preferHls },
+                preferHlsDescRes = when (testedSupport ?: initial?.hlsSupported ?: HlsSupport.UNKNOWN) {
+                    HlsSupport.SUPPORTED -> R.string.setup_prefer_hls_description_supported
+                    HlsSupport.UNSUPPORTED -> R.string.setup_prefer_hls_description_unsupported
+                    HlsSupport.UNKNOWN -> R.string.setup_prefer_hls_description
+                },
+                catchupPreferHls = catchupPreferHls,
+                onToggleCatchupPreferHls = { catchupPreferHls = !catchupPreferHls },
+                hideNewCats = if (!editing && hideNewCatsProfile >= 0) hideNewCats else null,
+                onToggleHideNewCats = {
+                    scope.launch {
+                        settings.setHideNewCategoriesDefault(hideNewCatsProfile, !hideNewCats)
+                    }
+                },
+                syncLive = syncLive, onSyncLive = { syncLive = it },
+                syncMovies = syncMovies, onSyncMovies = { syncMovies = it },
+                syncSeries = syncSeries, onSyncSeries = { syncSeries = it },
+                onChooseFile = { showFileBrowser = true },
+                onUaPreset = { showUaPresetPicker = true },
+                canStart = canStart, submitLabel = submitLabel, onSubmit = { submit?.invoke() },
+                onBack = onBack,
+                jellyfinExtra = if (kind == SourceKind.JELLYFIN && onStartJellyfin != null) {
+                    {
+                        JellyfinSourceFields(
+                            name, { name = it }, server, { server = it }, initial,
+                            onStartJellyfin, onRenameJellyfin, username, password,
+                        )
+                    }
+                } else {
+                    null
+                },
+            ),
+        )
+    } else StageFullPage(
         parents = listOf(parent),
         title = pageTitle,
         count = "",
@@ -919,5 +996,295 @@ private fun SyncScopeStageRow(
         onStep = { step -> onChange(options[(at + step).coerceIn(0, options.lastIndex)]) },
         modifier = modifier,
         help = help,
+    )
+}
+
+/** The add/edit form's state and callbacks, handed to the portrait form in one piece. */
+private class AddSourceFormBinding(
+    val kind: SourceKind,
+    val editing: Boolean,
+    val pageTitle: String,
+    val kinds: List<SourceKind>,
+    val onKind: ((SourceKind) -> Unit)?,
+    val onEditFromPhone: (() -> Unit)?,
+    val name: String, val onName: (String) -> Unit,
+    val server: String, val onServer: (String) -> Unit,
+    val username: String, val onUsername: (String) -> Unit,
+    val password: String, val onPassword: (String) -> Unit,
+    val m3uUrl: String, val onM3uUrl: (String) -> Unit,
+    val portalUrl: String, val onPortalUrl: (String) -> Unit,
+    val mac: String, val onMac: (String) -> Unit, val macValid: Boolean,
+    val stalkerSerialNumber: String, val onStalkerSerialNumber: (String) -> Unit,
+    val stalkerDeviceId: String, val onStalkerDeviceId: (String) -> Unit,
+    val stalkerDeviceId2: String, val onStalkerDeviceId2: (String) -> Unit,
+    val stalkerSignature: String, val onStalkerSignature: (String) -> Unit,
+    val userAgent: String, val onUserAgent: (String) -> Unit,
+    val referer: String, val onReferer: (String) -> Unit,
+    val autoRefresh: PlaylistRefresh, val onAutoRefresh: () -> Unit,
+    val showDefaultToggle: Boolean, val isDefault: Boolean, val onToggleDefault: () -> Unit,
+    val canTest: Boolean, val testRunning: Boolean, val onTest: () -> Unit,
+    val hlsTesting: Boolean, val hlsLine: String?, val onHlsTest: () -> Unit,
+    val preferHls: Boolean, val onTogglePreferHls: () -> Unit, val preferHlsDescRes: Int,
+    val catchupPreferHls: Boolean, val onToggleCatchupPreferHls: () -> Unit,
+    val hideNewCats: Boolean?, val onToggleHideNewCats: () -> Unit,
+    val syncLive: SyncScopeChoice, val onSyncLive: (SyncScopeChoice) -> Unit,
+    val syncMovies: SyncScopeChoice, val onSyncMovies: (SyncScopeChoice) -> Unit,
+    val syncSeries: SyncScopeChoice, val onSyncSeries: (SyncScopeChoice) -> Unit,
+    val onChooseFile: () -> Unit,
+    val onUaPreset: () -> Unit,
+    val canStart: Boolean, val submitLabel: String, val onSubmit: () -> Unit,
+    val onBack: () -> Unit,
+    val jellyfinExtra: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)?,
+)
+
+/**
+ * The portrait add/edit form: every field, toggle and choice the Stage page shows, in the
+ * same order, as stacked fields and wrapping chips. Jellyfin keeps its own field block.
+ */
+@Composable
+private fun AddSourcePhoneForm(b: AddSourceFormBinding) {
+    val jellyfin = b.kind == SourceKind.JELLYFIN
+    val kindLabels = b.kinds.map {
+        stringResource(
+            when (it) {
+                SourceKind.XTREAM -> R.string.setup_xtream
+                SourceKind.M3U -> R.string.setup_m3u
+                SourceKind.STALKER -> R.string.setup_stalker_mac
+                SourceKind.JELLYFIN -> R.string.setup_jellyfin
+            },
+        )
+    }
+    @Composable
+    fun field(
+        labelRes: Int, value: String, onChange: (String) -> Unit,
+        placeholderRes: Int? = null, password: Boolean = false,
+        keyboardType: KeyboardType = KeyboardType.Text, error: String? = null,
+    ) = tv.own.owntv.PhoneFormFieldData(
+        label = stringResource(labelRes), value = value, onChange = onChange,
+        placeholder = placeholderRes?.let { stringResource(it) }.orEmpty(),
+        password = password, keyboardType = keyboardType, error = error,
+    )
+    val fields = if (jellyfin) emptyList() else buildList {
+        add(field(R.string.setup_source_name_optional, b.name, b.onName, R.string.setup_default_iptv))
+        when (b.kind) {
+            SourceKind.XTREAM -> {
+                add(field(R.string.setup_server_url, b.server, b.onServer, R.string.setup_server_example, keyboardType = KeyboardType.Uri))
+                add(field(R.string.setup_username, b.username, b.onUsername))
+                add(
+                    field(
+                        if (b.editing) R.string.setup_password_keep else R.string.setup_password,
+                        b.password, b.onPassword, password = true,
+                    ),
+                )
+            }
+            SourceKind.M3U -> add(
+                field(
+                    R.string.setup_playlist_url_local_file, b.m3uUrl, b.onM3uUrl,
+                    R.string.setup_playlist_example, keyboardType = KeyboardType.Uri,
+                ),
+            )
+            SourceKind.STALKER -> {
+                add(field(R.string.setup_portal_url, b.portalUrl, b.onPortalUrl, R.string.setup_portal_example, keyboardType = KeyboardType.Uri))
+                add(
+                    field(
+                        R.string.setup_mac_address, b.mac, b.onMac, R.string.setup_mac_example,
+                        error = if (b.mac.isNotBlank() && !b.macValid) {
+                            stringResource(R.string.setup_mac_invalid)
+                        } else {
+                            null
+                        },
+                    ),
+                )
+                add(field(R.string.settings_username_optional, b.username, b.onUsername))
+                add(field(R.string.settings_password_optional, b.password, b.onPassword, password = true))
+                add(field(R.string.setup_stalker_serial_number_optional, b.stalkerSerialNumber, b.onStalkerSerialNumber))
+                add(field(R.string.setup_stalker_device_id_optional, b.stalkerDeviceId, b.onStalkerDeviceId))
+                add(field(R.string.setup_stalker_device_id2_optional, b.stalkerDeviceId2, b.onStalkerDeviceId2))
+                add(field(R.string.setup_stalker_signature_optional, b.stalkerSignature, b.onStalkerSignature))
+            }
+            SourceKind.JELLYFIN -> Unit
+        }
+    }
+    val liveOn = b.syncLive != SyncScopeChoice.Off
+    val moviesOn = b.syncMovies != SyncScopeChoice.Off
+    val seriesOn = b.syncSeries != SyncScopeChoice.Off
+    val presetIndex = when {
+        liveOn && moviesOn && seriesOn -> 0
+        liveOn && !moviesOn && !seriesOn -> 1
+        !liveOn && moviesOn && !seriesOn -> 2
+        !liveOn && !moviesOn && seriesOn -> 3
+        else -> 4
+    }
+    @Composable
+    fun scope(labelRes: Int, value: SyncScopeChoice, onChange: (SyncScopeChoice) -> Unit):
+        tv.own.owntv.PhoneFormScopeData {
+        val options = if (b.editing) {
+            listOf(SyncScopeChoice.Now, SyncScopeChoice.Off)
+        } else {
+            listOf(SyncScopeChoice.Now, SyncScopeChoice.Later, SyncScopeChoice.Off)
+        }
+        return tv.own.owntv.PhoneFormScopeData(
+            label = stringResource(labelRes),
+            options = options.map {
+                stringResource(
+                    when (it) {
+                        SyncScopeChoice.Now -> if (b.editing) R.string.setup_on else R.string.setup_now
+                        SyncScopeChoice.Later -> R.string.setup_later
+                        SyncScopeChoice.Off -> R.string.setup_off
+                    },
+                )
+            },
+            selected = options.indexOf(value).coerceAtLeast(0),
+            onSelect = { onChange(options[it]) },
+        )
+    }
+    tv.own.owntv.NightPhoneSourceForm(
+        title = b.pageTitle,
+        onBack = b.onBack,
+        kindLabels = kindLabels,
+        kindSelected = b.kinds.indexOf(b.kind).coerceAtLeast(0),
+        onKind = b.onKind?.let { onKind -> { index: Int -> onKind(b.kinds[index]) } },
+        topAction = b.onEditFromPhone?.let {
+            tv.own.owntv.PhoneActionData(
+                stringResource(R.string.setup_edit_from_phone), R.drawable.ic_night_phone,
+            ) { it() }
+        },
+        fields = fields,
+        fieldActions = buildList {
+            if (b.kind == SourceKind.M3U) {
+                add(
+                    tv.own.owntv.PhoneActionData(
+                        stringResource(R.string.settings_choose_local_file),
+                        R.drawable.ic_night_folder,
+                    ) { b.onChooseFile() },
+                )
+            }
+            if (b.kind == SourceKind.STALKER) {
+                add(
+                    tv.own.owntv.PhoneActionData(
+                        stringResource(R.string.setup_device_model_preset),
+                        R.drawable.ic_night_phone,
+                    ) { b.onUaPreset() },
+                )
+            }
+        },
+        optionalHeading = stringResource(R.string.settings_form_optional),
+        optionalFields = if (jellyfin) emptyList() else listOf(
+            field(R.string.setup_user_agent_optional, b.userAgent, b.onUserAgent, R.string.setup_user_agent_example),
+            field(R.string.setup_referer_optional, b.referer, b.onReferer, R.string.setup_referer_example),
+        ),
+        choices = if (jellyfin) emptyList() else buildList {
+            add(
+                tv.own.owntv.PhoneFormChoiceData(
+                    label = stringResource(R.string.setup_auto_refresh),
+                    desc = stringResource(R.string.setup_auto_refresh_description),
+                    value = playlistAutoRefreshLabel(b.autoRefresh),
+                    onClick = b.onAutoRefresh,
+                ),
+            )
+            add(
+                tv.own.owntv.PhoneFormChoiceData(
+                    label = stringResource(
+                        if (b.testRunning) R.string.setup_testing else R.string.setup_test_connection,
+                    ),
+                    enabled = b.canTest && !b.testRunning,
+                    onClick = b.onTest,
+                ),
+            )
+            if (b.kind == SourceKind.XTREAM) {
+                add(
+                    tv.own.owntv.PhoneFormChoiceData(
+                        label = stringResource(
+                            if (b.hlsTesting) R.string.setup_hls_testing
+                            else R.string.setup_hls_test_support,
+                        ),
+                        desc = b.hlsLine,
+                        enabled = !b.hlsTesting,
+                        onClick = b.onHlsTest,
+                    ),
+                )
+            }
+        },
+        toggles = if (jellyfin) emptyList() else buildList {
+            if (b.showDefaultToggle) {
+                add(
+                    tv.own.owntv.PhoneFormToggleData(
+                        stringResource(R.string.setup_default_playlist),
+                        stringResource(R.string.setup_default_playlist_description),
+                        b.isDefault, b.onToggleDefault,
+                    ),
+                )
+            }
+            if (b.kind == SourceKind.XTREAM) {
+                add(
+                    tv.own.owntv.PhoneFormToggleData(
+                        stringResource(R.string.setup_prefer_hls_live_tv),
+                        stringResource(b.preferHlsDescRes), b.preferHls, b.onTogglePreferHls,
+                    ),
+                )
+            }
+            if (b.kind == SourceKind.XTREAM || b.kind == SourceKind.M3U) {
+                add(
+                    tv.own.owntv.PhoneFormToggleData(
+                        stringResource(R.string.setup_prefer_hls_catchup),
+                        stringResource(R.string.setup_prefer_hls_catchup_description),
+                        b.catchupPreferHls, b.onToggleCatchupPreferHls,
+                    ),
+                )
+            }
+            b.hideNewCats?.let { hide ->
+                add(
+                    tv.own.owntv.PhoneFormToggleData(
+                        stringResource(R.string.setup_hide_new_categories),
+                        stringResource(R.string.setup_hide_new_categories_description),
+                        hide, b.onToggleHideNewCats,
+                    ),
+                )
+            }
+        },
+        scopeHeading = if (jellyfin) null else stringResource(R.string.setup_what_to_sync),
+        scopePresetLabels = if (jellyfin) emptyList() else listOf(
+            stringResource(R.string.night_badge_general),
+            stringResource(R.string.night_list_channels),
+            stringResource(R.string.night_list_movies),
+            stringResource(R.string.night_list_series),
+            stringResource(R.string.night_list_custom),
+        ),
+        scopePresetSelected = presetIndex,
+        onScopePreset = if (jellyfin) null else { index: Int ->
+            when (index) {
+                0 -> {
+                    b.onSyncLive(SyncScopeChoice.Now)
+                    b.onSyncMovies(SyncScopeChoice.Later)
+                    b.onSyncSeries(SyncScopeChoice.Later)
+                }
+                1 -> {
+                    b.onSyncLive(SyncScopeChoice.Now)
+                    b.onSyncMovies(SyncScopeChoice.Off)
+                    b.onSyncSeries(SyncScopeChoice.Off)
+                }
+                2 -> {
+                    b.onSyncLive(SyncScopeChoice.Off)
+                    b.onSyncMovies(SyncScopeChoice.Now)
+                    b.onSyncSeries(SyncScopeChoice.Off)
+                }
+                3 -> {
+                    b.onSyncLive(SyncScopeChoice.Off)
+                    b.onSyncMovies(SyncScopeChoice.Off)
+                    b.onSyncSeries(SyncScopeChoice.Now)
+                }
+                else -> Unit // Personalizado: the scope chips below are the choice.
+            }
+        },
+        scopes = if (jellyfin) emptyList() else listOf(
+            scope(R.string.setup_live_tv, b.syncLive, b.onSyncLive),
+            scope(R.string.setup_movies, b.syncMovies, b.onSyncMovies),
+            scope(R.string.setup_tv_series_catalog, b.syncSeries, b.onSyncSeries),
+        ),
+        submitLabel = b.submitLabel,
+        submitEnabled = b.canStart,
+        onSubmit = b.onSubmit,
+        showSubmit = !jellyfin,
+        extra = b.jellyfinExtra,
     )
 }

@@ -110,6 +110,13 @@ fun SportsMatchScreen(
     /** False while the player is full screen over the page. */
     active: Boolean = true,
 ) {
+    // Estilo celular portrait: touch match page over the same state/callbacks; TV body untouched.
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        tv.own.owntv.NightPhoneMatch(
+            vm, liveVm, onPlayChannel, onOpenFilters, onAddPlaylist, onBack, active, modifier,
+        )
+        return
+    }
     // Back is registered before the data: while the page loads, Back must still mean "back to the hub",
     // not fall through to the shell (which would leave the section empty with focus on the rail).
     // Back also ends the preview. Leaving any other way must not: full screen re-tunes the same engines,

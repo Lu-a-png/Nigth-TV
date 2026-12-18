@@ -5,6 +5,9 @@ import tv.own.owntv.ui.theme.LocalStagePalette
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +55,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.own.owntv.R
 import tv.own.owntv.features.live.edgeScrollSpec
@@ -253,6 +260,23 @@ fun StageSettingsPage(
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val from = ((if (settingsRoot) listOf(stringResource(R.string.common_nav_settings)) else emptyList()) + parents).lastOrNull()
     val eyebrow = (if (from != null) stringResource(R.string.settings_breadcrumb_eyebrow, from, group) else group).uppercase(locale)
+    // Phone portrait (Estilo celular): the same page, full width — title, search, tools and the
+    // rows stacked and scrollable, the context panel as a bottom sheet. TV/landscape keep the
+    // Stage frame below untouched.
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        CompositionLocalProvider(LocalSettingsPanel provides panel, tv.own.owntv.ui.stage.LocalPopupEyebrow provides eyebrow) {
+            StageSettingsPagePhone(
+                group = group, count = count, searchQuery = searchQuery,
+                onSearchQuery = onSearchQuery, scroll = scroll, modifier = modifier,
+                searchFocus = searchFocus, rowsFocus = rowsFocus, panel = panel,
+                panelTop = panelTop, parents = parents, tools = tools,
+                searchAutoEdit = searchAutoEdit, onSearchActivate = onSearchActivate,
+                toolbar = toolbar, list = list, settingsRoot = settingsRoot,
+                showSearch = showSearch, rows = rows,
+            )
+        }
+        return
+    }
     CompositionLocalProvider(LocalSettingsPanel provides panel, tv.own.owntv.ui.stage.LocalPopupEyebrow provides eyebrow) {
         BoxWithConstraints(modifier.fillMaxSize()) {
             // The 1920 px design frame as fractions of the real width, so other zooms reflow.
@@ -332,6 +356,186 @@ fun StageSettingsPage(
                         // A row that brings its own picture (Popup size's sample) shows it in place of the page's.
                         if (panelTop != null && help?.extra == null) panelTop()
                         if (help != null) SettingPanelBody(help)
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/**
+ * The Stage settings page in phone portrait: the existing rows at full width in one scroll,
+ * tools/toolbar in a sideways scroll, and the context panel as a bottom sheet — collapsed to
+ * a "Details and actions" bar (some pages keep their row actions in the panel's extra), open
+ * on tap, and forced open while a panel editor (picker/stepper) is up so it can never be
+ * invisible. Rows are density-scaled a little: Stage sizes are TV sizes.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun StageSettingsPagePhone(
+    group: String,
+    count: String,
+    searchQuery: String,
+    onSearchQuery: (String) -> Unit,
+    scroll: ScrollState,
+    modifier: Modifier,
+    searchFocus: FocusRequester,
+    rowsFocus: FocusRequester,
+    panel: SettingsPanelState,
+    panelTop: (@Composable ColumnScope.() -> Unit)?,
+    parents: List<String>,
+    tools: (@Composable RowScope.() -> Unit)?,
+    searchAutoEdit: Boolean,
+    onSearchActivate: (() -> Unit)?,
+    toolbar: (@Composable RowScope.() -> Unit)?,
+    list: (@Composable (Modifier) -> Unit)?,
+    settingsRoot: Boolean,
+    showSearch: Boolean,
+    rows: @Composable ColumnScope.() -> Unit,
+) {
+    var sheetOpen by remember { mutableStateOf(false) }
+    val help = panel.help
+    val editor = panel.editor
+    // A new row's help starts collapsed again; an editor always shows.
+    androidx.compose.runtime.LaunchedEffect(help?.title) { if (editor == null) sheetOpen = false }
+    androidx.activity.compose.BackHandler(enabled = sheetOpen && editor == null) { sheetOpen = false }
+    val density = LocalDensity.current
+    Box(modifier.fillMaxSize().background(Color(0xFF0A1424))) {
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
+                val path = ((if (settingsRoot) listOf(stringResource(R.string.common_nav_settings)) else emptyList()) + parents)
+                if (path.isNotEmpty()) {
+                    Text(
+                        path.joinToString(stringResource(R.string.night_phone_separator)),
+                        color = StageColors.Muted, fontSize = 13.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        group, style = stageText(42, 800), color = StageColors.Text,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (count.isNotBlank()) {
+                        Text(
+                            count, color = StageColors.Muted, fontSize = 13.sp, maxLines = 1,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density * 1.2f, density.fontScale),
+            ) {
+                Column(Modifier.weight(1f).fillMaxWidth()) {
+                    if (showSearch) {
+                        StageSearchField(
+                            query = searchQuery,
+                            onQueryChange = onSearchQuery,
+                            placeholder = stringResource(R.string.more_settings_search),
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                                .focusRequester(searchFocus),
+                            height = 52.mpx,
+                            radius = 18.mpx,
+                            horizontalPadding = 20.mpx,
+                            autoEdit = searchAutoEdit,
+                            onActivate = onSearchActivate,
+                        )
+                    }
+                    if (tools != null) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.mpx),
+                            verticalAlignment = Alignment.CenterVertically,
+                            content = tools,
+                        )
+                    }
+                    if (toolbar != null) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.mpx),
+                            verticalAlignment = Alignment.CenterVertically,
+                            content = toolbar,
+                        )
+                    }
+                    if (list != null) {
+                        list(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp))
+                    } else {
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides edgeScrollSpec) {
+                            Column(
+                                Modifier.weight(1f).fillMaxWidth()
+                                    .focusRequester(rowsFocus).focusGroup()
+                                    .verticalScroll(scroll)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.mpx),
+                            ) {
+                                if (panelTop != null && help?.extra == null) panelTop()
+                                rows()
+                                // Room for the collapsed details bar over the last row.
+                                Box(Modifier.height(76.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The panel, as a bottom sheet. Collapsed it is one tappable bar; the editor state
+        // (a picker/stepper opened from a row) is always expanded and scrollable.
+        if (editor != null || help != null) {
+            val expanded = editor != null || sheetOpen
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .stageGlass(24.mpx, overContent = true)
+                    .then(
+                        if (expanded) Modifier.heightIn(max = 460.dp)
+                            .verticalScroll(rememberScrollState())
+                        else Modifier,
+                    )
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+            ) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density * 1.2f, density.fontScale),
+                ) {
+                    Column {
+                        if (editor != null) {
+                            SettingPanelEditor(editor, help, onClosed = {
+                                panel.opener?.let { r -> runCatching { r.requestFocus() } }
+                            })
+                        } else if (expanded && help != null) {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { sheetOpen = false },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    help.title, style = stageText(20, 800),
+                                    color = StageColors.Text, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OwnTVIcon(OwnTVIcon.CHEVRON_DOWN, StageColors.Muted, Modifier.size(22.mpx))
+                            }
+                            SettingPanelBody(help)
+                        } else if (help != null) {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { sheetOpen = true }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stringResource(R.string.night_phone_details_actions),
+                                    color = StageColors.Text, fontSize = 15.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OwnTVIcon(OwnTVIcon.CHEVRON_UP, StageColors.Muted, Modifier.size(22.mpx))
+                            }
+                        }
                     }
                 }
             }

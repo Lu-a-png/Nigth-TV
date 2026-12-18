@@ -237,7 +237,96 @@ fun DownloadsScreen(
     val watchChoice by vm.downloadWatchChoice.collectAsStateWithLifecycle()
     val missing by vm.missingFiles.collectAsStateWithLifecycle()
 
-    BoxWithConstraints(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        // Portrait: tabs and tools as chips, grouped cards with size/date/progress. Same
+        // ViewModels and callbacks as the TV list below; delete still asks first.
+        val sep = stringResource(R.string.content_epg_bits_separator)
+        tv.own.owntv.NightPhoneDownloads(
+            tabs = listOf(
+                DownloadsTab.RECORDINGS to recorded,
+                DownloadsTab.MOVIES to movies.size,
+                DownloadsTab.SERIES to series.size,
+            ).map { (t, n) ->
+                tv.own.owntv.PhoneTabData(stringResource(t.labelRes), n, t == tab) { tab = t }
+            },
+            tools = listOf(
+                tv.own.owntv.PhoneActionData(
+                    stringResource(R.string.content_download_watch_setting) + sep +
+                        stringResource(watchChoiceLabel(watchChoice)),
+                    R.drawable.ic_night_play,
+                ) { vm.setDownloadWatchChoice(nextWatchChoice(watchChoice)) },
+                tv.own.owntv.PhoneActionData(
+                    stringResource(R.string.settings_download_folder), R.drawable.ic_night_folder,
+                ) { showFolderPicker = true },
+                tv.own.owntv.PhoneActionData(
+                    stringResource(R.string.download_servers), R.drawable.ic_night_server,
+                ) { destination.manage() },
+                tv.own.owntv.PhoneActionData(
+                    stringResource(R.string.recording_open_guide), R.drawable.ic_night_tv,
+                ) { onOpenGuide() },
+            ),
+            storageLine = storage?.let { info ->
+                val free = stringResource(
+                    R.string.content_downloads_storage_free,
+                    gigabytes(info.freeBytes), gigabytes(info.totalBytes),
+                )
+                val volume = remember(downloadRoot, info.usingFallback) {
+                    volumeName(context, downloadRoot.takeUnless { info.usingFallback })
+                }
+                listOfNotNull(volume, free).joinToString(sep)
+            },
+            warningLine = if (storage?.usingFallback == true) {
+                stringResource(R.string.content_storage_folder_fallback)
+            } else {
+                null
+            },
+            groups = if (tab == DownloadsTab.RECORDINGS) {
+                phoneRecordingGroups(
+                    recordings = recordings, seriesRules = seriesRules, missing = recMissing,
+                    onPlay = { r -> recVm.play(r); if (!recExternal) onFullscreen() else wentExternal() },
+                    onStop = { r -> recVm.stop(r) },
+                    onCancel = { r -> acted(r.id); recVm.cancel(r) },
+                    onRetry = { r -> recVm.retry(r) },
+                    onDelete = { r ->
+                        confirmDelete = PendingDelete(r.id, r.title, recording = true) { recVm.delete(r) }
+                    },
+                    onStopSeries = { rule ->
+                        acted(tv.own.owntv.features.recordings.seriesRowId(rule))
+                        recVm.stopSeries(rule)
+                    },
+                )
+            } else {
+                phoneDownloadGroups(
+                    downloading = downloading, onTv = onTv, details = details,
+                    active = active, missing = missing,
+                    onPlay = { d ->
+                        vm.play(d)
+                        if (!externalPlayerOn ||
+                            tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(d.streamUrl)
+                        ) {
+                            onFullscreen()
+                        } else {
+                            wentExternal()
+                        }
+                    },
+                    onExternal = { d -> wentExternal(); vm.playExternal(d) },
+                    onPause = { d -> vm.pause(d) },
+                    onResume = { d -> vm.resume(d) },
+                    onRetry = { d -> vm.retry(d) },
+                    onDelete = { d ->
+                        confirmDelete = PendingDelete(
+                            d.id, details[d.id]?.title ?: d.title, recording = false,
+                        ) { vm.delete(d) }
+                    },
+                )
+            },
+            emptyText = stringResource(
+                if (tab == DownloadsTab.RECORDINGS) R.string.recording_empty
+                else R.string.content_downloads_empty,
+            ),
+            modifier = modifier,
+        )
+    } else BoxWithConstraints(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {
         // Horizontal geometry is a fraction of the 1920 design width, so every zoom reflows.
         val screenW = maxWidth
         fun fx(px: Int) = screenW * (px / 1920f)
@@ -727,3 +816,233 @@ private fun volumeName(context: Context, root: String?): String? = runCatching {
     }
     volume?.getDescription(context)
 }.getOrNull()
+
+/** Recordings as phone card groups: same groups, states and actions as [recordingItems]. */
+@Composable
+private fun phoneRecordingGroups(
+    recordings: List<RecordingEntity>,
+    seriesRules: List<SeriesRecording>,
+    missing: Set<String>,
+    onPlay: (RecordingEntity) -> Unit,
+    onStop: (RecordingEntity) -> Unit,
+    onCancel: (RecordingEntity) -> Unit,
+    onRetry: (RecordingEntity) -> Unit,
+    onDelete: (RecordingEntity) -> Unit,
+    onStopSeries: (tv.own.owntv.core.database.entity.RecordingRuleEntity) -> Unit,
+): List<Pair<String, List<tv.own.owntv.PhoneFileItemData>>> {
+    val sep = stringResource(R.string.content_epg_bits_separator)
+    val groups = mutableListOf<Pair<String, List<tv.own.owntv.PhoneFileItemData>>>()
+    if (seriesRules.isNotEmpty()) {
+        groups += stringResource(R.string.recording_group_series) to seriesRules.map { s ->
+            val next = recordings
+                .filter { it.ruleId == s.rule.id && it.status == RecordingStatus.SCHEDULED }
+                .minByOrNull { it.startMs }
+            tv.own.owntv.PhoneFileItemData(
+                key = "rs_${s.rule.id}",
+                title = s.rule.title,
+                line = s.rule.channelName,
+                status = next?.let { recordingWhen(it.programmeStartMs) }.orEmpty(),
+                posterUrl = s.channelLogoUrl,
+                actions = listOf(
+                    tv.own.owntv.PhoneActionData(
+                        stringResource(R.string.recording_stop_series), R.drawable.ic_night_close,
+                        danger = true,
+                    ) { onStopSeries(s.rule) },
+                ),
+            )
+        }
+    }
+    tv.own.owntv.features.recordings.recordingGroups(recordings).forEach { (labelRes, rows) ->
+        groups += stringResource(labelRes) to rows.map { r ->
+            val gone = r.status == RecordingStatus.COMPLETED && r.filePath in missing
+            val delete = tv.own.owntv.PhoneActionData(
+                stringResource(R.string.common_delete), R.drawable.ic_night_trash, danger = true,
+            ) { onDelete(r) }
+            tv.own.owntv.PhoneFileItemData(
+                key = "r_${r.id}",
+                title = r.title,
+                line = buildList {
+                    add(r.channelName)
+                    if (r.bytes > 0) add(fileSize(r.bytes))
+                    add(recordingWhen(r.programmeStartMs))
+                }.joinToString(sep),
+                status = when {
+                    gone -> stringResource(R.string.content_downloads_file_missing)
+                    r.status == RecordingStatus.RECORDING ->
+                        stringResource(R.string.recording_group_now)
+                    r.status == RecordingStatus.SCHEDULED -> recordingWhen(r.programmeStartMs)
+                    r.status == RecordingStatus.COMPLETED ->
+                        stringResource(R.string.content_downloads_ready)
+                    r.status == RecordingStatus.FAILED || r.status == RecordingStatus.MISSED ->
+                        tv.own.owntv.core.recording.RecordingRules
+                            .displayTextOf(r.failure, androidx.compose.ui.platform.LocalResources.current)
+                            ?: stringResource(R.string.recording_failed_unknown)
+                    else -> ""
+                },
+                statusDanger = gone || r.status == RecordingStatus.FAILED ||
+                    r.status == RecordingStatus.MISSED,
+                progress = if (r.status == RecordingStatus.RECORDING && r.stopMs > r.startMs) {
+                    ((System.currentTimeMillis() - r.startMs).toFloat() / (r.stopMs - r.startMs))
+                        .coerceIn(0f, 1f)
+                } else {
+                    null
+                },
+                posterUrl = r.channelIconUrl,
+                actions = when (r.status) {
+                    RecordingStatus.RECORDING -> listOf(
+                        tv.own.owntv.PhoneActionData(
+                            stringResource(R.string.recording_stop), R.drawable.ic_night_close,
+                        ) { onStop(r) },
+                        delete,
+                    )
+                    RecordingStatus.SCHEDULED -> listOf(
+                        tv.own.owntv.PhoneActionData(
+                            stringResource(R.string.common_cancel), R.drawable.ic_night_close,
+                            danger = true,
+                        ) { onCancel(r) },
+                    )
+                    RecordingStatus.COMPLETED -> listOf(delete)
+                    RecordingStatus.FAILED, RecordingStatus.MISSED -> listOf(
+                        tv.own.owntv.PhoneActionData(
+                            stringResource(R.string.common_retry), R.drawable.ic_night_refresh,
+                        ) { onRetry(r) },
+                        delete,
+                    )
+                    RecordingStatus.CANCELLED -> emptyList()
+                },
+                // A recording still being written is not playable here (same rule as TV).
+                onPlay = if (r.status == RecordingStatus.COMPLETED && !gone) {
+                    { onPlay(r) }
+                } else {
+                    null
+                },
+            )
+        }
+    }
+    return groups
+}
+
+/** Downloads as phone card groups: same states and actions as [DownloadItem]. */
+@Composable
+private fun phoneDownloadGroups(
+    downloading: List<DownloadEntity>,
+    onTv: List<DownloadEntity>,
+    details: Map<Long, DownloadDetails>,
+    active: DownloadActivityTracker.ActiveDownload?,
+    missing: Set<String>,
+    onPlay: (DownloadEntity) -> Unit,
+    onExternal: (DownloadEntity) -> Unit,
+    onPause: (DownloadEntity) -> Unit,
+    onResume: (DownloadEntity) -> Unit,
+    onRetry: (DownloadEntity) -> Unit,
+    onDelete: (DownloadEntity) -> Unit,
+): List<Pair<String, List<tv.own.owntv.PhoneFileItemData>>> {
+    val sep = stringResource(R.string.content_epg_bits_separator)
+    @Composable
+    fun item(d: DownloadEntity): tv.own.owntv.PhoneFileItemData {
+        val info = details[d.id]
+        val live = active?.takeIf { it.id == d.id }
+        val gone = d.filePath in missing
+        val server = tv.own.owntv.core.download.isServerDownload(d.filePath)
+        val delete = tv.own.owntv.PhoneActionData(
+            stringResource(R.string.common_delete), R.drawable.ic_night_trash, danger = true,
+        ) { onDelete(d) }
+        val done = live?.downloadedBytes ?: d.downloadedBytes
+        val total = live?.totalBytes?.takeIf { it > 0 } ?: d.totalBytes
+        val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
+        val reason = tv.own.owntv.core.download.DownloadReasons
+            .displayTextOf(d, androidx.compose.ui.platform.LocalResources.current)
+        val status = when {
+            gone -> stringResource(R.string.content_downloads_file_missing)
+            d.status == DownloadStatus.COMPLETED && server ->
+                stringResource(R.string.settings_metadata_server_label)
+            d.status == DownloadStatus.COMPLETED -> stringResource(R.string.content_downloads_ready)
+            d.status == DownloadStatus.FAILED ->
+                listOfNotNull(stringResource(R.string.content_downloads_failed_group), reason)
+                    .joinToString(sep)
+            d.status == DownloadStatus.QUEUED -> reason
+                ?: DownloadQueue.startsAfter(downloading, d.id)
+                    ?.let { stringResource(R.string.content_downloads_starts_after, it.title) }
+                ?: stringResource(R.string.content_downloads_queued)
+            else -> buildList {
+                fraction?.let {
+                    add(stringResource(R.string.content_progress_percent, (it * 100).toInt()))
+                }
+                if (d.status == DownloadStatus.PAUSED) {
+                    add(reason ?: stringResource(R.string.content_downloads_paused))
+                }
+                live?.bytesPerSecond?.takeIf { it > 0 }?.let {
+                    add(stringResource(R.string.content_downloads_speed, decimal(it / 1_048_576.0)))
+                }
+                live?.secondsLeft?.let {
+                    add(
+                        stringResource(
+                            R.string.home_time_left,
+                            vodRuntime(maxOf(60, (ceil(it / 60.0) * 60).toInt())),
+                        ),
+                    )
+                }
+                if (fraction == null && done > 0) add(fileSize(done))
+            }.joinToString(sep)
+        }
+        return tv.own.owntv.PhoneFileItemData(
+            key = "d_${d.id}",
+            title = info?.title ?: d.title,
+            line = listOfNotNull(
+                downloadLine(d, info).takeIf { it.isNotBlank() },
+                recordingWhen(d.updatedAt),
+            ).joinToString(sep),
+            status = status,
+            statusDanger = gone || d.status == DownloadStatus.FAILED,
+            progress = if (
+                d.status == DownloadStatus.RUNNING || d.status == DownloadStatus.PAUSED
+            ) {
+                fraction
+            } else {
+                null
+            },
+            posterUrl = info?.artUrl ?: d.posterUrl,
+            actions = if ((gone || server) && d.status == DownloadStatus.COMPLETED) {
+                listOf(delete)
+            } else {
+                when (d.status) {
+                    DownloadStatus.COMPLETED -> listOf(
+                        tv.own.owntv.PhoneActionData(
+                            stringResource(R.string.content_downloads_external),
+                            R.drawable.ic_night_chevron,
+                        ) { onExternal(d) },
+                        delete,
+                    )
+                    DownloadStatus.FAILED -> listOf(
+                        tv.own.owntv.PhoneActionData(
+                            stringResource(R.string.common_retry), R.drawable.ic_night_refresh,
+                        ) { onRetry(d) },
+                        delete,
+                    )
+                    DownloadStatus.PAUSED -> listOf(
+                        tv.own.owntv.PhoneActionData(
+                            stringResource(R.string.common_resume), R.drawable.ic_night_play,
+                        ) { onResume(d) },
+                        delete,
+                    )
+                    DownloadStatus.RUNNING, DownloadStatus.QUEUED -> listOf(
+                        tv.own.owntv.PhoneActionData(
+                            stringResource(R.string.content_downloads_pause),
+                            R.drawable.ic_night_pause,
+                        ) { onPause(d) },
+                        delete,
+                    )
+                }
+            },
+            onPlay = if (d.status == DownloadStatus.COMPLETED && !gone && !server) {
+                { onPlay(d) }
+            } else {
+                null
+            },
+        )
+    }
+    return listOf(
+        stringResource(R.string.content_downloads_group_downloading) to downloading.map { item(it) },
+        stringResource(R.string.content_downloads_group_on_tv) to onTv.map { item(it) },
+    )
+}

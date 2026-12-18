@@ -39,6 +39,10 @@ internal fun PinLockedScreen(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        PinPrompt(pin = pin, door = door, onUnlock = onUnlock, onDismiss = onDismiss, phoneTitle = title)
+        return
+    }
     Column(
         modifier = modifier
             .padding(start = 6.dp, end = 6.dp, bottom = 6.dp, top = tv.own.owntv.features.shell.components.StageContentTop)
@@ -62,7 +66,14 @@ internal fun PinLockedScreen(
  * limit, so guessing at one lock never makes another wait.
  */
 @Composable
-internal fun PinPrompt(pin: String, door: PinDoor, onUnlock: () -> Unit, onDismiss: () -> Unit) {
+internal fun PinPrompt(
+    pin: String,
+    door: PinDoor,
+    onUnlock: () -> Unit,
+    onDismiss: () -> Unit,
+    /** Phone portrait: what is locked, shown over the keypad instead of behind it. */
+    phoneTitle: String? = null,
+) {
     val limiter = koinInject<PinAttemptLimiters>().of(door)
     var wrong by remember { mutableStateOf(false) }
     var waitSeconds by remember { mutableIntStateOf(limiter.waitSeconds()) }
@@ -85,6 +96,7 @@ internal fun PinPrompt(pin: String, door: PinDoor, onUnlock: () -> Unit, onDismi
             },
             onDismiss = onDismiss,
             compact = true,
+            phoneSubtitle = phoneTitle,
         )
     }
 }

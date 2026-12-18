@@ -127,7 +127,15 @@ fun LiveScreen(
         }
     }
     if (tv.own.owntv.isNightPhonePortrait()) {
-        tv.own.owntv.NightPhoneLive(vm, lockVm, onFullscreen, previewEnabled, lockedKey, modifier)
+        // Sealed-category PIN prompt lives after this return in the TV body; compose it here too,
+        // or tapping a sealed chip on the phone is a silent dead end (same fix as Movies/Series).
+        androidx.compose.foundation.layout.Box(modifier) {
+            tv.own.owntv.NightPhoneLive(vm, lockVm, onFullscreen, previewEnabled, lockedKey, androidx.compose.ui.Modifier)
+            tv.own.owntv.features.categorylock.CategoryLockPrompts(
+                tv.own.owntv.core.model.MediaType.LIVE,
+                onAction = { key, action -> action.run(key, vm::hideCategory, vm::enterCategoryMoveMode, vm::restoreCategory) },
+            ) { _, _ -> }
+        }
         return
     }
     val railItems by vm.railItems.collectAsStateWithLifecycle()

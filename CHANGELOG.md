@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.22
+
+- Todas as telas de celular no Estilo celular: player com opções no toque, lista com categorias, busca, página do jogo, guia, configurações, listas, ajustes, histórico, detalhe, perfil/PIN e gravações.
+
 ## 0.3.21
 
 - Player de celular com toque: tocar mostra controles, tocar de novo esconde. Favoritos com tela própria no Estilo celular, abas Canais/Filmes/Séries.

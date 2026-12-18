@@ -1333,6 +1333,8 @@ class LiveViewModel(
     private val peek = LiveCategoryPeek(viewModelScope)
     val peekChannels: StateFlow<List<ChannelEntity>> = peek.channels
     val peekKey: StateFlow<LiveKey?> = peek.key
+    /** Category whose peek load was empty (the shown list stays); the phone list says so. */
+    val peekEmptyKey: StateFlow<LiveKey?> = peek.emptyKey
 
     init {
         viewModelScope.launch { sealedCategoryIds.collect { peek.dropCategories(it) } }

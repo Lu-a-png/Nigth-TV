@@ -3,6 +3,24 @@ package tv.own.owntv.player
 import tv.own.owntv.ui.theme.hudShade
 import tv.own.owntv.ui.theme.hudInk
 import androidx.activity.compose.BackHandler
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -482,9 +500,11 @@ fun PlayerHud(
         player.setBitrateTrackingEnabled(showInfo)
         onDispose { player.setBitrateTrackingEnabled(false) }
     }
-    LaunchedEffect(controlsVisible, wakeTick, forceShow, inert) {
+    LaunchedEffect(controlsVisible, wakeTick, forceShow, inert, nightPhone) {
         // Don't auto-hide under an overlay — hiding is what triggers the catch-all focus grab below.
-        if (controlsVisible && !forceShow && !inert) { delay(4500); controlsVisible = false }
+        // Phone portrait shows controls and options together, so it gets longer to read/scroll them;
+        // touching the options card also wakes this timer. TV timing is unchanged.
+        if (controlsVisible && !forceShow && !inert) { delay(if (nightPhone) 8000 else 4500); controlsVisible = false }
     }
     // Keyed on the button only while the controls are hidden: with them up, the button appearing or going
     // must not move focus — it would pull a scrub on the timeline back to Play.
@@ -753,12 +773,49 @@ fun PlayerHud(
         // stop button one stray D-pad press from the middle of a programme is not a kindness.
         RecordingBadge(modifier = Modifier.align(Alignment.TopEnd))
 
+        // "Report this stream", shared by the TV dock and the phone options row: same readout,
+        // same confirmation flash, whichever bar the user pressed it from.
+        val reportDuration = duration.takeIf { it > 0 }?.let { formatTime(it) }
+        val reportSavedMessage = stringResource(R.string.player_report_saved)
+        val onReportClick: () -> Unit = {
+            val meta = player.currentMeta.value
+            val reportPosition = tv.own.owntv.ui.components.formatTimestamp(reportResources, position.value)
+            hudScope.launch {
+                val snapshot = buildString {
+                    appendLine(player.streamInfo().joinToString("\n") { (k, v) -> "  $k: $v" })
+                    appendLine("  position: $reportPosition${reportDuration?.let { " / $it" }.orEmpty()}")
+                }
+                PlaybackErrorLog.report(
+                    context = reportContext,
+                    engine = engineChip ?: "?",
+                    live = isLive,
+                    title = meta.title,
+                    snapshot = snapshot,
+                )
+            }
+            engineMsg = reportSavedMessage
+            engineFlash++
+        }
         if (controlsVisible && nightPhone && error == null) {
             PhonePlayerControls(
                 player = player, isPlaying = isPlaying, isLive = isLive, nav = nav,
+                duration = duration, volume = volume, audioCount = audioCount, subCount = subCount,
+                zoomMode = zoomMode, speedLabel = formatSpeed(speed),
                 onBack = onBack, onChannelUp = onChannelUp, onChannelDown = onChannelDown,
-                onOpenChannelList = onOpenChannelList,
+                onOpenChannelList = onOpenChannelList, onOpenHistoryList = onOpenHistoryList,
                 favorite = favorite, onToggleFavorite = onToggleFavorite,
+                onOpenDialog = { dialog = it }, onPip = onPip, onAudioMode = onAudioMode,
+                onMultiview = onMultiview, onRecordThis = onRecordThis, recordingThis = recordingThis,
+                hasSources = sources != null,
+                compatMode = compatMode, onToggleCompatMode = toggleCompat,
+                vodOnExo = vodOnExo, onToggleVodEngine = toggleVod,
+                onInfo = { showInfo = !showInfo }, infoOn = showInfo, onReport = onReportClick,
+                onPreviousChannel = onPreviousChannel,
+                onOtherChannels = onOtherChannels, otherChannelsCount = otherChannelsCount,
+                onOpenJumpBack = if (onJumpBack != null || onOpenArchive != null) { { hudScope.launch { if (onOpenArchive?.invoke() != true) dialog = HudDialog.JUMP_BACK } } } else null,
+                jumpBackIsArchive = catchupOpensArchive,
+                onRewindLive = onRewindLive, onForwardLive = onForwardLive,
+                onGoToLive = onGoToLive, onScrubLive = onScrubLive, timeshiftOffset = timeshiftOffset,
                 onWake = { wakeTick++ },
             )
         } else if (controlsVisible) {
@@ -802,9 +859,6 @@ fun PlayerHud(
             if (error == null) {
                 CenterControls(player, nav, isPlaying, isLive, onRewindLive, onForwardLive, timeshiftOffset, playFocus, modifier = Modifier.align(Alignment.Center))
 
-                val reportDuration = duration.takeIf { it > 0 }?.let { formatTime(it) }
-                val reportSavedMessage = stringResource(R.string.player_report_saved)
-
                 BottomBar(
                     seekFocus = seekFocus,
                     seekUpFocus = if (showSkipPill) skipFocus else null,
@@ -822,29 +876,7 @@ fun PlayerHud(
                     compatMode = compatMode, onToggleCompatMode = toggleCompat,
                     vodOnExo = vodOnExo, onToggleVodEngine = toggleVod,
                     onInfo = { showInfo = !showInfo }, infoOn = showInfo,
-                    onReport = {
-                        val meta = player.currentMeta.value
-                        // The readout is gathered on the player's own thread now, so the report is
-                        // written from a coroutine. The confirmation still flashes immediately — the user
-                        // pressed a button and must see it acknowledged.
-                        // Read at the press, not per tick.
-                        val reportPosition = tv.own.owntv.ui.components.formatTimestamp(reportResources, position.value)
-                        hudScope.launch {
-                            val snapshot = buildString {
-                                appendLine(player.streamInfo().joinToString("\n") { (k, v) -> "  $k: $v" })
-                                appendLine("  position: $reportPosition${reportDuration?.let { " / $it" }.orEmpty()}")
-                            }
-                            PlaybackErrorLog.report(
-                                context = reportContext,
-                                engine = engineChip ?: "?",
-                                live = isLive,
-                                title = meta.title,
-                                snapshot = snapshot,
-                            )
-                        }
-                        engineMsg = reportSavedMessage
-                        engineFlash++
-                    },
+                    onReport = onReportClick,
                     favorite = favorite, onToggleFavorite = onToggleFavorite,
                     onOpenDialog = { dialog = it }, onPip = onPip, onAudioMode = onAudioMode,
                     onMultiview = onMultiview, onRecordThis = onRecordThis, recordingThis = recordingThis, onBack = onBack,
@@ -862,14 +894,14 @@ fun PlayerHud(
                 playFocus = nextFocus,
                 onPlayNow = { autoNextDismissed = true; player.next() },
                 onCancel = { autoNextDismissed = true; player.cancelAutoNext() },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 120.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = if (nightPhone) 260.dp else 120.dp),
                 atCredits = upNext.coreAdvances,
             )
         }
         if (showNextNotice) {
             NextEpisodeNotice(
                 title = nextUpTitle ?: "",
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 120.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = if (nightPhone) 260.dp else 120.dp),
             )
         }
         // The skip button sits where the next-episode card does, which never shows at the same time.
@@ -882,7 +914,7 @@ fun PlayerHud(
                     // With the controls hidden the button holds focus; any key but OK and Back still
                     // brings the controls up, as it would without the button.
                     // Clear of the controls' dock, which reaches higher than the next-episode card's spot.
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = SKIP_PILL_BOTTOM)
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = if (nightPhone) 260.dp else SKIP_PILL_BOTTOM)
                         .onKeyEvent { e ->
                             if (!controlsVisible && e.type == KeyEventType.KeyDown && e.key != Key.Back && !isPlayerOkKey(e.key)) {
                                 controlsVisible = true
@@ -1114,9 +1146,12 @@ fun PlayerHud(
 }
 
 /**
- * Estilo celular portrait controls: big tappable buttons over the video — back + title on top,
- * previous / play-pause / next in the middle, channel list, favourite and rotate at the bottom.
- * Every button wakes the auto-hide timer; tapping the video itself toggles this layer.
+ * Estilo celular portrait controls: one tap on the video shows transport AND options together
+ * (channel list, favourite, picture, audio, subtitles, then quality/source/speed/sleep/record/PiP
+ * and every other tool the TV dock has), another tap hides them. Every option reuses the TV
+ * callbacks and dialogs — nothing here is a phone-only reimplementation, and an option the TV
+ * would hide (no sources, record switched off, a single quality) is hidden here for the same
+ * reason. Dark cards and blue chips, matching the other Estilo celular screens.
  */
 @Composable
 private fun PhonePlayerControls(
@@ -1124,16 +1159,51 @@ private fun PhonePlayerControls(
     isPlaying: Boolean,
     isLive: Boolean,
     nav: NavState,
+    duration: Long,
+    volume: Int,
+    audioCount: Int,
+    subCount: Int,
+    zoomMode: ZoomMode,
+    speedLabel: String,
     onBack: () -> Unit,
     onChannelUp: (() -> Unit)?,
     onChannelDown: (() -> Unit)?,
     onOpenChannelList: (() -> Unit)?,
+    onOpenHistoryList: (() -> Unit)?,
     favorite: Boolean,
     onToggleFavorite: (() -> Unit)?,
+    onOpenDialog: (HudDialog) -> Unit,
+    onPip: (() -> Unit)?,
+    onAudioMode: (() -> Unit)?,
+    onMultiview: (() -> Unit)?,
+    onRecordThis: (() -> Unit)?,
+    recordingThis: Boolean,
+    hasSources: Boolean,
+    compatMode: Boolean?,
+    onToggleCompatMode: (() -> Unit)?,
+    vodOnExo: Boolean?,
+    onToggleVodEngine: (() -> Unit)?,
+    onInfo: () -> Unit,
+    infoOn: Boolean,
+    onReport: () -> Unit,
+    onPreviousChannel: (() -> Unit)?,
+    onOtherChannels: (() -> Unit)?,
+    otherChannelsCount: Int,
+    onOpenJumpBack: (() -> Unit)?,
+    jumpBackIsArchive: Boolean,
+    onRewindLive: (() -> Unit)?,
+    onForwardLive: (() -> Unit)?,
+    onGoToLive: (() -> Unit)?,
+    onScrubLive: ((Int) -> Unit)?,
+    timeshiftOffset: () -> Int?,
     onWake: () -> Unit,
 ) {
     val meta by player.currentMeta.collectAsStateWithLifecycle()
     val seekStep by player.seekStepMs.collectAsStateWithLifecycle()
+    val qualities by player.videoQualities.collectAsStateWithLifecycle()
+    val qualityPick by player.videoQualityPick.collectAsStateWithLifecycle()
+    val sleepLeft = org.koin.compose.koinInject<SleepTimer>().remainingMs.collectAsStateWithLifecycle()
+    val sleepRunning by remember { derivedStateOf { sleepLeft.value != null } }
     val context = LocalContext.current
     val activity = context as? android.app.Activity
     // Leaving the player after a rotate must not leave the browse UI locked sideways.
@@ -1144,69 +1214,349 @@ private fun PhonePlayerControls(
             }
         }
     }
-    val backLabel = stringResource(R.string.night_phone_player_back)
-    val playLabel = stringResource(if (isPlaying) R.string.night_phone_player_pause else R.string.night_phone_player_play)
-    val prevLabel = stringResource(R.string.night_phone_player_previous)
-    val nextLabel = stringResource(R.string.night_phone_player_next)
-    val listLabel = stringResource(R.string.night_phone_player_channels)
-    val rotateLabel = stringResource(R.string.night_phone_player_rotate)
-    val favLabel = stringResource(R.string.night_phone_player_favorite)
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))) {
         Row(
             Modifier.align(Alignment.TopStart).fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CircleButton(OwnTVIcon.BACK, size = 48, modifier = Modifier.semantics { contentDescription = backLabel }) { onWake(); onBack() }
-            Spacer(Modifier.height(0.dp))
+            PhoneCircle(R.drawable.ic_night_back, 48, stringResource(R.string.night_phone_player_back), onWake = onWake) { onBack() }
             Text(
                 meta.title?.takeIf { it.isNotBlank() }.orEmpty(),
-                color = Color.White, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 12.dp).weight(1f),
+                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                modifier = Modifier.padding(horizontal = 12.dp).weight(1f),
                 maxLines = 1,
             )
-        }
-        Row(
-            Modifier.align(Alignment.Center),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(28.dp),
-        ) {
-            val prev: (() -> Unit)? = when {
-                isLive -> onChannelUp
-                nav.hasPrev -> ({ player.previous() })
-                else -> ({ player.seekBy(-seekStep) })
-            }
-            val next: (() -> Unit)? = when {
-                isLive -> onChannelDown
-                nav.hasNext -> ({ player.next() })
-                else -> ({ player.seekBy(seekStep) })
-            }
-            if (prev != null) {
-                CircleButton(OwnTVIcon.SKIP_PREVIOUS, size = 56, modifier = Modifier.semantics { contentDescription = prevLabel }) { onWake(); prev() }
-            }
-            CircleButton(
-                if (isPlaying) OwnTVIcon.PAUSE else OwnTVIcon.PLAY, size = 76, primary = true,
-                modifier = Modifier.semantics { contentDescription = playLabel },
-            ) { onWake(); player.togglePlayPause() }
-            if (next != null) {
-                CircleButton(OwnTVIcon.SKIP_NEXT, size = 56, modifier = Modifier.semantics { contentDescription = nextLabel }) { onWake(); next() }
-            }
-        }
-        Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (onOpenChannelList != null) {
-                CircleButton(OwnTVIcon.LIST, size = 48, modifier = Modifier.semantics { contentDescription = listLabel }) { onWake(); onOpenChannelList() }
-            }
-            if (onToggleFavorite != null) {
-                CircleButton(OwnTVIcon.FAVORITE, size = 48, primary = favorite, modifier = Modifier.semantics { contentDescription = favLabel }) { onWake(); onToggleFavorite() }
-            }
-            Spacer(Modifier.weight(1f))
-            CircleButton(OwnTVIcon.EXPAND, size = 48, modifier = Modifier.semantics { contentDescription = rotateLabel }) {
-                onWake()
+            PhoneCircle(R.drawable.ic_night_rotate, 48, stringResource(R.string.night_phone_player_rotate), onWake = onWake) {
                 activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             }
         }
+        // Transport: previous/play/next, with archive rewind/forward beside them on a catch-up
+        // channel (the TV centre controls' arrangement, sized for thumbs).
+        val timeshifting = timeshiftOffset() != null
+        Row(
+            Modifier.align(Alignment.Center),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (onRewindLive != null) 14.dp else 28.dp),
+        ) {
+            if (onRewindLive != null) {
+                PhoneCircle(R.drawable.ic_night_rewind, 48, stringResource(R.string.player_skip_back), onWake = onWake) { onRewindLive() }
+            }
+            val prev: () -> Unit = when {
+                isLive && onChannelUp != null -> onChannelUp
+                nav.hasPrev -> ({ player.previous() })
+                else -> ({ player.seekBy(-seekStep) })
+            }
+            val next: () -> Unit = when {
+                isLive && onChannelDown != null -> onChannelDown
+                nav.hasNext -> ({ player.next() })
+                else -> ({ player.seekBy(seekStep) })
+            }
+            PhoneCircle(R.drawable.ic_night_prev, 56, stringResource(R.string.night_phone_player_previous), onWake = onWake) { prev() }
+            PhoneCircle(
+                if (isPlaying) R.drawable.ic_night_pause else R.drawable.ic_night_play, 76,
+                stringResource(if (isPlaying) R.string.night_phone_player_pause else R.string.night_phone_player_play),
+                primary = true, onWake = onWake,
+            ) { player.togglePlayPause() }
+            PhoneCircle(R.drawable.ic_night_next, 56, stringResource(R.string.night_phone_player_next), onWake = onWake) { next() }
+            if (onRewindLive != null && timeshifting && onForwardLive != null) {
+                PhoneCircle(R.drawable.ic_night_forward, 48, stringResource(R.string.player_skip_forward), onWake = onWake) { onForwardLive() }
+            }
+        }
+        // Options card: timeline, the everyday row, then every remaining TV tool. Touches on the
+        // card wake the auto-hide timer and never fall through to the tap-to-hide layer.
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF0A1424).copy(alpha = 0.94f))
+                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(20.dp))
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == androidx.compose.ui.input.pointer.PointerEventType.Press) onWake()
+                        }
+                    }
+                }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            PhoneTimelineSection(player, isLive, duration, onScrubLive, timeshiftOffset, onWake)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (onGoToLive != null && onScrubLive != null && (timeshiftOffset() ?: 0) > 1) {
+                    PhoneToolChip(R.drawable.ic_night_play, stringResource(R.string.player_go_live), active = true, activeColor = Color(0xFFDC3232), onWake = onWake) { onGoToLive() }
+                }
+                if (onOpenChannelList != null) {
+                    PhoneToolChip(R.drawable.ic_night_list, stringResource(R.string.night_phone_player_channels), onWake = onWake) { onOpenChannelList() }
+                }
+                if (onToggleFavorite != null) {
+                    PhoneToolChip(R.drawable.ic_night_heart, stringResource(R.string.night_phone_player_favorite), active = favorite, onWake = onWake) { onToggleFavorite() }
+                }
+                // Picture: a tap steps to the next mode (its name shows under the label), a long
+                // press opens the whole list — the TV button's exact behaviour.
+                PhoneToolChip(
+                    R.drawable.ic_night_image, stringResource(R.string.player_tool_aspect),
+                    value = stringResource(zoomMode.labelRes), active = zoomMode != ZoomMode.FIT,
+                    onWake = onWake,
+                    onLongClick = { onOpenDialog(HudDialog.ZOOM) },
+                ) { player.setZoomModeByUser(ZoomMode.entries[(zoomMode.ordinal + 1) % ZoomMode.entries.size]) }
+                PhoneToolChip(
+                    R.drawable.ic_night_audio, stringResource(R.string.player_tool_audio),
+                    badge = audioCount.takeIf { it > 1 }, onWake = onWake,
+                ) { onOpenDialog(HudDialog.AUDIO) }
+                PhoneToolChip(
+                    R.drawable.ic_night_subtitle, stringResource(R.string.player_tool_subtitles),
+                    badge = subCount.takeIf { it > 0 }, onWake = onWake,
+                ) { onOpenDialog(HudDialog.SUBS) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (qualities.isNotEmpty()) {
+                    PhoneToolChip(R.drawable.ic_night_quality, stringResource(R.string.player_tool_quality), active = qualityPick != null, onWake = onWake) { onOpenDialog(HudDialog.QUALITY) }
+                }
+                if (hasSources) {
+                    PhoneToolChip(R.drawable.ic_night_source, stringResource(R.string.player_tool_sources), onWake = onWake) { onOpenDialog(HudDialog.SOURCES) }
+                }
+                PhoneToolChip(
+                    R.drawable.ic_night_speed, stringResource(R.string.player_tool_speed),
+                    value = speedLabel, active = speedLabel != stringResource(R.string.player_speed_normal_short),
+                    onWake = onWake,
+                ) { onOpenDialog(HudDialog.SPEED) }
+                PhoneToolChip(R.drawable.ic_night_sleep, stringResource(R.string.player_sleep_timer), active = sleepRunning, onWake = onWake) { onOpenDialog(HudDialog.SLEEP_TIMER) }
+                if (onRecordThis != null) {
+                    PhoneToolChip(
+                        R.drawable.ic_night_record,
+                        stringResource(if (recordingThis) R.string.recording_stop else R.string.recording_record),
+                        active = recordingThis, activeColor = Color(0xFFEF4444), onWake = onWake,
+                    ) { onRecordThis() }
+                }
+                if (onPip != null) {
+                    PhoneToolChip(R.drawable.ic_night_pip, stringResource(R.string.player_tool_mini), onWake = onWake) { onPip() }
+                }
+                PhoneToolChip(
+                    R.drawable.ic_night_volume, stringResource(R.string.player_tool_volume),
+                    value = stringResource(R.string.player_percent, volume), onWake = onWake,
+                ) { onOpenDialog(HudDialog.VOLUME) }
+                if (onToggleCompatMode != null) {
+                    PhoneToolChip(
+                        R.drawable.ic_night_engine, stringResource(R.string.player_tool_engine),
+                        value = stringResource(if (compatMode == true) R.string.player_engine_mpv else R.string.player_engine_exo),
+                        active = compatMode == true, onWake = onWake,
+                    ) { onToggleCompatMode() }
+                }
+                if (onToggleVodEngine != null) {
+                    PhoneToolChip(
+                        R.drawable.ic_night_engine, stringResource(R.string.player_tool_engine),
+                        value = stringResource(if (vodOnExo == true) R.string.player_engine_exo else R.string.player_engine_mpv),
+                        active = vodOnExo == true, onWake = onWake,
+                    ) { onToggleVodEngine() }
+                }
+                if (onAudioMode != null) {
+                    PhoneToolChip(R.drawable.ic_night_headphones, stringResource(R.string.player_tool_audio_only), onWake = onWake) { onAudioMode() }
+                }
+                if (onMultiview != null) {
+                    PhoneToolChip(R.drawable.ic_night_multiview, stringResource(R.string.multiview_button), onWake = onWake) { onMultiview() }
+                }
+                if (onOpenJumpBack != null) {
+                    PhoneToolChip(
+                        R.drawable.ic_night_catchup,
+                        stringResource(if (jumpBackIsArchive) R.string.content_channel_archive else R.string.player_tool_catchup),
+                        onWake = onWake,
+                    ) { onOpenJumpBack() }
+                }
+                if (onPreviousChannel != null) {
+                    PhoneToolChip(R.drawable.ic_night_history, stringResource(R.string.player_previous_channel), onWake = onWake) { onPreviousChannel() }
+                }
+                if (onOtherChannels != null) {
+                    PhoneToolChip(R.drawable.ic_night_tv, stringResource(R.string.sports_other_channels_count, otherChannelsCount), onWake = onWake) { onOtherChannels() }
+                }
+                if (onOpenHistoryList != null) {
+                    PhoneToolChip(R.drawable.ic_night_clock, stringResource(R.string.content_category_recently_watched), onWake = onWake) { onOpenHistoryList() }
+                }
+                PhoneToolChip(R.drawable.ic_night_info, stringResource(R.string.player_tool_info), active = infoOn, onWake = onWake) { onInfo() }
+                if (infoOn) {
+                    PhoneToolChip(R.drawable.ic_night_report, stringResource(R.string.player_tool_report), onWake = onWake) { onReport() }
+                }
+            }
+        }
     }
+}
+
+/** Round transport/top button in the Estilo celular palette, with an ic_night_* glyph. */
+@Composable
+private fun PhoneCircle(iconRes: Int, size: Int, label: String, primary: Boolean = false, onWake: () -> Unit, onClick: () -> Unit) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape)
+            .background(if (primary) Color.White else Color(0xFF14263F).copy(alpha = 0.88f))
+            .clickable { onWake(); onClick() }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painterResource(iconRes), null,
+            Modifier.size((size * 0.44f).dp),
+            colorFilter = ColorFilter.tint(if (primary) Color(0xFF08111F) else Color.White),
+        )
+    }
+}
+
+/** One option in the phone card: glyph, short label, current value when there is one. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PhoneToolChip(
+    iconRes: Int,
+    label: String,
+    value: String? = null,
+    active: Boolean = false,
+    activeColor: Color = Color(0xFF38BDF8),
+    badge: Int? = null,
+    onWake: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    val ink = if (active) Color(0xFF08111F) else Color.White
+    Column(
+        Modifier.width(72.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (active) activeColor else Color(0xFF14263F))
+            .combinedClickable(
+                onClick = { onWake(); onClick() },
+                onLongClick = onLongClick?.let { hold -> { onWake(); hold() } },
+            )
+            .padding(horizontal = 6.dp, vertical = 9.dp)
+            .semantics { contentDescription = label },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Image(painterResource(iconRes), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(ink))
+            if (badge != null) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-6).dp)
+                        .clip(CircleShape).background(Color(0xFF38BDF8)).padding(horizontal = 5.dp, vertical = 1.dp),
+                ) {
+                    Text(badge.toString(), color = Color(0xFF08111F), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(label, color = ink, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        if (value != null) {
+            Text(
+                value,
+                color = if (active) ink.copy(alpha = 0.75f) else Color(0xFF9FB3C8),
+                fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/**
+ * The card's timeline, mirroring the TV dock's band A: a scrubbable live bar on a catch-up
+ * channel, a seek bar on a film, the live badge alone otherwise. Touch version — tap or drag —
+ * because the TV bars only answer the D-pad. Position is collected here so the ticking clock
+ * redraws this section, not the whole card.
+ */
+@Composable
+private fun PhoneTimelineSection(
+    player: PlaybackEngine,
+    isLive: Boolean,
+    duration: Long,
+    onScrubLive: ((Int) -> Unit)?,
+    timeshiftOffset: () -> Int?,
+    onWake: () -> Unit,
+) {
+    val muted = Color(0xFF9FB3C8)
+    when {
+        onScrubLive != null -> {
+            val offset = timeshiftOffset() ?: 0
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    PhoneSeekBar(fraction = offsetFrac(offset), label = stringResource(R.string.night_phone_player_seek)) { frac ->
+                        onWake(); onScrubLive(phoneLiveScrubDeltaSec(frac, offset))
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                LiveStateBadge(offset)
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        !isLive && duration > 0 -> {
+            val positionMs by player.position.collectAsStateWithLifecycle()
+            PhoneSeekBar(
+                fraction = (positionMs.toFloat() / duration).coerceIn(0f, 1f),
+                label = stringResource(R.string.night_phone_player_seek),
+            ) { frac ->
+                onWake(); player.seekBy(phoneSeekTargetMs(frac, duration) - positionMs)
+            }
+            Row(Modifier.fillMaxWidth()) {
+                Text(formatTime(positionMs), color = muted, fontSize = 12.sp, maxLines = 1)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    stringResource(R.string.player_time_remaining, formatTime((duration - positionMs).coerceAtLeast(0))),
+                    color = muted, fontSize = 12.sp, maxLines = 1,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        isLive -> {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { LiveStateBadge(timeshiftOffset()) }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/** Tap-or-drag bar: [fraction] is where the thumb sits; a release reports the new fraction. */
+@Composable
+private fun PhoneSeekBar(fraction: Float, label: String, onSeekFraction: (Float) -> Unit) {
+    val accent = Color(0xFF38BDF8)
+    var preview by remember { mutableStateOf<Float?>(null) }
+    val shown = preview ?: fraction
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(28.dp).semantics { contentDescription = label },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val widthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val barWidth = maxWidth
+        Box(
+            Modifier.fillMaxSize()
+                .pointerInput(widthPx) {
+                    detectTapGestures { offset -> onSeekFraction((offset.x / widthPx).coerceIn(0f, 1f)) }
+                }
+                .pointerInput(widthPx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset -> preview = (offset.x / widthPx).coerceIn(0f, 1f) },
+                        onDragEnd = { preview?.let(onSeekFraction); preview = null },
+                        onDragCancel = { preview = null },
+                    ) { change, _ ->
+                        preview = (change.position.x / widthPx).coerceIn(0f, 1f)
+                        change.consume()
+                    }
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.25f))) {
+                Box(Modifier.fillMaxWidth(shown).height(5.dp).clip(RoundedCornerShape(50)).background(accent))
+            }
+            Box(
+                Modifier.align(Alignment.CenterStart).offset(x = barWidth * shown - 7.dp)
+                    .size(14.dp).clip(CircleShape).background(accent),
+            )
+        }
+    }
+}
+
+/** Where a tap/drag at [fraction] of the seek bar lands, in ms. Pure, for unit tests. */
+internal fun phoneSeekTargetMs(fraction: Float, durationMs: Long): Long =
+    if (durationMs <= 0L) 0L else (fraction.coerceIn(0f, 1f) * durationMs).toLong()
+
+/**
+ * The live scrub a tap/drag at [fraction] of the timeline asks for, as the delta
+ * [PlayerHud]'s onScrubLive expects (+sec = further back, −sec = toward live). Pure.
+ */
+internal fun phoneLiveScrubDeltaSec(fraction: Float, currentOffsetSec: Int, windowSec: Int = LIVE_WINDOW_SEC): Int {
+    val targetOffsetSec = ((1f - fraction.coerceIn(0f, 1f)) * windowSec).roundToInt()
+    return targetOffsetSec - currentOffsetSec
 }

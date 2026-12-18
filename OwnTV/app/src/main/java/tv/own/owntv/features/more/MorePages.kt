@@ -435,6 +435,13 @@ internal fun HistoryPage(
     onPlayEpisode: (Long, Long, Long) -> Unit,
     onOpenSeries: (Long) -> Unit,
 ) {
+    // Estilo celular portrait: touch history over the same lists/callbacks; TV body untouched.
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        tv.own.owntv.NightPhoneHistory(
+            vm, onClearHistory, onPlayChannel, onPlayMovie, onPlayEpisode, onOpenSeries,
+        )
+        return
+    }
     val counts by vm.history.collectAsStateWithLifecycle()
     val lists by vm.historyLists.collectAsStateWithLifecycle()
     // Opens on the type watched most recently.

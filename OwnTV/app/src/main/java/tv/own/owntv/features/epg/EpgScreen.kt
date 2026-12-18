@@ -204,6 +204,18 @@ fun EpgScreen(
     /** How ▶ from the rail enters the guide: at the grid row focus was on (the rail's entry hook, as Home's). */
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
 ) {
+    // Estilo celular portrait: touch guide over the same view models/callbacks; TV body untouched.
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        DisposableEffect(onEntryHook) {
+            onEntryHook?.invoke(null)
+            onDispose { }
+        }
+        tv.own.owntv.NightPhoneGuide(
+            onPlayChannel, onPlayCatchup, onAddEpg, liveMode, onListView,
+            restoreFocus, onRestored, modifier,
+        )
+        return
+    }
     val vm: EpgViewModel = koinViewModel()
     // Live TV's view model: its preview player (no second decoder), its category list and playlist marks.
     val liveVm: LiveViewModel = koinViewModel()

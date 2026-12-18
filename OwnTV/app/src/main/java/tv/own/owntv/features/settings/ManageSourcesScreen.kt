@@ -224,7 +224,14 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
         } else if (showAdd) {
             when (val s = importState) {
                 SettingsViewModel.ImportState.Idle -> when (addMode) {
-                    null -> AddSourceChooserScreen(
+                    null -> if (tv.own.owntv.isNightPhonePortrait()) {
+                        tv.own.owntv.NightPhoneAddSourceChooser(
+                            onRemote = { addMode = AddMode.REMOTE },
+                            onManual = { addMode = AddMode.MANUAL },
+                            onBack = { showAdd = false },
+                            modifier = Modifier,
+                        )
+                    } else AddSourceChooserScreen(
                         onRemote = { addMode = AddMode.REMOTE },
                         onManual = { addMode = AddMode.MANUAL },
                         onBack = { showAdd = false },
@@ -320,6 +327,48 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
                     }
                 }
             }
+        } else if (tv.own.owntv.isNightPhonePortrait()) {
+            tv.own.owntv.NightPhoneSources(
+                sources = sources.map { source ->
+                    phoneSourceCard(
+                        source = source, vm = vm,
+                        autoRefresh = playlistAutoRefresh[source.id] ?: PlaylistRefresh.OFF,
+                        isDefault = source.id == defaultId,
+                        expiry = sourceExpiry[source.id],
+                        isDeleting = source.id in deletingIds,
+                        onEdit = { editingSource = source },
+                        onTest = { vm.testSource(source) },
+                        onResync = { resyncChoice = source },
+                        onCleanNames = { nameCleanup = source },
+                        onSignOut = { vm.signOutJellyfin(source.id) },
+                        onCancelSync = { vm.cancelResync(source) },
+                        onDelete = { confirmDelete = source },
+                        onToggleDefault = {
+                            vm.setDefaultSource(if (source.id == defaultId) -1L else source.id)
+                        },
+                    )
+                },
+                webdav = webdav.map { server ->
+                    tv.own.owntv.PhoneSourceCardData(
+                        id = server.id.hashCode().toLong(),
+                        name = server.title,
+                        typeLine = stringResource(R.string.setup_webdav),
+                        detailLine = stringResource(R.string.settings_sources_webdav_use),
+                        statusLine = "",
+                        isDefault = false,
+                        actions = listOf(
+                            tv.own.owntv.PhoneActionData(
+                                stringResource(R.string.common_edit), R.drawable.ic_night_edit,
+                            ) { destination.edit(server) },
+                        ),
+                    )
+                },
+                emptyText = stringResource(R.string.settings_sources_empty),
+                onAdd = { showAdd = true },
+                onAddWebdav = { destination.addServer() },
+                onBack = onBack,
+                modifier = Modifier,
+            )
         } else {
             // The playlists as rows; the focused one's Edit / Info / Re-sync / Delete in the panel.
             val actionsFocus = remember { FocusRequester() }
@@ -736,4 +785,124 @@ private fun SourceTestReport(result: SourceTestResult, limit: tv.own.owntv.core.
             Text(it, style = tv.own.owntv.ui.theme.stageText(17, 500), color = tv.own.owntv.ui.theme.StageColors.Muted)
         }
     }
+}
+
+/**
+ * One playlist as a phone card: type + list-type badge (never the URL, which can carry
+ * credentials), content counts, last update, and every action the TV panel offers.
+ */
+@Composable
+private fun phoneSourceCard(
+    source: SourceEntity,
+    vm: SettingsViewModel,
+    autoRefresh: PlaylistRefresh,
+    isDefault: Boolean,
+    expiry: String?,
+    isDeleting: Boolean,
+    onEdit: () -> Unit,
+    onTest: () -> Unit,
+    onResync: () -> Unit,
+    onCleanNames: () -> Unit,
+    onSignOut: () -> Unit,
+    onCancelSync: () -> Unit,
+    onDelete: () -> Unit,
+    onToggleDefault: () -> Unit,
+): tv.own.owntv.PhoneSourceCardData = androidx.compose.runtime.key(source.id) {
+    val counts by remember(source.id) { vm.contentCounts(source.id) }
+        .collectAsStateWithLifecycle(null)
+    val syncState by remember(source.id) { vm.syncState(source.id) }
+        .collectAsStateWithLifecycle(CatalogSyncState.Idle)
+    val sep = stringResource(R.string.settings_sources_details_separator)
+    val typeName = stringResource(
+        when (source.type) {
+            SourceType.XTREAM -> R.string.setup_xtream
+            SourceType.M3U -> R.string.setup_m3u
+            SourceType.STALKER -> R.string.setup_stalker_mac
+            SourceType.JELLYFIN -> R.string.setup_jellyfin
+            SourceType.LOCAL_BACKUP -> R.string.settings_sources_backup
+        },
+    )
+    val badge = if (source.type != SourceType.JELLYFIN && source.type != SourceType.LOCAL_BACKUP) {
+        stringResource(
+            when {
+                source.syncLive && source.syncMovies && source.syncSeries -> R.string.night_badge_general
+                source.syncLive && !source.syncMovies && !source.syncSeries -> R.string.night_badge_channels
+                !source.syncLive && source.syncMovies && !source.syncSeries -> R.string.night_badge_movies
+                !source.syncLive && !source.syncMovies && source.syncSeries -> R.string.night_badge_series
+                else -> R.string.night_badge_custom
+            },
+        )
+    } else {
+        null
+    }
+    val detail = buildList {
+        counts?.breakdownText()?.takeIf { it.isNotBlank() }?.let { add(it) }
+        if (autoRefresh.mode != PlaylistAutoRefresh.OFF) {
+            add(stringResource(R.string.settings_sources_auto_refresh, playlistAutoRefreshLabel(autoRefresh)))
+        }
+        if (!expiry.isNullOrBlank()) add(stringResource(R.string.settings_sources_expiry, expiry))
+    }.joinToString(sep)
+    val activeSync = syncState as? CatalogSyncState.Syncing
+    val status = when {
+        isDeleting -> stringResource(R.string.settings_sources_deleting)
+        activeSync != null -> resyncProgressPercent(activeSync.baseItemCount, activeSync.totalProcessed)
+            ?.let { stringResource(R.string.sync_progress_percent, it) }
+            ?: stringResource(R.string.sync_progress_syncing)
+        source.lastSyncAt != null -> stringResource(
+            R.string.settings_synced_at,
+            tv.own.owntv.features.downloads.recordingWhen(source.lastSyncAt ?: 0L),
+        )
+        else -> stringResource(R.string.night_phone_source_never_synced)
+    }
+    tv.own.owntv.PhoneSourceCardData(
+        id = source.id,
+        name = source.name,
+        typeLine = listOfNotNull(typeName, badge).joinToString(sep),
+        detailLine = detail,
+        statusLine = status,
+        isDefault = isDefault,
+        actions = if (isDeleting) emptyList() else listOfNotNull(
+            tv.own.owntv.PhoneActionData(
+                stringResource(
+                    if (syncState.isActive) R.string.settings_sources_cancel
+                    else R.string.settings_sources_resync,
+                ),
+                R.drawable.ic_night_refresh,
+            ) { if (syncState.isActive) onCancelSync() else onResync() },
+            tv.own.owntv.PhoneActionData(
+                stringResource(
+                    if (source.type == SourceType.JELLYFIN && source.password == null) {
+                        R.string.jellyfin_sign_in
+                    } else {
+                        R.string.settings_sources_edit
+                    },
+                ),
+                R.drawable.ic_night_edit,
+            ) { onEdit() },
+            tv.own.owntv.PhoneActionData(
+                stringResource(
+                    if (isDefault) R.string.night_phone_source_active
+                    else R.string.night_phone_source_activate,
+                ),
+                R.drawable.ic_night_star, selected = isDefault,
+            ) { onToggleDefault() },
+            tv.own.owntv.PhoneActionData(
+                stringResource(R.string.settings_sources_info), R.drawable.ic_night_info,
+            ) { onTest() },
+            if (source.type != SourceType.JELLYFIN) tv.own.owntv.PhoneActionData(
+                stringResource(R.string.settings_sources_clean_names), R.drawable.ic_night_sparkle,
+            ) { onCleanNames() } else null,
+            if (source.type == SourceType.JELLYFIN && source.password != null) {
+                tv.own.owntv.PhoneActionData(
+                    stringResource(R.string.jellyfin_sign_out), R.drawable.ic_night_close,
+                ) { onSignOut() }
+            } else {
+                null
+            },
+            tv.own.owntv.PhoneActionData(
+                stringResource(R.string.settings_sources_delete), R.drawable.ic_night_trash,
+                danger = true,
+            ) { onDelete() },
+        ),
+    )
 }

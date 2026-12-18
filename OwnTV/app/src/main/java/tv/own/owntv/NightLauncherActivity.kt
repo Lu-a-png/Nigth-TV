@@ -96,7 +96,14 @@ class NightLauncherActivity : ComponentActivity() {
                 NightLauncher(
                     openPlayer = { section -> openPlayerSection(section) },
                     openChannel = { channel -> openPlayerChannel(channel) },
-                    openSystemSettings = { startActivity(Intent(Settings.ACTION_SETTINGS)) },
+                    openSystemSettings = {
+                        runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                            .onFailure {
+                                android.widget.Toast.makeText(
+                                    this, R.string.night_open_failed, android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                    },
                     openWifi = {
                         runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
                             .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
@@ -1055,19 +1062,18 @@ private fun PhoneLauncher(
         }
     }
     if (showSettings) {
-        Dialog(onDismissRequest = { showSettings = false }) {
-            Column(
-                Modifier.fillMaxWidth().background(Color(0xFF101B2D), RoundedCornerShape(20.dp)).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(stringResource(R.string.night_phone_settings), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                PhoneSettingsRow(stringResource(R.string.night_personalize)) { showSettings = false; onPersonalize() }
-                PhoneSettingsRow(stringResource(R.string.night_dns)) { showSettings = false; openPlayer("dns") }
-                PhoneSettingsRow(stringResource(R.string.night_wifi)) { showSettings = false; onWifi() }
-                PhoneSettingsRow(stringResource(R.string.night_player_settings)) { showSettings = false; openPlayer("settings") }
-                PhoneSettingsRow(stringResource(R.string.night_system_settings)) { showSettings = false; onSystemSettings() }
-            }
-        }
+        // Ajustes as tappable cards: Personalizar, DNS, Wi-Fi, player settings, recordings/
+        // downloads (the existing Downloads section, unreachable on the phone before) and
+        // Android settings. Same destinations as the old rows.
+        NightPhoneLauncherSettings(
+            onPersonalize = { showSettings = false; onPersonalize() },
+            onDns = { showSettings = false; openPlayer("dns") },
+            onWifi = { showSettings = false; onWifi() },
+            onPlayerSettings = { showSettings = false; openPlayer("settings") },
+            onDownloads = { showSettings = false; openPlayer("downloads") },
+            onSystemSettings = { showSettings = false; onSystemSettings() },
+            onDismiss = { showSettings = false },
+        )
     }
 }
 
@@ -1096,14 +1102,6 @@ private fun PhoneBarItem(label: String, iconRes: Int, selected: Boolean, onClick
         Image(painterResource(iconRes), contentDescription = label, colorFilter = ColorFilter.tint(tint), modifier = Modifier.size(22.dp))
         Text(label, color = tint, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
-}
-
-@Composable
-private fun PhoneSettingsRow(label: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(NightPanel, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-    ) { Text(label, color = Color.White, fontSize = 15.sp) }
 }
 
 internal fun isLowRamDevice(context: android.content.Context): Boolean {

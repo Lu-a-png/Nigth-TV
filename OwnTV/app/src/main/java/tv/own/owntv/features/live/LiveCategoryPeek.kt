@@ -29,6 +29,12 @@ class LiveCategoryPeek(private val scope: CoroutineScope) {
     private val _key = MutableStateFlow<LiveKey?>(null)
     val key: StateFlow<LiveKey?> = _key.asStateFlow()
 
+    /** The category whose last load came back empty, or null. The shown list is left as it was
+     *  (a blank pane is a dead end on a remote), so this is how a touch UI can still say
+     *  "nothing here" for the chip that was tapped instead of silently doing nothing. */
+    private val _emptyKey = MutableStateFlow<LiveKey?>(null)
+    val emptyKey: StateFlow<LiveKey?> = _emptyKey.asStateFlow()
+
     /** The channel last focused in each category this session, so coming back lands where it was. */
     private val lastFocused = HashMap<LiveKey?, Long>()
 
@@ -40,6 +46,7 @@ class LiveCategoryPeek(private val scope: CoroutineScope) {
     /** Open on the list CH± zaps in ([key] its category, when it has one). */
     fun start(channels: List<ChannelEntity>, key: LiveKey?) {
         cancelLoad()
+        _emptyKey.value = null
         zapChannels = channels
         zapKey = key
         _channels.value = channels
@@ -52,7 +59,9 @@ class LiveCategoryPeek(private val scope: CoroutineScope) {
         val mine = generation
         loadJob = scope.launch {
             val loaded = load()
-            if (mine != generation || loaded.isEmpty()) return@launch
+            if (mine != generation) return@launch
+            if (loaded.isEmpty()) { _emptyKey.value = key; return@launch }
+            _emptyKey.value = null
             _channels.value = loaded
             _key.value = key
         }

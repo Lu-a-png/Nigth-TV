@@ -47,6 +47,7 @@ fun ProfileGate(onEnter: (Long) -> Unit, onAddProfile: () -> Unit, modifier: Mod
 
     var pinFor by remember { mutableStateOf<ProfileEntity?>(null) }
     var pinError by remember { mutableStateOf(false) }
+    var pinAttempt by remember { mutableStateOf(0) }
     val firstFocus = remember { FocusRequester() }
 
     LaunchedEffect(profiles.isNotEmpty()) {
@@ -62,7 +63,24 @@ fun ProfileGate(onEnter: (Long) -> Unit, onAddProfile: () -> Unit, modifier: Mod
         }
     }
 
-    Box(
+    if (tv.own.owntv.isNightPhonePortrait() && pinFor == null) {
+        tv.own.owntv.NightPhoneProfileGate(
+            profiles = profiles.map { p ->
+                tv.own.owntv.PhoneProfileData(
+                    id = p.id, name = p.name, kids = p.isKids, locked = p.pinHash != null,
+                    avatar = {
+                        OwnTVAvatar(
+                            avatarId = p.avatarId, imagePath = p.avatarPath.orEmpty(),
+                            modifier = Modifier.size(72.dp),
+                        )
+                    },
+                    onClick = { choose(p) },
+                )
+            },
+            onAddProfile = onAddProfile,
+            modifier = modifier,
+        )
+    } else Box(
         modifier = modifier.fillMaxSize().background(tv.own.owntv.ui.theme.LocalStagePalette.current.page),
         contentAlignment = Alignment.Center,
     ) {
@@ -86,15 +104,28 @@ fun ProfileGate(onEnter: (Long) -> Unit, onAddProfile: () -> Unit, modifier: Mod
     }
 
     pinFor?.let { p ->
-        PinDialog(
-            title = if (pinError) stringResource(R.string.profiles_wrong_pin) else stringResource(R.string.profiles_enter_pin, p.name),
-            onSubmit = { pin ->
-                if (vm.verifyPin(p, pin)) {
-                    vm.switchTo(p) { onEnter(p.id) }
-                } else pinError = true
-            },
-            onDismiss = { pinFor = null },
-        )
+        // Keyed by attempt: a wrong PIN clears the dots instead of leaving them to edit.
+        androidx.compose.runtime.key(pinAttempt) {
+            PinDialog(
+                title = if (pinError) stringResource(R.string.profiles_wrong_pin) else stringResource(R.string.profiles_enter_pin, p.name),
+                onSubmit = { pin ->
+                    if (vm.verifyPin(p, pin)) {
+                        vm.switchTo(p) { onEnter(p.id) }
+                    } else {
+                        pinError = true
+                        pinAttempt++
+                    }
+                },
+                onDismiss = { pinFor = null },
+                phoneAvatar = {
+                    OwnTVAvatar(
+                        avatarId = p.avatarId, imagePath = p.avatarPath.orEmpty(),
+                        modifier = Modifier.size(88.dp),
+                    )
+                },
+                phoneSubtitle = p.name,
+            )
+        }
     }
 }
 

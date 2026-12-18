@@ -1,0 +1,1670 @@
+package tv.own.owntv
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
+import org.koin.androidx.compose.koinViewModel
+import tv.own.owntv.core.content.SearchIntent
+import tv.own.owntv.core.content.SearchKind
+import tv.own.owntv.core.content.SearchResults
+import tv.own.owntv.core.database.dao.ChannelSearchResult
+import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.EpgProgrammeEntity
+import tv.own.owntv.core.database.entity.MovieEntity
+import tv.own.owntv.core.database.entity.SeriesEntity
+import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.live.ProviderTags
+import tv.own.owntv.core.model.MediaType
+import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.core.sports.WatchTier
+import tv.own.owntv.features.downloads.recordingWhen
+import tv.own.owntv.features.epg.EpgMessage
+import tv.own.owntv.features.epg.EpgViewModel
+import tv.own.owntv.features.home.timeLeftText
+import tv.own.owntv.features.live.LiveViewModel
+import tv.own.owntv.features.live.displayLabel
+import tv.own.owntv.features.more.HistoryEntry
+import tv.own.owntv.features.more.MoreCountsViewModel
+import tv.own.owntv.features.search.SearchViewModel
+import tv.own.owntv.features.shell.components.MediaDetailsUi
+import tv.own.owntv.features.sports.ChannelSearch
+import tv.own.owntv.features.sports.SportsViewModel
+import tv.own.owntv.features.sports.clockText
+import tv.own.owntv.features.sports.leagueName
+import tv.own.owntv.features.sports.qualityTag
+import tv.own.owntv.features.sports.scoreText
+import tv.own.owntv.ui.components.ChannelLogoTile
+import java.text.DateFormat
+import java.util.Date
+
+/**
+ * Estilo celular portrait screens, items 3/4/5/9/10 (Search, match page, Guide, History,
+ * movie/series details). Same dark-card/chip style as [NightPhoneLive] and friends; every
+ * screen reuses the existing view model and callbacks of its TV counterpart, so kids/sealed
+ * filtering, grouping, quarantine order and playback routing are the ones already in use.
+ * Only composed behind [isNightPhonePortrait] — TV, landscape and other layouts never see them.
+ */
+
+private val P2Bg = Color(0xFF0A1424)
+private val P2Card = Color(0xFF14263F)
+private val P2Accent = Color(0xFF38BDF8)
+private val P2Amber = Color(0xFFF59E0B)
+private val P2Muted = Color(0xFF9FB3C8)
+private val P2Danger = Color(0xFFF87171)
+
+@Composable
+private fun P2Title(text: String, iconRes: Int, accent: Color = P2Accent) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Image(painterResource(iconRes), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(accent))
+        Spacer(Modifier.width(10.dp))
+        androidx.tv.material3.Text(text, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun P2SearchField(query: String, onQuery: (String) -> Unit, placeholderRes: Int) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(999.dp))
+            .background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Image(painterResource(R.drawable.ic_night_search), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(P2Muted))
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                androidx.tv.material3.Text(stringResource(placeholderRes), color = P2Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                cursorBrush = SolidColor(P2Accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isNotEmpty()) {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White.copy(alpha = 0.14f))
+                    .clickable { onQuery("") }.padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                androidx.tv.material3.Text(stringResource(R.string.common_clear), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun P2Chip(
+    label: String,
+    selected: Boolean,
+    accent: Color = P2Accent,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier.clip(RoundedCornerShape(999.dp))
+            .background(if (selected) accent else Color.White.copy(alpha = 0.12f))
+            .clickable(enabled = enabled) { onClick() }.padding(horizontal = 14.dp, vertical = 9.dp),
+    ) {
+        androidx.tv.material3.Text(
+            label,
+            color = if (selected) Color(0xFF08111F) else Color.White,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+@Composable
+private fun P2Empty(text: String) {
+    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+        androidx.tv.material3.Text(text, color = P2Muted, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun P2WatchButton(label: String, accent: Color = P2Accent, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
+            .background(if (enabled) accent else Color.White.copy(alpha = 0.14f))
+            .clickable(enabled = enabled) { onClick() }.padding(vertical = 13.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            tv.own.owntv.ui.components.OwnTVIcon(
+                tv.own.owntv.ui.components.OwnTVIcon.PLAY,
+                if (enabled) Color(0xFF08111F) else P2Muted,
+                Modifier.size(18.dp),
+                filled = true,
+            )
+            Spacer(Modifier.width(8.dp))
+            androidx.tv.material3.Text(
+                label,
+                color = if (enabled) Color(0xFF08111F) else P2Muted,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun P2Progress(fraction: Float, accent: Color = P2Accent) {
+    Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha = 0.15f))) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(5.dp).background(accent))
+    }
+}
+
+@Composable
+private fun P2Poster(url: String?, iconRes: Int, width: Int = 46, height: Int = 64) {
+    Box(
+        Modifier.width(width.dp).height(height.dp).clip(RoundedCornerShape(10.dp)).background(P2Bg),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!url.isNullOrBlank()) {
+            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Image(painterResource(iconRes), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(P2Muted))
+        }
+    }
+}
+
+@Composable
+private fun P2ChannelLogo(channel: ChannelEntity, size: Int = 52) {
+    ChannelLogoTile(logoUrl = channel.displayLogoUrl, modifier = Modifier.size(size.dp), fill = Color.Transparent) {
+        Image(painterResource(R.drawable.ic_night_tv), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(P2Muted))
+    }
+}
+
+private fun p2Time(ms: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(ms))
+
+/** The programme on at [now] and the next one after it, from one channel's guide row. Pure: unit-testable. */
+internal fun nightPhoneNowNext(
+    programmes: List<EpgProgrammeEntity>?,
+    now: Long,
+): Pair<EpgProgrammeEntity?, EpgProgrammeEntity?> {
+    if (programmes.isNullOrEmpty()) return null to null
+    val sorted = programmes.sortedBy { it.startMs }
+    val current = sorted.firstOrNull { now in it.startMs until it.stopMs }
+    val next = sorted.firstOrNull { it.startMs > now && it.startMs >= (current?.stopMs ?: now) }
+        ?: sorted.firstOrNull { it.startMs > now }
+    return current to next
+}
+
+/** How far through [startMs]..[stopMs] [now] is, 0..1; a zero/negative span reads as 0. Pure: unit-testable. */
+internal fun nightPhoneProgress(startMs: Long, stopMs: Long, now: Long): Float {
+    val span = stopMs - startMs
+    if (span <= 0) return 0f
+    return ((now - startMs).toFloat() / span).coerceIn(0f, 1f)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Item 3 — Search: fixed field, Tudo/Canais/Filmes/Séries tabs, grouped sources, recents.
+// ---------------------------------------------------------------------------------------------
+
+private enum class P2SearchTab { ALL, CHANNELS, MOVIES, SERIES }
+
+private sealed interface P2SearchRow {
+    val key: String
+    data class Heading(val text: String, override val key: String) : P2SearchRow
+    data class Group(val label: String, val count: Int, val iconRes: Int, override val key: String) : P2SearchRow
+    data class Channel(val row: ChannelSearchResult, val indent: Boolean) : P2SearchRow {
+        override val key = "c${row.channel.id}"
+    }
+    data class Programme(val channel: ChannelEntity, val programme: EpgProgrammeEntity) : P2SearchRow {
+        override val key = "p${programme.id}-${channel.id}"
+    }
+    data class Movie(val movie: MovieEntity, val indent: Boolean) : P2SearchRow {
+        override val key = "m${movie.id}"
+    }
+    data class Series(val series: SeriesEntity, val indent: Boolean) : P2SearchRow {
+        override val key = "s${series.id}"
+    }
+}
+
+/**
+ * Phone search over the same [SearchViewModel] the TV screen uses: the reader behind it already
+ * applies the kids filter, hidden/sealed categories and renames, and the grouping below is the
+ * TV screen's own rule (same name = one expandable row, available sources before quarantined
+ * ones, series only group when season+episode counts match). Tapping a result goes to it through
+ * the shell callbacks, exactly like OK on the TV. No preview decoder is started here (weak RAM).
+ */
+@Composable
+internal fun NightPhoneSearch(
+    vm: SearchViewModel,
+    liveVm: LiveViewModel,
+    onGoToChannel: (ChannelEntity) -> Unit,
+    onGoToMovie: (MovieEntity) -> Unit,
+    onOpenSeries: (SeriesEntity) -> Unit,
+    returnToHomeOnBack: Boolean,
+    onReturnToHome: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val query by vm.query.collectAsStateWithLifecycle()
+    val results by vm.results.collectAsStateWithLifecycle()
+    val curated by vm.curatedResults.collectAsStateWithLifecycle()
+    val intent by vm.intent.collectAsStateWithLifecycle()
+    val recent by vm.recentSearches.collectAsStateWithLifecycle()
+    val kinds by vm.kinds.collectAsStateWithLifecycle()
+    val marks by vm.playlistMarks.collectAsStateWithLifecycle()
+    val categoryNames by vm.categoryNames.collectAsStateWithLifecycle()
+    val seriesCounts by vm.seriesCounts.collectAsStateWithLifecycle()
+    val nowPlaying by liveVm.nowPlaying.collectAsStateWithLifecycle()
+
+    var tab by rememberSaveable { mutableStateOf(P2SearchTab.ALL) }
+    var expanded by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // A leftover multi-kind filter from the TV screen would silently hide kinds under "Tudo":
+    // normalise it to the single tab the phone shows.
+    LaunchedEffect(Unit) {
+        tab = when (kinds) {
+            setOf(SearchKind.LIVE) -> P2SearchTab.CHANNELS
+            setOf(SearchKind.MOVIES) -> P2SearchTab.MOVIES
+            setOf(SearchKind.SERIES) -> P2SearchTab.SERIES
+            else -> P2SearchTab.ALL
+        }
+        if (tab == P2SearchTab.ALL && kinds.isNotEmpty()) vm.clearKinds()
+    }
+    fun pickTab(t: P2SearchTab) {
+        tab = t
+        when (t) {
+            P2SearchTab.ALL -> vm.clearKinds()
+            P2SearchTab.CHANNELS -> vm.showOnly(SearchKind.LIVE)
+            P2SearchTab.MOVIES -> vm.showOnly(SearchKind.MOVIES)
+            P2SearchTab.SERIES -> vm.showOnly(SearchKind.SERIES)
+        }
+    }
+
+    val searching = query.trim().length >= 2
+    val showingResults = searching || intent != null
+    val shown = if (searching) results.only(kinds) else curated
+    val sep = stringResource(R.string.night_phone_separator)
+
+    BackHandler(enabled = returnToHomeOnBack || query.isNotBlank() || intent != null) {
+        // Clear first, leave second: Back never throws the typed search away in one press.
+        if (query.isNotBlank() || intent != null) {
+            vm.setQuery("")
+            vm.setIntent(null)
+            pickTab(P2SearchTab.ALL)
+        } else if (returnToHomeOnBack) {
+            onReturnToHome()
+        }
+    }
+
+    LaunchedEffect(shown.channels.map { it.channel.id }) {
+        liveVm.ensureNowPlaying(shown.channels.map { it.channel })
+    }
+
+    val liveLabel = stringResource(R.string.common_nav_live_tv)
+    val moviesLabel = stringResource(R.string.common_nav_movies)
+    val seriesLabel = stringResource(R.string.common_nav_series)
+    val onTvLabel = stringResource(R.string.search_on_tv)
+    val rows = remember(shown, expanded, seriesCounts, liveLabel, moviesLabel, seriesLabel, onTvLabel) {
+        buildList<P2SearchRow> {
+            if (shown.channels.isNotEmpty()) {
+                add(P2SearchRow.Heading(liveLabel + sep + shown.channels.size, "h-live"))
+                val byId = shown.channels.associateBy { it.channel.id }
+                NightSearchGroups.channelGroups(shown.channels.map { it.channel }).forEach { group ->
+                    if (group.size == 1) {
+                        add(P2SearchRow.Channel(byId.getValue(group[0].id), indent = false))
+                    } else {
+                        val gkey = "g-" + (NightChannelGroups.groupKey(group[0]) ?: group[0].id.toString())
+                        add(P2SearchRow.Group(ProviderTags.parse(group[0].name).name, group.size, R.drawable.ic_night_tv, gkey))
+                        if (gkey in expanded) {
+                            // Available sources first, quarantined ones last — the TV order.
+                            group.sortedBy { NightSourceHealth.isQuarantined(context, it.id) }
+                                .forEach { add(P2SearchRow.Channel(byId.getValue(it.id), indent = true)) }
+                        }
+                    }
+                }
+            }
+            if (shown.programmes.isNotEmpty()) {
+                add(P2SearchRow.Heading(onTvLabel + sep + shown.programmes.size, "h-ontv"))
+                shown.programmes.forEach { add(P2SearchRow.Programme(it.channel, it.programme)) }
+            }
+            if (shown.movies.isNotEmpty()) {
+                add(P2SearchRow.Heading(moviesLabel + sep + shown.movies.size, "h-movies"))
+                shown.movies.groupBy { NightSearchGroups.vodKey(it.name, it.year) ?: "single-${it.id}" }
+                    .values.forEach { group ->
+                        if (group.size == 1) {
+                            add(P2SearchRow.Movie(group[0], indent = false))
+                        } else {
+                            val gkey = "gm-" + group[0].id
+                            add(P2SearchRow.Group(group[0].name, group.size, R.drawable.ic_night_movies, gkey))
+                            if (gkey in expanded) group.forEach { add(P2SearchRow.Movie(it, indent = true)) }
+                        }
+                    }
+            }
+            if (shown.series.isNotEmpty()) {
+                add(P2SearchRow.Heading(seriesLabel + sep + shown.series.size, "h-series"))
+                shown.series.groupBy {
+                    val counts = seriesCounts[it.id]
+                    val base = NightSearchGroups.vodKey(it.name, it.year)
+                    if (base == null || counts == null || counts.first == 0 || counts.second == 0) "single-${it.id}"
+                    else base + counts.first + counts.second
+                }.values.forEach { group ->
+                    if (group.size == 1) {
+                        add(P2SearchRow.Series(group[0], indent = false))
+                    } else {
+                        val gkey = "gs-" + group[0].id
+                        add(P2SearchRow.Group(group[0].name, group.size, R.drawable.ic_night_series, gkey))
+                        if (gkey in expanded) group.forEach { add(P2SearchRow.Series(it, indent = true)) }
+                    }
+                }
+            }
+        }
+    }
+
+    fun go(row: P2SearchRow) {
+        vm.lastFocusKey = row.key
+        vm.rememberCurrentQuery()
+        when (row) {
+            is P2SearchRow.Channel -> onGoToChannel(row.row.channel)
+            is P2SearchRow.Programme -> onGoToChannel(row.channel)
+            is P2SearchRow.Movie -> onGoToMovie(row.movie)
+            is P2SearchRow.Series -> onOpenSeries(row.series)
+            else -> Unit
+        }
+    }
+
+    Column(modifier.fillMaxSize().background(P2Bg)) {
+        P2Title(stringResource(R.string.search_title), R.drawable.ic_night_search)
+        P2SearchField(query, vm::setQuery, R.string.night_phone_search)
+        if (searching) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item { P2Chip(stringResource(R.string.night_phone_search_all), tab == P2SearchTab.ALL) { pickTab(P2SearchTab.ALL) } }
+                item { P2Chip(liveLabel + sep + results.count(SearchKind.LIVE), tab == P2SearchTab.CHANNELS) { pickTab(P2SearchTab.CHANNELS) } }
+                item { P2Chip(moviesLabel + sep + results.count(SearchKind.MOVIES), tab == P2SearchTab.MOVIES) { pickTab(P2SearchTab.MOVIES) } }
+                item { P2Chip(seriesLabel + sep + results.count(SearchKind.SERIES), tab == P2SearchTab.SERIES) { pickTab(P2SearchTab.SERIES) } }
+            }
+        } else {
+            Spacer(Modifier.height(12.dp))
+        }
+
+        when {
+            !showingResults -> LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(SearchIntent.entries, key = { it.name }) { i ->
+                            P2Chip(
+                                stringResource(
+                                    when (i) {
+                                        SearchIntent.CONTINUE -> R.string.search_continue
+                                        SearchIntent.UNWATCHED -> R.string.search_unwatched
+                                        SearchIntent.CHANNELS -> R.string.search_channels
+                                    },
+                                ),
+                                selected = false,
+                            ) { vm.setIntent(i) }
+                        }
+                    }
+                }
+                if (recent.isNotEmpty()) {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.search_recent),
+                                color = P2Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.search_clear_recent),
+                                color = P2Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { vm.clearRecentSearches() }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                    items(recent, key = { it }) { term ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P2Card)
+                                .clickable { vm.setQuery(term) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                        ) {
+                            Image(painterResource(R.drawable.ic_night_clock), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(P2Muted))
+                            Spacer(Modifier.width(12.dp))
+                            androidx.tv.material3.Text(term, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                } else {
+                    item { P2Empty(stringResource(R.string.night_phone_search_hint)) }
+                }
+            }
+            shown.isEmpty -> Column(Modifier.padding(24.dp)) {
+                androidx.tv.material3.Text(
+                    if (searching) stringResource(R.string.search_nothing_found, query.trim())
+                    else stringResource(R.string.more_history_empty),
+                    color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                )
+                if (searching) {
+                    Spacer(Modifier.height(8.dp))
+                    androidx.tv.material3.Text(stringResource(R.string.search_nothing_found_body), color = P2Muted, fontSize = 14.sp)
+                }
+            }
+            else -> LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                items(rows, key = { it.key }) { row ->
+                    when (row) {
+                        is P2SearchRow.Heading -> androidx.tv.material3.Text(
+                            row.text.uppercase(java.util.Locale.getDefault()),
+                            color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                        )
+                        is P2SearchRow.Group -> Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P2Card)
+                                .clickable {
+                                    expanded = if (row.key in expanded) expanded - row.key else expanded + row.key
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                        ) {
+                            Image(painterResource(row.iconRes), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(P2Accent))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                androidx.tv.material3.Text(row.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                androidx.tv.material3.Text(
+                                    stringResource(
+                                        if (row.key in expanded) R.string.night_phone_sources_collapse
+                                        else R.string.night_phone_sources_expand,
+                                        row.count,
+                                    ),
+                                    color = P2Muted, fontSize = 12.sp, maxLines = 1,
+                                )
+                            }
+                            tv.own.owntv.ui.components.OwnTVIcon(
+                                if (row.key in expanded) {
+                                    tv.own.owntv.ui.components.OwnTVIcon.CHEVRON_UP
+                                } else {
+                                    tv.own.owntv.ui.components.OwnTVIcon.CHEVRON_DOWN
+                                },
+                                P2Accent, Modifier.size(20.dp),
+                            )
+                        }
+                        is P2SearchRow.Channel -> {
+                            val ch = row.row.channel
+                            val state = NightSourceHealth.state(context, ch.id)
+                            val stateLine = when (state) {
+                                NightSourceHealth.State.QUARANTINED -> {
+                                    val mins = ((NightSourceHealth.quarantinedUntil(context, ch.id) - System.currentTimeMillis()) / 60_000L)
+                                        .coerceAtLeast(1L).toInt()
+                                    stringResource(R.string.night_state_quarantined, mins)
+                                }
+                                NightSourceHealth.State.UNAVAILABLE -> stringResource(R.string.night_state_unavailable)
+                                NightSourceHealth.State.UNSTABLE -> stringResource(R.string.night_state_unstable)
+                                NightSourceHealth.State.AVAILABLE -> stringResource(R.string.night_state_available)
+                                NightSourceHealth.State.UNTESTED -> null
+                            }
+                            P2ResultRow(
+                                indent = row.indent,
+                                title = ProviderTags.parse(ch.name).name,
+                                line = listOfNotNull(
+                                    row.row.categoryName?.takeIf { it.isNotBlank() }?.let { ProviderTags.parse(it).name },
+                                    ch.number?.toString(),
+                                    nowPlaying[ch.id],
+                                    marks[ch.sourceId]?.text,
+                                    stateLine,
+                                ).joinToString(sep),
+                                dimmed = state == NightSourceHealth.State.QUARANTINED,
+                                onClick = { go(row) },
+                            ) { P2ChannelLogo(ch) }
+                        }
+                        is P2SearchRow.Programme -> P2ResultRow(
+                            indent = false,
+                            title = row.programme.title,
+                            line = ProviderTags.parse(row.channel.name).name + sep +
+                                p2Time(row.programme.startMs) + "–" + p2Time(row.programme.stopMs),
+                            dimmed = false,
+                            onClick = { go(row) },
+                        ) { P2ChannelLogo(row.channel) }
+                        is P2SearchRow.Movie -> P2ResultRow(
+                            indent = row.indent,
+                            title = row.movie.name,
+                            line = listOfNotNull(
+                                row.movie.year?.toString(),
+                                row.movie.categoryId?.let { categoryNames[it] }?.let { ProviderTags.parse(it).name },
+                                marks[row.movie.sourceId]?.text,
+                            ).joinToString(sep),
+                            dimmed = false,
+                            onClick = { go(row) },
+                        ) { P2Poster(row.movie.posterUrl, R.drawable.ic_night_movies) }
+                        is P2SearchRow.Series -> P2ResultRow(
+                            indent = row.indent,
+                            title = row.series.name,
+                            line = listOfNotNull(
+                                row.series.year?.toString(),
+                                row.series.categoryId?.let { categoryNames[it] }?.let { ProviderTags.parse(it).name },
+                                marks[row.series.sourceId]?.text,
+                            ).joinToString(sep),
+                            dimmed = false,
+                            onClick = { go(row) },
+                        ) { P2Poster(row.series.posterUrl, R.drawable.ic_night_series) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun P2ResultRow(
+    indent: Boolean,
+    title: String,
+    line: String,
+    dimmed: Boolean,
+    onClick: () -> Unit,
+    leading: @Composable () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+            .padding(start = if (indent) 20.dp else 0.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (dimmed) P2Card.copy(alpha = 0.55f) else P2Card)
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        leading()
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            androidx.tv.material3.Text(
+                title,
+                color = if (dimmed) P2Muted else Color.White,
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (line.isNotBlank()) {
+                androidx.tv.material3.Text(line, color = P2Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Item 4 — Match page: live card, Watch, tappable broadcasting channels.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Phone match page over the same [SportsViewModel.matchPage] state: Find channels stays an
+ * explicit tap (never an automatic search), Watch plays the first shown channel and every
+ * channel row plays through the same playedFrom/onPlayChannel path as the TV page, so the zap
+ * list and the remembered pick behave identically. Spoiler-free hides the score until tapped.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun NightPhoneMatch(
+    vm: SportsViewModel,
+    liveVm: LiveViewModel,
+    onPlayChannel: (ChannelEntity, List<ChannelEntity>) -> Unit,
+    onOpenFilters: () -> Unit,
+    onAddPlaylist: () -> Unit,
+    onBack: () -> Unit,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    // Same Back contract as the TV page: stop the preview, return to the hub; off while the
+    // fullscreen player owns Back.
+    BackHandler(enabled = active) { liveVm.stopPreview(); onBack() }
+    val page by vm.matchPage.collectAsStateWithLifecycle()
+    var revealed by rememberSaveable(page?.match?.key) { mutableStateOf(false) }
+    val sep = stringResource(R.string.night_phone_separator)
+
+    Column(modifier.fillMaxSize().background(P2Bg)) {
+        P2Title(stringResource(R.string.night_phone_sports), R.drawable.ic_night_ball, P2Amber)
+        val state = page
+        if (state == null) {
+            // The TV page renders nothing while loading; on the phone say so instead of a blank.
+            P2Empty(stringResource(R.string.night_phone_loading))
+            return@Column
+        }
+        val m = state.match
+        val hidden = state.config.spoilerFree && !revealed
+        val shown = state.list.shown
+        val zap = shown.map { it.channel }
+        fun play(option: tv.own.owntv.core.sports.WatchOption) {
+            vm.playedFrom(m, shown, option.channel)
+            onPlayChannel(option.channel, zap)
+        }
+
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(P2Card)
+                        .clickable(enabled = hidden) { revealed = true }
+                        .padding(16.dp),
+                ) {
+                    androidx.tv.material3.Text(
+                        listOfNotNull(
+                            leagueName(m).takeIf { it.isNotBlank() },
+                            if (m.isLive) stringResource(R.string.night_phone_live_badge) + sep + clockText(m)
+                            else p2Time(m.startMs),
+                        ).joinToString(sep),
+                        color = P2Amber, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    val home = m.home
+                    val away = m.away
+                    if (home != null && away != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.tv.material3.Text(
+                                home.team.name, color = Color.White, fontSize = 17.sp,
+                                fontWeight = FontWeight.ExtraBold, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                            )
+                            androidx.tv.material3.Text(
+                                if (hidden) "– : –"
+                                else scoreText(m.sport, home.score) + " – " + scoreText(m.sport, away.score),
+                                color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1, modifier = Modifier.padding(horizontal = 10.dp),
+                            )
+                            androidx.tv.material3.Text(
+                                away.team.name, color = Color.White, fontSize = 17.sp,
+                                fontWeight = FontWeight.ExtraBold, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                            )
+                        }
+                    } else {
+                        androidx.tv.material3.Text(
+                            m.title, color = Color.White, fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    val sub = listOfNotNull(
+                        m.statusText.takeIf { it.isNotBlank() && !hidden },
+                        m.venue?.takeIf { it.isNotBlank() },
+                        m.broadcasts.map { it.name }.filter { it.isNotBlank() }
+                            .takeIf { it.isNotEmpty() }?.joinToString(", "),
+                    ).joinToString(sep)
+                    if (sub.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        androidx.tv.material3.Text(sub, color = P2Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (hidden) {
+                        Spacer(Modifier.height(6.dp))
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.sports_spoiler_free_description_mobile),
+                            color = P2Amber, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+
+            when {
+                !state.hasPlaylist -> item {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(P2Card).padding(16.dp),
+                    ) {
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.sports_no_playlist_title),
+                            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        androidx.tv.material3.Text(stringResource(R.string.sports_no_playlist_body), color = P2Muted, fontSize = 13.sp)
+                        Spacer(Modifier.height(12.dp))
+                        P2WatchButton(stringResource(R.string.sports_add_playlist), P2Amber) { onAddPlaylist() }
+                    }
+                }
+                state.search is ChannelSearch.Closed -> item {
+                    val window = (state.search as ChannelSearch.Closed).window
+                    P2Empty(
+                        if (window is tv.own.owntv.core.sports.WatchWindow.TooEarly) {
+                            stringResource(
+                                R.string.sports_find_channels_from,
+                                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                                    .format(Date(window.opensAt)),
+                            )
+                        } else {
+                            stringResource(R.string.sports_find_channels_ended)
+                        },
+                    )
+                }
+                state.search !is ChannelSearch.Found -> item {
+                    val busy = state.search == ChannelSearch.Searching || state.search == ChannelSearch.Checking
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(P2Card).padding(16.dp),
+                    ) {
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.sports_watch_live),
+                            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.sports_find_channels_description),
+                            color = P2Muted, fontSize = 13.sp,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        P2WatchButton(
+                            stringResource(if (busy) R.string.sports_finding_channels else R.string.sports_find_channels),
+                            P2Amber,
+                            enabled = !busy,
+                        ) { vm.findChannels() }
+                    }
+                }
+                state.list.total == 0 -> item {
+                    Column(Modifier.padding(horizontal = 4.dp)) {
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.sports_watch_live),
+                            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        androidx.tv.material3.Text(stringResource(R.string.sports_not_on_channels), color = P2Muted, fontSize = 14.sp)
+                    }
+                }
+                else -> {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.tv.material3.Text(
+                                pluralStringResource(R.plurals.sports_watch_live_count, state.list.total, state.list.total),
+                                color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                            )
+                            P2Chip(stringResource(R.string.sports_filter_title), selected = false, accent = P2Amber) {
+                                onOpenFilters()
+                            }
+                        }
+                    }
+                    if (shown.isEmpty()) {
+                        // Every found channel is filtered out: say so and keep Filters reachable,
+                        // instead of an empty list that looks like "not on your channels".
+                        item {
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(P2Card).padding(16.dp),
+                            ) {
+                                androidx.tv.material3.Text(
+                                    pluralStringResource(R.plurals.sports_hidden, state.list.hidden, state.list.hidden),
+                                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                P2WatchButton(stringResource(R.string.sports_filter_title), P2Amber) { onOpenFilters() }
+                            }
+                        }
+                    } else {
+                        item {
+                            P2WatchButton(stringResource(R.string.night_phone_watch), P2Amber) { play(shown.first()) }
+                        }
+                        items(shown, key = { it.channel.id }) { option ->
+                            val reason = when (option.tier) {
+                                WatchTier.GUIDE -> option.guideTitle?.let { stringResource(R.string.sports_reason_guide, it) }
+                                    ?: stringResource(R.string.sports_confirmed)
+                                WatchTier.EVENT -> stringResource(R.string.sports_reason_event)
+                                WatchTier.REMEMBERED -> stringResource(R.string.sports_reason_pick, leagueName(m))
+                                else -> stringResource(R.string.sports_reason_likely, leagueName(m))
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P2Card)
+                                    .combinedClickable(
+                                        onClick = { play(option) },
+                                        onLongClick = { vm.rememberChannel(m, option.channel) },
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                P2ChannelLogo(option.channel)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    androidx.tv.material3.Text(
+                                        ProviderTags.parse(option.channel.name).name,
+                                        color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    )
+                                    androidx.tv.material3.Text(
+                                        listOfNotNull(qualityTag(option.facets.qualityRank), reason).joinToString(sep),
+                                        color = P2Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                tv.own.owntv.ui.components.OwnTVIcon(
+                                    tv.own.owntv.ui.components.OwnTVIcon.PLAY, P2Amber, Modifier.size(22.dp), filled = true,
+                                )
+                            }
+                        }
+                        if (state.list.hidden > 0) {
+                            item {
+                                androidx.tv.material3.Text(
+                                    pluralStringResource(R.plurals.sports_hidden, state.list.hidden, state.list.hidden),
+                                    color = P2Muted, fontSize = 12.sp,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                            }
+                        }
+                        item {
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.night_phone_remember_hint),
+                                color = P2Muted, fontSize = 12.sp,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Item 5 — Guide/EPG: category chips, now + progress + next, tap watches.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Phone guide over the same [EpgViewModel]: category chips are Live TV's rail (sealed categories
+ * stay out, exactly as the TV guide filters them), each visible row reads its own programmes
+ * through the view model's capped row cache (weak RAM: nothing loads the whole window), and a
+ * tap watches through the shell callback with the visible list as the zap context. Catch-up
+ * "play from start" keeps the internal/external/ask routing of the TV guide.
+ */
+@Composable
+internal fun NightPhoneGuide(
+    onPlayChannel: (channel: ChannelEntity, channels: List<ChannelEntity>, key: LiveKey) -> Unit,
+    onPlayCatchup: (channel: ChannelEntity, programme: EpgProgrammeEntity) -> Unit,
+    onAddEpg: () -> Unit,
+    liveMode: Boolean,
+    onListView: () -> Unit,
+    restoreFocus: Boolean,
+    onRestored: () -> Unit,
+    modifier: Modifier = Modifier,
+    vm: EpgViewModel = koinViewModel(),
+    liveVm: LiveViewModel = koinViewModel(),
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val query by vm.query.collectAsStateWithLifecycle()
+    val categoryFilter by vm.categoryFilter.collectAsStateWithLifecycle()
+    val catchupPlayer by vm.catchupPlayer.collectAsStateWithLifecycle()
+    val review by vm.review.collectAsStateWithLifecycle()
+    val matching by vm.matching.collectAsStateWithLifecycle()
+    val cacheRevision by vm.cacheRevision.collectAsStateWithLifecycle()
+    val liveSelected by liveVm.selectedKey.collectAsStateWithLifecycle()
+    val railItems = liveVm.railItems.collectAsStateWithLifecycle().value
+        .let { all -> remember(all) { all.filterNot { it.sealed } } }
+    val categoryKey: LiveKey? = if (liveMode) liveSelected.takeUnless { it == LiveKey.All } else categoryFilter
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var askPlayerFor by remember { mutableStateOf<Pair<ChannelEntity, EpgProgrammeEntity>?>(null) }
+
+    LaunchedEffect(liveMode, liveSelected) { if (liveMode) vm.placeCategoryFilter(liveSelected) }
+    LaunchedEffect(Unit) {
+        if (!liveMode && !restoreFocus) {
+            vm.placeOpeningCategory({ liveVm.guideOpeningKey() }, { liveVm.completeRail() })
+        }
+        vm.load()
+        if (restoreFocus) onRestored()
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+    BackHandler(enabled = query.isNotBlank()) { vm.setQuery("") }
+
+    fun watch(channel: ChannelEntity) {
+        vm.noteChannelTuned(channel)
+        onPlayChannel(channel, state.channels, categoryKey ?: LiveKey.All)
+    }
+    fun playFromStart(channel: ChannelEntity, programme: EpgProgrammeEntity) {
+        when (catchupPlayer) {
+            SettingsRepository.CatchupPlayer.ASK -> askPlayerFor = channel to programme
+            SettingsRepository.CatchupPlayer.INTERNAL -> { vm.noteChannelTuned(channel); onPlayCatchup(channel, programme) }
+            SettingsRepository.CatchupPlayer.EXTERNAL -> { vm.noteChannelTuned(channel); vm.playCatchupExternal(channel, programme) }
+        }
+    }
+
+    Box(modifier.fillMaxSize().background(P2Bg)) {
+        Column(Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    P2Title(stringResource(R.string.content_epg_title), R.drawable.ic_night_list)
+                }
+                if (liveMode) {
+                    P2Chip(stringResource(R.string.night_phone_list_view), selected = false) { onListView() }
+                    Spacer(Modifier.width(16.dp))
+                }
+            }
+            P2SearchField(query, vm::setQuery, R.string.night_phone_search_channel)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(railItems, key = { it.key.toString() }) { item ->
+                    P2Chip(item.displayLabel(), item.key == (categoryKey ?: LiveKey.All)) {
+                        if (liveMode) {
+                            liveVm.select(item.key)
+                            vm.placeCategoryFilter(item.key)
+                        } else {
+                            vm.selectCategoryFilter(item.key.takeUnless { it == LiveKey.All })
+                        }
+                    }
+                }
+            }
+            when {
+                state.loading && state.channels.isEmpty() -> P2Empty(stringResource(R.string.night_phone_loading))
+                !state.hasEpgSources && state.channels.isEmpty() -> Column(Modifier.padding(24.dp)) {
+                    androidx.tv.material3.Text(
+                        stringResource(R.string.content_epg_empty),
+                        color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    androidx.tv.material3.Text(stringResource(R.string.content_epg_add_description), color = P2Muted, fontSize = 14.sp)
+                    Spacer(Modifier.height(14.dp))
+                    P2WatchButton(stringResource(R.string.content_epg_add)) { onAddEpg() }
+                }
+                state.channels.isEmpty() && state.message == EpgMessage.MismatchedIds -> Column(Modifier.padding(24.dp)) {
+                    androidx.tv.material3.Text(
+                        stringResource(R.string.content_epg_no_guide),
+                        color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    androidx.tv.material3.Text(stringResource(R.string.content_epg_mismatched_ids), color = P2Muted, fontSize = 14.sp)
+                    Spacer(Modifier.height(14.dp))
+                    P2WatchButton(
+                        stringResource(
+                            if (matching) R.string.content_epg_matching else R.string.content_epg_match_button,
+                        ),
+                        enabled = !matching,
+                    ) { vm.autoMatchEpg() }
+                }
+                state.channels.isEmpty() -> P2Empty(
+                    when (val message = state.message) {
+                        EpgMessage.CreateProfile -> stringResource(R.string.content_epg_create_profile)
+                        EpgMessage.AddPlaylist -> stringResource(R.string.content_epg_add_playlist)
+                        is EpgMessage.NoChannelsForQuery -> stringResource(R.string.content_epg_no_channels_query, message.query)
+                        else -> stringResource(R.string.content_epg_no_guide)
+                    },
+                )
+                else -> LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(state.channels, key = { it.id }) { channel ->
+                        P2GuideRow(
+                            channel = channel,
+                            vm = vm,
+                            now = now,
+                            windowStart = state.windowStart,
+                            cacheRevision = cacheRevision,
+                            onWatch = { watch(channel) },
+                            onPlayFromStart = { programme -> playFromStart(channel, programme) },
+                        )
+                    }
+                }
+            }
+        }
+
+        askPlayerFor?.let { (channel, programme) ->
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
+                    .clickable { askPlayerFor = null },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 32.dp).clip(RoundedCornerShape(20.dp))
+                        .background(P2Card).clickable(enabled = false) {}.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    androidx.tv.material3.Text(
+                        stringResource(R.string.settings_catchup_player),
+                        color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    )
+                    P2WatchButton(stringResource(R.string.content_epg_own_player)) {
+                        askPlayerFor = null
+                        vm.noteChannelTuned(channel)
+                        onPlayCatchup(channel, programme)
+                    }
+                    P2WatchButton(stringResource(R.string.content_epg_external_player)) {
+                        askPlayerFor = null
+                        vm.noteChannelTuned(channel)
+                        vm.playCatchupExternal(channel, programme)
+                    }
+                    P2WatchButton(stringResource(R.string.common_cancel), enabled = true) { askPlayerFor = null }
+                }
+            }
+        }
+
+        // Auto-match review: low-confidence suggestions wait here for accept/skip, as on the TV;
+        // without this they would sit pending with nothing on screen saying so.
+        if (review.isNotEmpty()) {
+            BackHandler { vm.clearReview() }
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp)
+                        .clip(RoundedCornerShape(20.dp)).background(P2Card).padding(20.dp),
+                ) {
+                    androidx.tv.material3.Text(
+                        pluralStringResource(R.plurals.content_epg_review_count, review.size, review.size),
+                        color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    androidx.tv.material3.Text(
+                        stringResource(R.string.content_epg_review_description),
+                        color = P2Muted, fontSize = 13.sp,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f, fill = false),
+                    ) {
+                        items(review, key = { it.channel.id }) { suggestion ->
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .background(P2Bg).padding(12.dp),
+                            ) {
+                                androidx.tv.material3.Text(
+                                    ProviderTags.parse(suggestion.channel.name).name,
+                                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                androidx.tv.material3.Text(
+                                    suggestion.epgName ?: suggestion.epgChannelId,
+                                    color = P2Muted, fontSize = 13.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    P2Chip(stringResource(R.string.content_epg_accept), selected = true) {
+                                        vm.acceptSuggestion(suggestion)
+                                    }
+                                    P2Chip(stringResource(R.string.content_epg_skip), selected = false) {
+                                        vm.dismissSuggestion(suggestion)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        P2Chip(stringResource(R.string.content_epg_accept_all), selected = true) {
+                            vm.acceptAllSuggestions()
+                        }
+                        P2Chip(stringResource(R.string.content_epg_skip_all), selected = false) {
+                            vm.clearReview()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun P2GuideRow(
+    channel: ChannelEntity,
+    vm: EpgViewModel,
+    now: Long,
+    windowStart: Long,
+    cacheRevision: Int,
+    onWatch: () -> Unit,
+    onPlayFromStart: (EpgProgrammeEntity) -> Unit,
+) {
+    val programmes by produceState(
+        initialValue = vm.cachedProgrammes(channel),
+        channel.id, windowStart, cacheRevision,
+    ) {
+        value = vm.programmesFor(channel)
+    }
+    // A catch-up row that stays on screen asks for its past days; one flung past does not.
+    if (channel.catchup) {
+        LaunchedEffect(channel.id) {
+            delay(600L)
+            vm.requestArchiveGuide(channel)
+        }
+    }
+    val (current, next) = nightPhoneNowNext(programmes, now)
+    val sep = stringResource(R.string.night_phone_separator)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P2Card)
+            .clickable { onWatch() }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            P2ChannelLogo(channel)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                androidx.tv.material3.Text(
+                    listOfNotNull(channel.number?.toString(), ProviderTags.parse(channel.name).name).joinToString(sep),
+                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                androidx.tv.material3.Text(
+                    current?.let {
+                        stringResource(R.string.content_epg_now_short) + sep + it.title + sep + p2Time(it.stopMs)
+                    } ?: stringResource(R.string.content_epg_no_programme),
+                    color = P2Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            tv.own.owntv.ui.components.OwnTVIcon(
+                tv.own.owntv.ui.components.OwnTVIcon.PLAY, P2Accent, Modifier.size(22.dp), filled = true,
+            )
+        }
+        if (current != null) {
+            Spacer(Modifier.height(8.dp))
+            P2Progress(nightPhoneProgress(current.startMs, current.stopMs, now))
+        }
+        if (next != null) {
+            Spacer(Modifier.height(6.dp))
+            androidx.tv.material3.Text(
+                stringResource(R.string.night_phone_next) + next.title + sep + p2Time(next.startMs),
+                color = P2Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (current != null && vm.canCatchup(channel, current, now)) {
+            Spacer(Modifier.height(8.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White.copy(alpha = 0.12f))
+                    .clickable { onPlayFromStart(current) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.content_play_from_start),
+                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Item 9 — History: Canais/Filmes/Séries tabs, tappable list (More › History is the only route).
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Phone history over the same [MoreCountsViewModel.historyLists] the TV page reads (sealed
+ * categories already excluded there). Opens on the most recently watched type, tap resumes
+ * through the same callbacks, long-press removes one entry and the clear button keeps the TV
+ * scope+confirm flow — nothing is deleted by a stray tap.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun NightPhoneHistory(
+    vm: MoreCountsViewModel,
+    onClearHistory: (MediaType?) -> Unit,
+    onPlayChannel: (Long) -> Unit,
+    onPlayMovie: (Long, Long) -> Unit,
+    onPlayEpisode: (seriesId: Long, episodeId: Long, positionMs: Long) -> Unit,
+    onOpenSeries: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val counts by vm.history.collectAsStateWithLifecycle()
+    val lists by vm.historyLists.collectAsStateWithLifecycle()
+    val latest = listOfNotNull(
+        lists.live.firstOrNull()?.let { MediaType.LIVE to it.watchedAt },
+        lists.movies.firstOrNull()?.let { MediaType.MOVIE to it.watchedAt },
+        lists.series.firstOrNull()?.let { MediaType.SERIES to it.watchedAt },
+    ).maxByOrNull { it.second }?.first ?: MediaType.MOVIE
+    var tab by rememberSaveable { mutableStateOf<MediaType?>(null) }
+    val type = tab ?: latest
+    val rows = when (type) {
+        MediaType.LIVE -> lists.live
+        MediaType.MOVIE -> lists.movies
+        else -> lists.series
+    }
+    var confirmRemove by remember { mutableStateOf<HistoryEntry?>(null) }
+    var clearOpen by remember { mutableStateOf(false) }
+    val sep = stringResource(R.string.night_phone_separator)
+
+    fun play(entry: HistoryEntry) {
+        when (entry.type) {
+            MediaType.LIVE -> onPlayChannel(entry.id)
+            MediaType.MOVIE -> onPlayMovie(entry.id, entry.positionMs)
+            else -> entry.episode?.let { onPlayEpisode(entry.id, it.id, entry.positionMs) }
+                ?: onOpenSeries(entry.id)
+        }
+    }
+
+    Box(modifier.fillMaxSize().background(P2Bg)) {
+        Column(Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    P2Title(stringResource(R.string.content_category_history), R.drawable.ic_night_clock)
+                }
+                if (counts.total > 0) {
+                    P2Chip(stringResource(R.string.settings_clear_history), selected = false) {
+                        clearOpen = true
+                    }
+                    Spacer(Modifier.width(16.dp))
+                }
+            }
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item {
+                    P2Chip(stringResource(R.string.night_phone_fav_channels, counts.live), type == MediaType.LIVE) {
+                        tab = MediaType.LIVE
+                    }
+                }
+                item {
+                    P2Chip(stringResource(R.string.night_phone_movies_count, counts.movies), type == MediaType.MOVIE) {
+                        tab = MediaType.MOVIE
+                    }
+                }
+                item {
+                    P2Chip(stringResource(R.string.night_phone_series_count, counts.series), type == MediaType.SERIES) {
+                        tab = MediaType.SERIES
+                    }
+                }
+            }
+            if (rows.isNotEmpty()) {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.night_phone_history_hint),
+                    color = P2Muted, fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
+            if (rows.isEmpty()) {
+                P2Empty(stringResource(R.string.more_history_empty))
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(rows, key = { it.type.name + it.id }) { entry ->
+                        val left = when {
+                            entry.durationMs > 0 && entry.positionMs > 0 ->
+                                timeLeftText(((entry.durationMs - entry.positionMs).coerceAtLeast(0L) + 59_999L) / 60_000L)
+                            entry.positionMs > 0 -> (entry.positionMs / 60_000L).let { minutes ->
+                                stringResource(
+                                    R.string.content_watched_duration,
+                                    String.format(
+                                        androidx.compose.ui.platform.LocalConfiguration.current.locales[0],
+                                        "%d:%02d", minutes / 60, minutes % 60,
+                                    ),
+                                )
+                            }
+                            else -> null
+                        }
+                        val line = when (entry.type) {
+                            MediaType.LIVE -> listOf(
+                                stringResource(R.string.common_nav_live_tv),
+                                recordingWhen(entry.watchedAt),
+                            )
+                            MediaType.MOVIE -> listOfNotNull(
+                                stringResource(R.string.search_movie),
+                                entry.year?.toString(),
+                                recordingWhen(entry.watchedAt),
+                                left,
+                            )
+                            else -> listOfNotNull(
+                                entry.episode?.let { episode ->
+                                    stringResource(R.string.content_season_episode, episode.seasonNumber, episode.episodeNumber) +
+                                        (episode.name.takeIf { it.isNotBlank() }?.let { " $it" } ?: "")
+                                },
+                                recordingWhen(entry.watchedAt),
+                                left,
+                            )
+                        }.joinToString(sep)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P2Card)
+                                .combinedClickable(
+                                    onClick = { play(entry) },
+                                    onLongClick = { confirmRemove = entry },
+                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            when {
+                                entry.channel != null -> P2ChannelLogo(entry.channel)
+                                else -> P2Poster(
+                                    entry.art,
+                                    if (entry.type == MediaType.MOVIE) R.drawable.ic_night_movies
+                                    else R.drawable.ic_night_series,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                androidx.tv.material3.Text(
+                                    if (entry.type == MediaType.LIVE) ProviderTags.parse(entry.title).name else entry.title,
+                                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                )
+                                androidx.tv.material3.Text(
+                                    line, color = P2Muted, fontSize = 12.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                if (entry.durationMs > 0 && entry.positionMs > 0) {
+                                    Spacer(Modifier.height(8.dp))
+                                    P2Progress(entry.positionMs.toFloat() / entry.durationMs)
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            tv.own.owntv.ui.components.OwnTVIcon(
+                                tv.own.owntv.ui.components.OwnTVIcon.PLAY, P2Accent, Modifier.size(22.dp), filled = true,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        confirmRemove?.let { entry ->
+            P2ConfirmOverlay(
+                title = stringResource(R.string.night_phone_history_remove_title, entry.title),
+                confirmLabel = stringResource(R.string.night_phone_fav_remove),
+                onConfirm = { vm.removeHistory(entry); confirmRemove = null },
+                onDismiss = { confirmRemove = null },
+            )
+        }
+        if (clearOpen) {
+            P2ClearHistoryOverlay(
+                onClear = { chosen -> onClearHistory(chosen); clearOpen = false },
+                onDismiss = { clearOpen = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun P2ConfirmOverlay(
+    title: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    BackHandler { onDismiss() }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable { onDismiss() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 32.dp).clip(RoundedCornerShape(20.dp))
+                .background(P2Card).clickable(enabled = false) {}.padding(20.dp),
+        ) {
+            androidx.tv.material3.Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .clickable { onDismiss() }.padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.tv.material3.Text(stringResource(R.string.common_cancel), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(999.dp)).background(P2Accent)
+                        .clickable { onConfirm() }.padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.tv.material3.Text(confirmLabel, color = Color(0xFF08111F), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/** The TV clear-history flow in phone form: pick a scope, then confirm it cannot be undone. */
+@Composable
+private fun P2ClearHistoryOverlay(
+    onClear: (MediaType?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pending by remember { mutableStateOf<Pair<MediaType?, Int>?>(null) }
+    BackHandler { if (pending != null) pending = null else onDismiss() }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
+            .clickable { if (pending != null) pending = null else onDismiss() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 32.dp).clip(RoundedCornerShape(20.dp))
+                .background(P2Card).clickable(enabled = false) {}.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val chosen = pending
+            if (chosen == null) {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.settings_clear_history),
+                    color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                )
+                androidx.tv.material3.Text(stringResource(R.string.settings_choose_history), color = P2Muted, fontSize = 13.sp)
+                listOf(
+                    MediaType.LIVE to R.string.common_nav_live_tv,
+                    MediaType.MOVIE to R.string.common_nav_movies,
+                    MediaType.SERIES to R.string.common_nav_series,
+                ).forEach { (type, labelRes) ->
+                    P2WatchButton(stringResource(labelRes)) { pending = type to labelRes }
+                }
+                P2WatchButton(stringResource(R.string.settings_all_history)) {
+                    pending = null to R.string.settings_all_history
+                }
+                P2WatchButton(stringResource(R.string.common_cancel)) { onDismiss() }
+            } else {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.settings_clear_history_confirm, stringResource(chosen.second)),
+                    color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                )
+                androidx.tv.material3.Text(stringResource(R.string.settings_cannot_undo), color = P2Muted, fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .clickable { pending = null }.padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.tv.material3.Text(stringResource(R.string.common_cancel), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(999.dp)).background(P2Danger)
+                            .clickable { onClear(chosen.first) }.padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.settings_yes_clear),
+                            color = Color(0xFF08111F), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Item 10 — Movie/series details: poster, year/genre/runtime, Watch, favourite, source.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Phone form of the read-only TV details page, with the actions the phone needs on the same
+ * screen: Watch (or Seasons and episodes for a series), favourite toggle and the source mark.
+ * [details] is the same merged provider/TMDB payload the TV page shows; every action is a
+ * callback the caller already owns, and a null action simply hides its button (episode details
+ * from the TV flow keep working read-only).
+ */
+@Composable
+internal fun NightPhoneMediaDetails(
+    details: MediaDetailsUi,
+    onExit: () -> Unit,
+    onWatch: (() -> Unit)?,
+    watchLabelRes: Int,
+    isFavorite: Boolean?,
+    onToggleFavorite: (() -> Unit)?,
+    sourceLabel: String?,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler { onExit() }
+    Column(
+        modifier.fillMaxSize().background(P2Bg)
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp),
+    ) {
+        val hero = details.backdropUrl?.takeIf { it.isNotBlank() }
+        if (hero != null) {
+            AsyncImage(
+                model = hero, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            P2Poster(details.posterUrl, R.drawable.ic_night_movies, width = 92, height = 138)
+            Column(Modifier.weight(1f)) {
+                if (!details.subtitle.isNullOrBlank()) {
+                    androidx.tv.material3.Text(
+                        details.subtitle, color = P2Accent, fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
+                androidx.tv.material3.Text(
+                    details.title, color = Color.White, fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
+                if (details.metaLine.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    androidx.tv.material3.Text(details.metaLine, color = P2Muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (!sourceLabel.isNullOrBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    androidx.tv.material3.Text(
+                        stringResource(R.string.night_phone_source, sourceLabel),
+                        color = P2Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        if (details.genres.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(details.genres.distinct(), key = { it }) { genre -> P2Chip(genre, selected = false, enabled = false) {} }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        Column(
+            Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (onWatch != null) {
+                P2WatchButton(stringResource(watchLabelRes)) { onWatch() }
+            }
+            if (isFavorite != null && onToggleFavorite != null) {
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
+                        .background(if (isFavorite) P2Accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f))
+                        .clickable { onToggleFavorite() }.padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painterResource(R.drawable.ic_night_heart), null, Modifier.size(18.dp),
+                            colorFilter = ColorFilter.tint(if (isFavorite) P2Accent else Color.White),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        androidx.tv.material3.Text(
+                            stringResource(if (isFavorite) R.string.content_favorited else R.string.content_favorite),
+                            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        if (!details.plot.isNullOrBlank()) {
+            Spacer(Modifier.height(18.dp))
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.content_media_overview),
+                    color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                )
+                Spacer(Modifier.height(6.dp))
+                androidx.tv.material3.Text(details.plot, color = Color.White, fontSize = 14.sp)
+            }
+        }
+        if (details.cast.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.content_media_cast),
+                    color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                )
+                Spacer(Modifier.height(6.dp))
+                // Names only: no cast photos to download/decode on a weak phone.
+                androidx.tv.material3.Text(
+                    details.cast.joinToString(", ") { it.name },
+                    color = P2Muted, fontSize = 13.sp,
+                )
+            }
+        }
+    }
+}

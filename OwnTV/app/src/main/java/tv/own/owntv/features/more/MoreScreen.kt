@@ -131,6 +131,22 @@ fun MoreScreen(
         }
     }
 
+    // Estilo celular portrait: History is its own full-screen touch page (like Favourites in the
+    // shell), not squeezed into the sheet's right pane. Back returns to the sheet's first item.
+    if (tv.own.owntv.isNightPhonePortrait() && selected == MoreItem.HISTORY) {
+        BackHandler { chosen = MoreItem.SETTINGS }
+        tv.own.owntv.NightPhoneHistory(
+            vm = vm,
+            onClearHistory = { settingsVm.clearWatchHistory(it) },
+            onPlayChannel = onPlayChannel,
+            onPlayMovie = onPlayMovie,
+            onPlayEpisode = onPlayEpisode,
+            onOpenSeries = onOpenSeries,
+            modifier = modifier,
+        )
+        return
+    }
+
     // The rail's ▶ lands on the item the sheet was last on.
     DisposableEffect(onEntryHook) {
         onEntryHook?.invoke { runCatching { itemFocus.getValue(selected).requestFocus() }.getOrDefault(false) }

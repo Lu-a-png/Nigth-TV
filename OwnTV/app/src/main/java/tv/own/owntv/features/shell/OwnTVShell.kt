@@ -404,6 +404,7 @@ fun OwnTVShell(
     // The channel browser's right-hand list (◀◀ in the player) and its heading.
     val peekChannels by liveVm.peekChannels.collectAsStateWithLifecycle()
     val peekKey by liveVm.peekKey.collectAsStateWithLifecycle()
+    val peekEmptyKey by liveVm.peekEmptyKey.collectAsStateWithLifecycle()
     val peekTitle = browserRailItems.firstOrNull { it.key == peekKey }?.title?.takeIf { it.isNotBlank() }
         ?: if (peekChannels == zapChannels) zapOverlayTitle else builtInListTitle(peekKey)
     val browserRailCounts by liveVm.railCounts.collectAsStateWithLifecycle()
@@ -998,6 +999,9 @@ fun OwnTVShell(
                     "sports" -> onSelectSection(MainSection.SPORTS)
                     "series" -> onSelectSection(MainSection.SERIES)
                     "epg", "guide" -> onSelectSection(MainSection.EPG)
+                    // Recordings/Downloads: the phone launcher's Ajustes card lands here —
+                    // on the phone there is no rail, so this route is its only door.
+                    "downloads", "recordings" -> onSelectSection(MainSection.DOWNLOADS)
                     "dns" -> {
                         tv.own.owntv.NightNavigation.pendingSettingsTab = "DNS"
                         onSelectSection(MainSection.SETTINGS)
@@ -1093,6 +1097,9 @@ fun OwnTVShell(
             // happened. Handled here as well so the answer is the same whichever handler fires; a
             // sub-screen of Settings still wins, because its handler is composed deeper than this.
             selectedSection == MainSection.SETTINGS -> if (tv.own.owntv.NightNavigation.fromLauncher) onExitApp() else { restoreFocus = true; onSelectSection(MainSection.MORE) }
+            // Phone Downloads has no rail to fall back to: Back leaves the way it came in
+            // (the launcher's Ajustes card), instead of focusing a rail that is not composed.
+            nightPhone && selectedSection == MainSection.DOWNLOADS -> if (tv.own.owntv.NightNavigation.fromLauncher) onExitApp() else { restoreFocus = true; onSelectSection(MainSection.MORE) }
             // Reached from a Search result: Back returns to Search once, its query, tab and row kept.
             searchReturn == selectedSection && focusedLayer != ShellLayer.SIDEBAR -> returnToSearch()
             focusedLayer == ShellLayer.SIDEBAR -> if (tv.own.owntv.NightNavigation.fromLauncher) onExitApp() else showExit = true
@@ -1936,7 +1943,10 @@ fun OwnTVShell(
                     inert = showChannelList || showHistoryList || showCategoryBrowser || showSubtitleSearch || showLocalSubPicker || showFolderSubs || showSubFolderPicker || showOtherChannels || archiveFor != null,
                     onChannelUp = zap?.let { z -> { z(-1) } },
                     onChannelDown = zap?.let { z -> { z(1) } },
-                    onOpenChannelList = if (isTunedLive && liveCanZap) { { showChannelList = true } } else null,
+                    // Phone portrait opens the list even from a one-channel category: the chips are
+                    // how another category is reached, so gating on liveCanZap would trap it there.
+                    // TV keeps the old gate (Left only when there is somewhere to zap to).
+                    onOpenChannelList = if (isTunedLive && (liveCanZap || nightPhone)) { { showChannelList = true } } else null,
                     // Live channels only, and only once Multiview is switched on: the channel on screen
                     // becomes tile 1 and the grid takes over. Everything it needs is already tuned.
                     onMultiview = if (multiviewEnabled && isTunedLive && previewChannel != null) {
@@ -2179,8 +2189,30 @@ fun OwnTVShell(
                         onGoLive = liveVm::dismissTimeshiftResume,
                     )
                 }
-                // Left — the playing channel's own provider category.
-                if (showChannelList && isLiveChannel) {
+                // Estilo celular portrait: chips + sheet over the video, same peek data as the TV
+                // browser below. Opening starts the peek on the zap list (once — rotating away and
+                // back must not lose the chosen category); picking a row tunes without leaving
+                // full-screen. Rotating to landscape falls into the TV browser with the same peek.
+                if (showChannelList && isLiveChannel && nightPhone) {
+                    LaunchedEffect(showChannelList) {
+                        if (!showCategoryBrowser || peekChannels.isEmpty()) liveVm.openChannelBrowser()
+                    }
+                    tv.own.owntv.features.shell.components.PhoneChannelListOverlay(
+                        railItems = browserRailItems,
+                        selectedKey = peekKey,
+                        emptyKey = peekEmptyKey,
+                        channels = peekChannels,
+                        currentId = previewChannel?.id,
+                        currentName = previewChannel?.name,
+                        nowPlaying = overlayNowPlaying,
+                        favoriteIds = overlayFavoriteIds,
+                        showNumbers = directTuneEnabled,
+                        onPickCategory = liveVm::peekCategory,
+                        onSelect = { liveVm.watchFromPeek(it); showChannelList = false },
+                        onDismiss = { liveVm.hideCategoryBrowser(); showChannelList = false },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (showChannelList && isLiveChannel) {
                     if (showCategoryBrowser) {
                         // Second Left — every Live TV category beside the chosen one's channels. Back
                         // closes both panes and the list with them.
@@ -2224,8 +2256,27 @@ fun OwnTVShell(
                         )
                     }
                 }
-                // Right — recently watched, to hop straight back to the previous channel.
-                if (showHistoryList && isLiveChannel && historyChannels.isNotEmpty()) {
+                // Right — recently watched, to hop straight back to the previous channel. Phone
+                // portrait gets the same sheet as the channel list (the TV panel is wider than
+                // the screen), and opens even when empty so the tap is never silent.
+                if (showHistoryList && isLiveChannel && nightPhone) {
+                    tv.own.owntv.features.shell.components.PhoneChannelListOverlay(
+                        railItems = emptyList(),
+                        selectedKey = null,
+                        emptyKey = null,
+                        channels = historyChannels,
+                        currentId = previewChannel?.id,
+                        currentName = previewChannel?.name,
+                        nowPlaying = historyNowPlaying,
+                        favoriteIds = overlayFavoriteIds,
+                        showNumbers = directTuneEnabled,
+                        onPickCategory = {},
+                        onSelect = { liveVm.ensurePlaying(it); showHistoryList = false },
+                        onDismiss = { showHistoryList = false },
+                        title = stringResource(R.string.content_category_recently_watched),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (showHistoryList && isLiveChannel && historyChannels.isNotEmpty()) {
                     tv.own.owntv.features.shell.components.ChannelListOverlay(
                         channels = historyChannels,
                         currentId = previewChannel?.id,

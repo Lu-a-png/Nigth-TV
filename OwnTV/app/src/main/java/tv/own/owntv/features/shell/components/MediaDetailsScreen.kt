@@ -78,7 +78,24 @@ data class MediaDetailsUi(
  * selectable** — the page owns focus and turns Up/Down into a scroll, so the D-pad cannot leak behind.
  */
 @Composable
-fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Modifier = Modifier) {
+fun MediaDetailsScreen(
+    details: MediaDetailsUi,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Estilo celular only: Watch / Seasons and episodes. Null keeps the page read-only. */
+    onWatch: (() -> Unit)? = null,
+    watchLabelRes: Int = R.string.night_phone_watch,
+    isFavorite: Boolean? = null,
+    onToggleFavorite: (() -> Unit)? = null,
+    sourceLabel: String? = null,
+) {
+    // Estilo celular portrait: touch details with Watch/favourite/source; TV body untouched.
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        tv.own.owntv.NightPhoneMediaDetails(
+            details, onExit, onWatch, watchLabelRes, isFavorite, onToggleFavorite, sourceLabel, modifier,
+        )
+        return
+    }
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()

@@ -233,7 +233,37 @@ fun MoviesScreen(
     }
 
     if (tv.own.owntv.isNightPhonePortrait()) {
-        tv.own.owntv.NightPhoneMovies(vm, lockVm, startMovie, lockedKey, modifier)
+        // Tapping a poster opens its details (Watch/favourite/source); Watch keeps the resume
+        // flow. The resume prompt and the sealed-category PIN prompt are composed here too —
+        // both live after this return in the TV body, so without this they never showed.
+        val phoneMarks by vm.playlistMarks.collectAsStateWithLifecycle()
+        Box(modifier.fillMaxSize()) {
+            tv.own.owntv.NightPhoneMovies(vm, lockVm, { m -> detailsMovie = m }, lockedKey, Modifier.fillMaxSize())
+            detailsMovie?.let { m ->
+                val cache = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
+                MediaDetailsScreen(
+                    details = buildMovieDetails(m, cache, metadataMode.tmdbWins),
+                    onExit = { detailsMovie = null },
+                    modifier = Modifier.fillMaxSize(),
+                    onWatch = { detailsMovie = null; startMovie(m) },
+                    isFavorite = favoriteIds.contains(m.id),
+                    onToggleFavorite = { vm.toggleFavorite(m) },
+                    sourceLabel = phoneMarks[m.sourceId]?.text,
+                )
+            }
+            resumePrompt?.let { (m, pos) ->
+                ResumeDialog(
+                    positionMs = pos,
+                    onResume = { resumePrompt = null; vm.play(m, pos); goFullscreen(m) },
+                    onStartOver = { resumePrompt = null; vm.play(m, 0); goFullscreen(m) },
+                    onDismiss = { resumePrompt = null },
+                )
+            }
+            tv.own.owntv.features.categorylock.CategoryLockPrompts(
+                tv.own.owntv.core.model.MediaType.MOVIE,
+                onAction = { _, _ -> },
+            ) { _, _ -> }
+        }
         return
     }
     val gridState = rememberLazyGridState()

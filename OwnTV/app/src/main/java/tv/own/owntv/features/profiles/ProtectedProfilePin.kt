@@ -41,6 +41,7 @@ internal fun ProtectedProfilePinDialog(
     var pin by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     var waitSeconds by remember { mutableIntStateOf(0) }
+    var attempt by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val fieldFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(60); runCatching { fieldFocus.requestFocus() } }
@@ -55,10 +56,28 @@ internal fun ProtectedProfilePinDialog(
         if (entered.isNotBlank()) scope.launch {
             when (val result = verify(entered)) {
                 PinAttempt.Accepted -> onUnlocked()
-                PinAttempt.Wrong -> { wrong = true; pin = "" }
-                is PinAttempt.Wait -> { wrong = false; waitSeconds = result.seconds; pin = "" }
+                PinAttempt.Wrong -> { wrong = true; pin = ""; attempt++ }
+                is PinAttempt.Wait -> { wrong = false; waitSeconds = result.seconds; pin = ""; attempt++ }
             }
         }
+    }
+    // Phone portrait: the same opaque keypad as every other PIN door. OK needs 4–6 digits,
+    // so a short entry cannot burn an attempt against the limiter.
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        val note = when {
+            waitSeconds > 0 -> pluralStringResource(R.plurals.content_category_pin_wait, waitSeconds, waitSeconds)
+            wrong -> stringResource(R.string.settings_backup_pin_incorrect)
+            else -> body
+        }
+        androidx.compose.runtime.key(attempt) {
+            tv.own.owntv.NightPhonePin(
+                title = stringResource(R.string.settings_backup_profile_locked, profileName),
+                subtitle = note,
+                onSubmit = { entered -> pin = entered; submit() },
+                onDismiss = onDismiss,
+            )
+        }
+        return
     }
     tv.own.owntv.ui.stage.StagePopup(
         onDismiss = onDismiss,

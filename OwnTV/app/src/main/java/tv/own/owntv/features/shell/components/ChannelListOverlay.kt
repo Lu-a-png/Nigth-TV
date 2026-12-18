@@ -1,6 +1,28 @@
 package tv.own.owntv.features.shell.components
 
 import androidx.activity.compose.BackHandler
+import tv.own.owntv.ui.components.ChannelLogoTile
+import tv.own.owntv.features.live.displayLabel
+import tv.own.owntv.features.live.LiveRailItem
+import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.epg.displayLogoUrl
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -316,5 +338,180 @@ internal fun ChannelListPanel(
             textSize = 16,
             modifier = Modifier.padding(start = 14.mpx, top = 14.mpx),
         )
+    }
+}
+
+/**
+ * Estilo celular portrait channel list over the playing video: a dark sheet with
+ * Todos/Favoritos/category chips on top and tappable channel rows below. Category switches only
+ * peek (nothing tunes, CH± keeps its list) until a row is tapped, which tunes through the same
+ * path the TV browser uses. The playing channel is marked and scrolled into view; an empty
+ * category says so instead of silently keeping the previous list. Sealed (PIN) categories never
+ * reach [railItems] — the caller filters them exactly as for the TV browser.
+ */
+@Composable
+fun PhoneChannelListOverlay(
+    railItems: List<LiveRailItem>,
+    selectedKey: LiveKey?,
+    emptyKey: LiveKey?,
+    channels: List<ChannelEntity>,
+    currentId: Long?,
+    currentName: String?,
+    nowPlaying: Map<Long, String> = emptyMap(),
+    favoriteIds: Set<Long> = emptySet(),
+    showNumbers: Boolean = true,
+    onPickCategory: (LiveKey) -> Unit,
+    onSelect: (ChannelEntity) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+) {
+    BackHandler { onDismiss() }
+    val bg = Color(0xFF0A1424)
+    val card = Color(0xFF14263F)
+    val accent = Color(0xFF38BDF8)
+    val muted = Color(0xFF9FB3C8)
+    // While an empty category is being shown its chip is the selected one, even though the
+    // peek still holds the previous list underneath.
+    val shownKey = emptyKey ?: selectedKey
+    val listState = rememberLazyListState()
+    val chipsState = rememberLazyListState()
+    LaunchedEffect(channels, currentId, emptyKey) {
+        if (emptyKey != null) return@LaunchedEffect
+        val index = channels.indexOfFirst { it.id == currentId }
+        runCatching { listState.scrollToItem(if (index >= 0) index else 0) }
+    }
+    LaunchedEffect(shownKey, railItems) {
+        val index = railItems.indexOfFirst { it.key == shownKey }
+        if (index >= 0) runCatching { chipsState.scrollToItem(index) }
+    }
+    Box(modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {
+        // The video stays visible above the sheet; tapping it (or Back, or the close button) leaves.
+        Box(Modifier.fillMaxSize().clickable { onDismiss() })
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().fillMaxHeight(0.74f)
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(bg.copy(alpha = 0.97f))
+                // Taps on the sheet itself never fall through to the dismiss area or the HUD.
+                .pointerInput(Unit) { detectTapGestures { } }
+                .padding(top = 14.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(painterResource(R.drawable.ic_night_list), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(accent))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title ?: stringResource(R.string.night_phone_player_channels),
+                        color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    currentName?.takeIf { it.isNotBlank() }?.let { name ->
+                        Text(
+                            stringResource(R.string.shell_now_playing) + stringResource(R.string.night_phone_separator) +
+                                ProviderTags.parse(name).name,
+                            color = muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                val closeLabel = stringResource(R.string.content_close)
+                Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(999.dp)).background(card)
+                        .clickable { onDismiss() }
+                        .semantics { contentDescription = closeLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(painterResource(R.drawable.ic_night_close), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(Color.White))
+                }
+            }
+            if (railItems.isNotEmpty()) {
+                LazyRow(
+                    state = chipsState,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(railItems.size, key = { railItems[it].key.toString() }) { idx ->
+                        val item = railItems[idx]
+                        val selected = item.key == shownKey
+                        Box(
+                            Modifier.clip(RoundedCornerShape(999.dp))
+                                .background(if (selected) accent else Color.White.copy(alpha = 0.12f))
+                                .clickable { onPickCategory(item.key) }
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                        ) {
+                            Text(
+                                item.displayLabel(),
+                                color = if (selected) Color(0xFF08111F) else Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1, softWrap = false,
+                            )
+                        }
+                    }
+                }
+            }
+            when {
+                emptyKey != null || channels.isEmpty() -> Box(
+                    Modifier.fillMaxWidth().weight(1f).padding(32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.night_phone_no_channels), color = muted, fontSize = 15.sp)
+                }
+                else -> LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    itemsIndexed(channels, key = { _, ch -> ch.id }) { _, channel ->
+                        val playing = channel.id == currentId
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(if (playing) accent.copy(alpha = 0.22f) else card)
+                                .clickable { onSelect(channel) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            if (showNumbers && channel.number != null) {
+                                Text(
+                                    channel.number.toString(),
+                                    color = if (playing) accent else muted,
+                                    fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                    maxLines = 1, modifier = Modifier.width(38.dp),
+                                )
+                            }
+                            ChannelLogoTile(logoUrl = channel.displayLogoUrl, modifier = Modifier.size(52.dp), fill = Color.Transparent) {
+                                Image(painterResource(R.drawable.ic_night_tv), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(muted))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    ProviderTags.parse(channel.name).name,
+                                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                nowPlaying[channel.id]?.let {
+                                    Text(it, color = muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            if (channel.id in favoriteIds) {
+                                Image(painterResource(R.drawable.ic_night_heart), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(accent))
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            if (playing) {
+                                Image(painterResource(R.drawable.ic_night_play), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(accent))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.shell_now_playing),
+                                    color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

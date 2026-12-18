@@ -173,6 +173,18 @@ fun SearchScreen(
     /** Hands the shell Search's way in from the rail: the field. Null on leaving. */
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
 ) {
+    // Estilo celular portrait: touch search over the same view model/callbacks; TV body untouched.
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        DisposableEffect(onEntryHook) {
+            onEntryHook?.invoke(null)
+            onDispose { }
+        }
+        tv.own.owntv.NightPhoneSearch(
+            vm, liveVm, onGoToChannel, onGoToMovie, onOpenSeries,
+            returnToHomeOnBack, onReturnToHome, modifier,
+        )
+        return
+    }
     val query by vm.query.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
     val curated by vm.curatedResults.collectAsStateWithLifecycle()

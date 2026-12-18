@@ -247,6 +247,15 @@ fun SettingsScreen(
     // Start on the card More opened, not Quick: waiting for the start effect drew Quick for a few frames first.
     var selectedGroup by rememberSaveable { mutableIntStateOf(start?.group ?: 0) }
     var displayedGroup by rememberSaveable { mutableIntStateOf(start?.group ?: 0) }
+    // Phone portrait: categories first, a group page only once one is opened (or Settings was
+    // opened at a group). Any later group change — a Quick pin jump, a search result, coming
+    // back from a sub-screen — opens that group's page; Back to the cards clears only this.
+    var phoneDetailOpen by rememberSaveable { mutableStateOf(start?.group != null) }
+    var phoneGroupSeen by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(selectedGroup) {
+        if (phoneGroupSeen != null && phoneGroupSeen != selectedGroup) phoneDetailOpen = true
+        phoneGroupSeen = selectedGroup
+    }
     var savedScrollPx by remember { mutableIntStateOf(0) }
     val saveScroll = { savedScrollPx = pageScroll.value }
     // The rows column: fresh entry and a lost focus land here, on the page's first row.
@@ -1316,12 +1325,40 @@ fun SettingsScreen(
     )
     // Shared with the dialogs below, so the simple ones open in the page's panel.
     val panel = remember { tv.own.owntv.features.settings.SettingsPanelState() }
+    val nightPhone = tv.own.owntv.isNightPhonePortrait()
     CompositionLocalProvider(
         // Subtitle appearance is a page of its own, opened from the Sound & subtitles rows.
         tv.own.owntv.features.settings.LocalOpenSubtitleStyle provides { saveScroll(); open(SettingsTab.SUBTITLE_STYLE) },
         tv.own.owntv.features.settings.LocalSubtitleStyleRowFocus provides rowFocus.getValue(SettingsTab.SUBTITLE_STYLE),
     ) {
-        StageSettingsPage(
+        if (nightPhone) {
+            tv.own.owntv.NightPhoneSettings(
+                groups = phoneSettingGroups(
+                    categories = categories, extras = extras, quickPinned = quickPinned,
+                    settingsVm = settingsVm, panel = panel, pageScroll = pageScroll,
+                    openMiniPlayer = openMiniPlayer, videoRowKey = videoRowKey,
+                    onLongClickRow = { menuRow = it },
+                ),
+                openGroup = if (phoneDetailOpen) selectedGroup else null,
+                onOpenGroup = { index ->
+                    if (index == null) phoneDetailOpen = false
+                    else { selectedGroup = index; phoneDetailOpen = true }
+                },
+                searchQuery = searchQuery,
+                onSearchQuery = { searchQuery = it },
+                searching = searching,
+                searchRows = searchResults.map {
+                    tv.own.owntv.PhoneSearchRowData(it.group, it.title, it.chip, it.onClick)
+                },
+                searchHint = stringResource(R.string.settings_search_empty_hint),
+                searchEmpty = stringResource(R.string.settings_no_settings_match, searchQuery.trim()),
+                onExitSearch = {
+                    searchQuery = ""; searchMode = false
+                    if (searchFromMore) { searchFromMore = false; onBack?.invoke() }
+                },
+                modifier = modifier,
+            )
+        } else StageSettingsPage(
             panel = panel,
             group = if (searching) stringResource(R.string.common_nav_settings) else stringResource(group.titleRes),
             count = pageCount,
@@ -1379,11 +1416,15 @@ fun SettingsScreen(
     }
 
     // Every dialog below shares the page's panel: the simple ones open there instead of as a popup.
-    CompositionLocalProvider(tv.own.owntv.features.settings.LocalSettingsPanel provides panel) {
+    // On the phone there is no side panel to share, so they take their popup fallback instead
+    // of opening an editor nobody can see. (The reused Stage pages provide the panel themselves
+    // and draw it as a bottom sheet.)
+    CompositionLocalProvider(tv.own.owntv.features.settings.LocalSettingsPanel provides if (nightPhone) null else panel) {
     menuRow?.let { row ->
         val at = quickPinned.indexOf(row.key)
         // Order is a property of the Quick list, so it is only offered where that list is on screen.
         // In a row's home group the only thing the menu can usefully say is whether it is pinned.
+        val menuArgs: @Composable () -> Unit = {
         SettingsRowMenu(
             title = row.title,
             pinned = at >= 0,
@@ -1416,6 +1457,38 @@ fun SettingsScreen(
                 menuRow = null
             },
         )
+        }
+        if (nightPhone) {
+            tv.own.owntv.NightPhonePinMenu(
+                title = row.title,
+                pinned = at >= 0,
+                canMoveUp = inQuick && at > 0,
+                canMoveDown = inQuick && at >= 0 && at < quickPinned.size - 1,
+                onPinToggle = {
+                    if (at >= 0 && inQuick) {
+                        unpinReturnKey = quickPinned.getOrNull(at + 1) ?: quickPinned.getOrNull(at - 1)
+                    }
+                    settingsVm.setQuickPinnedKeys(
+                        if (at >= 0) quickPinned - row.key else quickPinned + row.key,
+                    )
+                },
+                onMoveUp = {
+                    settingsVm.setQuickPinnedKeys(
+                        quickPinned.toMutableList().apply { add(at - 1, removeAt(at)) },
+                    )
+                },
+                onMoveDown = {
+                    settingsVm.setQuickPinnedKeys(
+                        quickPinned.toMutableList().apply { add(at + 1, removeAt(at)) },
+                    )
+                },
+                onDismiss = {
+                    menuReturnKey = unpinReturnKey ?: row.key
+                    unpinReturnKey = null
+                    menuRow = null
+                },
+            )
+        } else menuArgs()
     }
 
     if (showUpdate) {
@@ -2953,5 +3026,174 @@ private fun serviceRowExtras(vm: SettingsViewModel): Map<String, RowExtra> {
         ),
         "tab_NETWORK" to RowExtra(SettingValue.Opens(if (proxy.usable) "${proxy.host}:${proxy.port}" else off)),
         "tab_DNS" to RowExtra(SettingValue.Opens(if (dns.enabled && dnsHost.isNotBlank()) dnsHost else if (dns.enabled) on else off)),
+    )
+}
+
+/** Category card icons/summaries in [SettingsGroup] order (summaries are More's card lines). */
+private val PHONE_GROUP_ICONS = listOf(
+    R.drawable.ic_night_gear, R.drawable.ic_night_user, R.drawable.ic_night_list,
+    R.drawable.ic_night_palette, R.drawable.ic_night_rail, R.drawable.ic_night_movies,
+    R.drawable.ic_night_play, R.drawable.ic_night_tv, R.drawable.ic_night_headphones,
+    R.drawable.ic_night_antenna, R.drawable.ic_night_record, R.drawable.ic_night_info,
+)
+
+private val PHONE_GROUP_SUMMARIES = listOf(
+    R.string.settings_group_summary_quick, R.string.settings_card_profile,
+    R.string.settings_card_sources, R.string.settings_card_appearance,
+    R.string.settings_card_layout, R.string.settings_card_content,
+    R.string.settings_card_player, R.string.settings_card_picture,
+    R.string.settings_card_sound, R.string.settings_card_live,
+    R.string.settings_card_watching, R.string.settings_card_app,
+)
+
+/**
+ * The twelve Settings categories as phone cards/pages. Quick, Sources, Appearance, Layout and
+ * Content become compact title+control rows; the Video player groups, Profile and App reuse
+ * their existing Stage page inside the compact layout (own header, panel as bottom sheet), so
+ * no option the TV page offers is missing or re-implemented. Quick stays a shortcut: its rows
+ * are the same objects as their home-group twins.
+ */
+@Composable
+private fun phoneSettingGroups(
+    categories: List<Pair<RootGroup, List<RootRow>>>,
+    extras: Map<String, RowExtra>,
+    quickPinned: List<String>,
+    settingsVm: SettingsViewModel,
+    panel: tv.own.owntv.features.settings.SettingsPanelState,
+    pageScroll: androidx.compose.foundation.ScrollState,
+    openMiniPlayer: Boolean,
+    videoRowKey: String?,
+    onLongClickRow: (RootRow) -> Unit,
+): List<tv.own.owntv.PhoneSettingGroupData> = categories.mapIndexed { index, (rootGroup, rows) ->
+    val group = SettingsGroup.entries[index]
+    val count = when {
+        group.video != null -> videoGroupCount(group.video, settingsVm) +
+            if (group == SettingsGroup.WATCHING) 4 + tv.own.owntv.features.settings.PROFILE_WATCHING_ROW_COUNT else 0
+        group == SettingsGroup.PROFILE -> tv.own.owntv.features.settings.profileCount()
+        else -> rows.size + if (group == SettingsGroup.APP) videoGroupCount(VideoGroup.DIAGNOSTICS, settingsVm) else 0
+    }
+    val countLabel = if (group == SettingsGroup.PROFILE) {
+        pluralStringResource(R.plurals.settings_profile_count, count, count)
+    } else {
+        pluralStringResource(R.plurals.settings_setting_count, count, count)
+    }
+    val customOwnHeader = group.video != null || group == SettingsGroup.PROFILE || group == SettingsGroup.APP
+    tv.own.owntv.PhoneSettingGroupData(
+        title = rootGroup.label,
+        summary = stringResource(PHONE_GROUP_SUMMARIES[index]),
+        iconRes = PHONE_GROUP_ICONS[index],
+        countLabel = countLabel,
+        rows = if (customOwnHeader) emptyList() else rows.map { row ->
+            row.toPhoneRow(
+                extra = extras[row.key],
+                pinned = index != 0 && row.key in quickPinned,
+                inQuick = index == 0,
+                onLongClick = { onLongClickRow(row) },
+            )
+        },
+        emptyText = if (index == 0) stringResource(R.string.settings_quick_empty_title) else null,
+        customTop = if (group == SettingsGroup.APPEARANCE) {
+            { tv.own.owntv.features.settings.SettingsLivePreview() }
+        } else {
+            null
+        },
+        custom = if (!customOwnHeader) null else {
+            {
+                StageSettingsPage(
+                    panel = panel,
+                    group = stringResource(group.titleRes),
+                    count = countLabel,
+                    searchQuery = "",
+                    onSearchQuery = {},
+                    scroll = pageScroll,
+                    showSearch = false,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    when {
+                        group.video != null -> {
+                            VideoPlayerGroupRows(
+                                group.video, pageScroll,
+                                openMiniPlayer = openMiniPlayer,
+                                focusRowKey = videoRowKey,
+                            )
+                            if (group == SettingsGroup.WATCHING) {
+                                tv.own.owntv.features.settings.RecordingSettingsRows(pageScroll)
+                                tv.own.owntv.features.settings.ProfileWatchingRows(pageScroll)
+                            }
+                        }
+                        group == SettingsGroup.PROFILE ->
+                            tv.own.owntv.features.settings.ProfileSettingsRows()
+                        else -> {
+                            rows.forEachIndexed { i, row ->
+                                row.heading?.let { heading ->
+                                    val under = rows.drop(i).let { rest ->
+                                        1 + rest.drop(1).takeWhile { it.heading == null }.size
+                                    }
+                                    StageSettingsHeading(heading, under, first = i == 0)
+                                }
+                                RootRowStage(
+                                    row,
+                                    pinned = row.key in quickPinned,
+                                    inQuick = false,
+                                    extra = extras[row.key],
+                                    onLongClick = { onLongClickRow(row) },
+                                )
+                            }
+                            VideoPlayerGroupRows(VideoGroup.DIAGNOSTICS, pageScroll, firstHeading = false)
+                        }
+                    }
+                }
+            }
+        },
+        customOwnHeader = customOwnHeader,
+    )
+}
+
+/** A root row as a compact phone row: same value resolution as [RootRowStage]. */
+@Composable
+private fun RootRow.toPhoneRow(
+    extra: RowExtra?,
+    pinned: Boolean,
+    inQuick: Boolean,
+    onLongClick: () -> Unit,
+): tv.own.owntv.PhoneSettingRowData {
+    val on = stringResource(R.string.common_on)
+    val off = stringResource(R.string.common_off)
+    val value = extra?.value ?: this.value ?: when {
+        showChevron || key == "catchup_sources" -> SettingValue.Opens(chip)
+        key == "epg_offset" -> SettingValue.Choice(chip.orEmpty())
+        chip == on || chip == off -> SettingValue.Switch(chip == on)
+        chip != null -> SettingValue.Choice(chip)
+        else -> null
+    }
+    val words = tv.own.owntv.features.settings.settingWords(key, title, desc).let {
+        if (inQuick && key.startsWith("vp_")) {
+            tv.own.owntv.features.settings.SettingWords(it.title, desc)
+        } else {
+            it
+        }
+    }
+    return tv.own.owntv.PhoneSettingRowData(
+        key = key,
+        icon = icon,
+        title = words.title,
+        desc = words.line,
+        heading = heading,
+        switchOn = (value as? SettingValue.Switch)?.on,
+        chip = when (value) {
+            is SettingValue.Choice -> value.text
+            is SettingValue.Opens -> value.text
+            is SettingValue.Action -> value.text
+            is SettingValue.Saved -> value.text
+            else -> null
+        },
+        chevron = value is SettingValue.Opens,
+        segmented = (value as? SettingValue.Segmented)?.let { it.options to it.selected },
+        stepper = (value as? SettingValue.Stepper)?.text,
+        pinned = pinned,
+        customValue = (value as? SettingValue.Custom)?.content,
+        onStep = extra?.onStep ?: onStep,
+        onLongClick = onLongClick,
+        onClick = extra?.onClick ?: onClick,
     )
 }

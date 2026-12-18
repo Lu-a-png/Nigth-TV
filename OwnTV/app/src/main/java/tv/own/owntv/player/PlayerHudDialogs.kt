@@ -495,7 +495,14 @@ private fun StepperRow(title: String, value: String, step: Int, canStep: (Int) -
             if (e.type == KeyEventType.KeyDown && canStep(current + delta)) onStep(delta)
             true
         },
-        trailing = { tv.own.owntv.ui.stage.StageStepper(value) },
+        // Touch: the stepper's −/+ halves step too (they were display-only, so on a phone the
+        // delay could be seen but never changed). D-pad ◀ ▶ above is unchanged.
+        trailing = {
+            tv.own.owntv.ui.stage.StageStepper(value, onStep = { dir ->
+                val delta = dir * step
+                if (canStep(current + delta)) onStep(delta)
+            })
+        },
     )
 }
 

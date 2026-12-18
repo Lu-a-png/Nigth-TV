@@ -51,7 +51,23 @@ internal fun ProfileScrim(
 /** Numeric PIN entry. Calls [onSubmit] with the entered digits. [compact] renders the small
  *  popup-menu treatment (narrow panel, Caladea font) used by the Customize screen. */
 @Composable
-internal fun PinDialog(title: String, onSubmit: (String) -> Unit, onDismiss: () -> Unit, compact: Boolean = false) {
+internal fun PinDialog(
+    title: String,
+    onSubmit: (String) -> Unit,
+    onDismiss: () -> Unit,
+    compact: Boolean = false,
+    /** Phone portrait only: the profile's avatar/name over the keypad, when the door is one. */
+    phoneAvatar: (@Composable () -> Unit)? = null,
+    phoneSubtitle: String? = null,
+) {
+    // Phone portrait: full opaque keypad screen — nothing protected shows behind it.
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        tv.own.owntv.NightPhonePin(
+            title = title, subtitle = phoneSubtitle, avatar = phoneAvatar,
+            onSubmit = onSubmit, onDismiss = onDismiss,
+        )
+        return
+    }
     val dialog: @Composable () -> Unit = { PinDialogBody(title, onSubmit, onDismiss, compact) }
     if (compact) tv.own.owntv.ui.theme.PopupFontTheme(content = dialog) else dialog()
 }
