@@ -156,4 +156,27 @@
     <string name="night_phone_greeting_afternoon">Good afternoon</string>
     <string name="night_phone_greeting_evening">Good evening</string>
     <string name="night_play_symbol">▶</string>
+    <string name="night_phone_live">Live TV</string>
+    <string name="night_phone_sports">Sports</string>
+    <string name="night_phone_movies">Movies</string>
+    <string name="night_phone_series">Series</string>
+    <string name="night_phone_search_channel">Search channel</string>
+    <string name="night_phone_search_movie">Search movie</string>
+    <string name="night_phone_search_series">Search series</string>
+    <string name="night_phone_separator"> · </string>
+    <string name="night_phone_next">Next: </string>
+    <string name="night_phone_no_channels">No channels here</string>
+    <string name="night_phone_no_movies">No movies here</string>
+    <string name="night_phone_no_series">No series here</string>
+    <string name="night_phone_no_episodes">No episodes here</string>
+    <string name="night_phone_loading">Loading…</string>
+    <string name="night_phone_today">Today</string>
+    <string name="night_phone_my_teams">My teams</string>
+    <string name="night_phone_live_badge">LIVE</string>
+    <string name="night_phone_watch">Watch</string>
+    <string name="night_phone_continue_tab">Continue</string>
+    <string name="night_phone_all_tab">All</string>
+    <string name="night_phone_favorites_tab">Favorites</string>
+    <string name="night_phone_season">Season %1$d</string>
+    <string name="night_phone_episode">S%1$d E%2$d</string>
 </resources>

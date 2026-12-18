@@ -196,7 +196,16 @@ fun SeriesScreen(
     // first page on the way back, so a show further down is found only after scrolling there again.
     var returnToIndex by remember { mutableIntStateOf(-1) }
 
-    if (openedSeries != null) {
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        val opened = openedSeries
+        if (opened != null) {
+            androidx.activity.compose.BackHandler { vm.closeSeries() }
+            tv.own.owntv.NightPhoneEpisodes(opened, vm, onFullscreen, modifier)
+        } else {
+            val lockVm: tv.own.owntv.features.categorylock.CategoryLockViewModel = koinViewModel()
+            tv.own.owntv.NightPhoneSeries(vm, lockVm, lockedKey, modifier)
+        }
+    } else if (openedSeries != null) {
         EpisodeView(
             series = openedSeries!!,
             vm = vm,

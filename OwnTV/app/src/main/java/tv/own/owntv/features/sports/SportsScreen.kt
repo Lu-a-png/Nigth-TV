@@ -155,7 +155,9 @@ fun SportsScreen(
             modifier = pageModifier,
         )
         null -> when (tab) {
-            SportsTab.SCORES -> SportsHubScreen(
+            SportsTab.SCORES -> if (tv.own.owntv.isNightPhonePortrait()) {
+                tv.own.owntv.NightPhoneSports(vm, open, onPlayChannel, modifier)
+            } else SportsHubScreen(
                 vm = vm,
                 onTab = onTab,
                 tabFocus = tabFocus,

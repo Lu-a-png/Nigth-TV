@@ -232,6 +232,10 @@ fun MoviesScreen(
         }
     }
 
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        tv.own.owntv.NightPhoneMovies(vm, lockVm, startMovie, lockedKey, modifier)
+        return
+    }
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
     val selFocus = remember { FocusRequester() }

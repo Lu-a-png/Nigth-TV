@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.19
+
+- Telas de celular no layout Estilo celular: TV ao vivo e Esportes com chips e prévia, Filmes e Séries com abas e pôsteres grandes. TV e demais layouts intactos.
+
 ## 0.3.18
 
 - Personalização no celular na escala certa, com Estilo celular como opção de layout ao lado de Foco IPTV, Minimalista e Lateral. Padrão no celular é Estilo celular; na TV, Foco IPTV.

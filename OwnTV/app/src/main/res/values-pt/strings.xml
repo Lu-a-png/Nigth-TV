@@ -155,4 +155,27 @@
     <string name="night_phone_greeting_afternoon">Boa tarde</string>
     <string name="night_phone_greeting_evening">Boa noite</string>
     <string name="night_play_symbol">▶</string>
+    <string name="night_phone_live">TV ao vivo</string>
+    <string name="night_phone_sports">Esportes</string>
+    <string name="night_phone_movies">Filmes</string>
+    <string name="night_phone_series">Séries</string>
+    <string name="night_phone_search_channel">Buscar canal</string>
+    <string name="night_phone_search_movie">Buscar filme</string>
+    <string name="night_phone_search_series">Buscar série</string>
+    <string name="night_phone_separator"> · </string>
+    <string name="night_phone_next">A seguir: </string>
+    <string name="night_phone_no_channels">Nenhum canal aqui</string>
+    <string name="night_phone_no_movies">Nenhum filme aqui</string>
+    <string name="night_phone_no_series">Nenhuma série aqui</string>
+    <string name="night_phone_no_episodes">Nenhum episódio aqui</string>
+    <string name="night_phone_loading">Carregando…</string>
+    <string name="night_phone_today">Hoje</string>
+    <string name="night_phone_my_teams">Meus times</string>
+    <string name="night_phone_live_badge">AO VIVO</string>
+    <string name="night_phone_watch">Assistir</string>
+    <string name="night_phone_continue_tab">Continuar</string>
+    <string name="night_phone_all_tab">Todas</string>
+    <string name="night_phone_favorites_tab">Favoritas</string>
+    <string name="night_phone_season">Temporada %1$d</string>
+    <string name="night_phone_episode">T%1$d E%2$d</string>
 </resources>

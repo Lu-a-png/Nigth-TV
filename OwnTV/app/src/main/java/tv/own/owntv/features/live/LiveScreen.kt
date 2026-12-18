@@ -126,6 +126,10 @@ fun LiveScreen(
             onDispose { vm.unlock() }
         }
     }
+    if (tv.own.owntv.isNightPhonePortrait()) {
+        tv.own.owntv.NightPhoneLive(vm, lockVm, onFullscreen, previewEnabled, lockedKey, modifier)
+        return
+    }
     val railItems by vm.railItems.collectAsStateWithLifecycle()
     val providerNames by vm.providerNames.collectAsStateWithLifecycle()
     val railFocus = remember { FocusRequester() }
