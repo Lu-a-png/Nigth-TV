@@ -187,7 +187,14 @@ internal fun NightPhoneLive(
     val channels = vm.channels.collectAsLazyPagingItems()
     val effectivePreview = previewEnabled && livePreviewSetting
     var chosen by remember { mutableStateOf<ChannelEntity?>(null) }
-    val shown = chosen ?: previewChannel
+    val firstChannel = channels.itemSnapshotList.items.firstOrNull { it != null }
+    val shown = chosen ?: previewChannel ?: firstChannel
+    // Phone entry starts on the full list, not a restored TV category (which could hold one
+    // grouped channel); tapping a chip after that is the user's choice and stays.
+    LaunchedEffect(Unit) { if (lockedKey == null && selectedKey != LiveKey.All) vm.select(LiveKey.All) }
+    LaunchedEffect(firstChannel?.id) {
+        if (chosen == null && previewChannel == null) firstChannel?.let { vm.onChannelFocused(it) }
+    }
 
     LaunchedEffect(channels.itemSnapshotList.items.size) {
         vm.ensureNowPlaying(channels.itemSnapshotList.items.filterNotNull())

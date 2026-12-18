@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.20
+
+- Correção das telas de celular: largura total sem a faixa do menu de TV, sem chips/relógio sobre o título, prévia tocando e TV ao vivo abrindo em Todos os canais.
+
 ## 0.3.19
 
 - Telas de celular no layout Estilo celular: TV ao vivo e Esportes com chips e prévia, Filmes e Séries com abas e pôsteres grandes. TV e demais layouts intactos.
