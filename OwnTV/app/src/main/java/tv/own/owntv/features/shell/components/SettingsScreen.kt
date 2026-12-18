@@ -442,7 +442,12 @@ fun SettingsScreen(
         SettingsTab.DNS -> { tv.own.owntv.features.settings.DnsSettingsScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }
         SettingsTab.NIGHT -> {
             Column(modifier.fillMaxSize()) {
-                tv.own.owntv.NightPersonalizationPanel(modifier = Modifier.weight(1f))
+                val config = androidx.compose.ui.platform.LocalConfiguration.current
+                val phonePortrait = config.screenHeightDp > config.screenWidthDp && config.screenWidthDp < 600
+                tv.own.owntv.NightPersonalizationPanel(
+                    modifier = Modifier.weight(1f),
+                    compact = phonePortrait,
+                )
             }
         }
         SettingsTab.METADATA -> { tv.own.owntv.features.settings.MetadataSettingsScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }

@@ -249,7 +249,7 @@ private fun NightLauncher(
     BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
         NightBackground(state)
         val phonePortrait = maxHeight > maxWidth && maxWidth < 600.dp
-        if (phonePortrait) {
+        if (phonePortrait && state.layout == NightPrefs.Layout.PHONE) {
             PhoneLauncher(
                 now = now, channels = channels, coverage = coverage,
                 openPlayer = openPlayer, openChannel = openChannel,
@@ -452,16 +452,18 @@ private fun NightLauncher(
                 properties = DialogProperties(usePlatformDefaultWidth = false),
             ) {
                 Column(
-                    Modifier.fillMaxWidth(0.86f).fillMaxHeight(0.92f)
+                    Modifier.fillMaxWidth(if (phonePortrait) 0.96f else 0.86f)
+                        .fillMaxHeight(if (phonePortrait) 0.96f else 0.92f)
                         .background(Color(0xF20A1424), RoundedCornerShape(24.dp))
                         .border(BorderStroke(1.dp, Color(0x5538BDF8)), RoundedCornerShape(24.dp)),
                 ) {
                     NightPersonalizationPanel(
                         modifier = Modifier.weight(1f),
                         onStateChanged = { state = it },
+                        compact = phonePortrait,
                     )
                     Row(
-                        Modifier.fillMaxWidth().padding(20.dp),
+                        Modifier.fillMaxWidth().padding(if (phonePortrait) 12.dp else 20.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
                         NightChip(stringResource(R.string.night_close), selected = true) { showPersonalize = false }

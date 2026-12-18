@@ -47,6 +47,8 @@
     <string name="night_layout_grid">App grid</string>
     <string name="night_layout_minimal">Minimal</string>
     <string name="night_layout_rail">Side rail</string>
+    <string name="night_layout_phone">Phone style</string>
+    <string name="night_in_use">In use</string>
     <string name="night_background">Background</string>
     <string name="night_bg_wolf">Night Wolf</string>
     <string name="night_bg_custom">My image</string>

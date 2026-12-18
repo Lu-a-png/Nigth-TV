@@ -47,6 +47,8 @@
     <string name="night_layout_grid">Grade de apps</string>
     <string name="night_layout_minimal">Minimalista</string>
     <string name="night_layout_rail">Lateral</string>
+    <string name="night_layout_phone">Estilo celular</string>
+    <string name="night_in_use">Em uso</string>
     <string name="night_background">Fundo</string>
     <string name="night_bg_wolf">Night Wolf</string>
     <string name="night_bg_custom">Minha imagem</string>

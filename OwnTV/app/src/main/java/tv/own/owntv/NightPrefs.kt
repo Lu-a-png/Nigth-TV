@@ -16,7 +16,7 @@ object NightPrefs {
     const val EXTRA_OPEN_PLAYER = "night_open_player"
     const val EXTRA_OPEN_SECTION = "night_open_section"
 
-    enum class Layout { FOCUS_IPTV, MINIMAL, SIDE_RAIL }
+    enum class Layout { FOCUS_IPTV, MINIMAL, SIDE_RAIL, PHONE }
     enum class BackgroundMode { WOLF, CUSTOM, GRADIENT, BLACK }
     enum class ApplyScope { LAUNCHER_ONLY, LAUNCHER_AND_HOME, EVERYWHERE }
     enum class RamProfile { AUTO, LIGHT, BALANCED, QUALITY }
@@ -52,9 +52,21 @@ object NightPrefs {
         } else {
             BackgroundMode.WOLF
         }
+        // Default layout depends on the device: phone style on a phone,
+        // Foco IPTV on TV. A stored non-default layout from before the
+        // explicit-choice flag existed was a real pick, so it wins; a stored
+        // Foco IPTV without the flag may just be the old default being saved
+        // along with another setting, so the device default still applies.
+        val storedLayout = enumOf("layout", Layout.entries.toTypedArray(), Layout.FOCUS_IPTV)
+        val layout = when {
+            p.getBoolean("layout_chosen", false) -> storedLayout
+            storedLayout != Layout.FOCUS_IPTV -> storedLayout
+            isTelevision(context) -> Layout.FOCUS_IPTV
+            else -> Layout.PHONE
+        }
         return State(
             startWithLauncher = p.getBoolean("start_with_launcher", true),
-            layout = enumOf("layout", Layout.entries.toTypedArray(), Layout.FOCUS_IPTV),
+            layout = layout,
             backgroundMode = mode,
             applyScope = enumOf("apply_scope", ApplyScope.entries.toTypedArray(), ApplyScope.LAUNCHER_AND_HOME),
             dimPercent = p.getInt("bg_dim", 45).coerceIn(0, 85),
@@ -71,6 +83,7 @@ object NightPrefs {
         prefs(context).edit()
             .putBoolean("start_with_launcher", state.startWithLauncher)
             .putString("layout", state.layout.name)
+            .putBoolean("layout_chosen", true)
             .putString("bg_mode", state.backgroundMode.name)
             .putString("apply_scope", state.applyScope.name)
             .putInt("bg_dim", state.dimPercent.coerceIn(0, 85))
@@ -80,6 +93,12 @@ object NightPrefs {
             .putString("quality_profile", state.qualityProfile.name)
             .putString("custom_bg_path", state.customBackgroundPath)
             .apply()
+    }
+
+    private fun isTelevision(context: Context): Boolean {
+        val uiMode = context.getSystemService(android.app.UiModeManager::class.java)
+        return uiMode?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            context.packageManager.hasSystemFeature("android.software.leanback")
     }
 
     fun isInitialized(context: Context): Boolean = prefs(context).contains("bg_mode")

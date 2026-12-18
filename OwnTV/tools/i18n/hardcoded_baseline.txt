@@ -16,10 +16,6 @@
 1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	single-${it[0].id}
 5	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_$channelId
 4	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_${channel.id}
-1	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	dns
-1	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	settings
-1	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	sources
-2	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	sports
 2	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_launcher
 1	app/src/main/java/tv/own/owntv/OwnTVApp.kt	night_launcher
 1	app/src/main/java/tv/own/owntv/features/customize/BulkRenameDialogs.kt	\0

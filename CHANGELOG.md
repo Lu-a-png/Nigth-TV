@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.18
+
+- Personalização no celular na escala certa, com Estilo celular como opção de layout ao lado de Foco IPTV, Minimalista e Lateral. Padrão no celular é Estilo celular; na TV, Foco IPTV.
+
 ## 0.3.17
 
 - Ícones de verdade no launcher de celular: televisão, bola, pipoca, telinha, lupa e casa/coração/lista/engrenagem na barra inferior.
