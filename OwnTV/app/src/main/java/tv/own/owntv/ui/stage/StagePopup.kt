@@ -1,6 +1,9 @@
 package tv.own.owntv.ui.stage
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +31,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,6 +76,9 @@ fun StagePopup(
     width: Dp = 880.mpx,
     scroll: Boolean = true,
     dismissOnBackPress: Boolean = true,
+    // Night TV phone portrait: scrim tap dismisses and a visible close button shows.
+    // The full-screen scrim otherwise swallows every outside tap (dialog never sees it).
+    touchDismiss: Boolean = false,
     buttons: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -76,16 +86,21 @@ fun StagePopup(
         val ime = LocalTvImeMetrics.current
         val density = LocalDensity.current
         BoxWithConstraints(
-            Modifier.fillMaxSize().background(StageColors.Scrim).trapAllFocusExit().focusGroup(),
+            Modifier.fillMaxSize().background(StageColors.Scrim)
+                .then(if (touchDismiss) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { onDismiss() } else Modifier)
+                .trapAllFocusExit().focusGroup(),
             contentAlignment = if (ime.visible) Alignment.TopCenter else Alignment.Center,
         ) {
             val edge = 40.mpx
             // Room above the keyboard, less a gap; the whole height when it is down.
             val room = if (ime.visible) with(density) { ime.keyboardTopPx.toDp() } - edge - 24.mpx else maxHeight - edge * 2
+            val panelWidth = width.coerceAtMost(maxWidth - edge * 2)
+            Box {
             Column(
                 modifier
+                    .then(if (touchDismiss) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {} else Modifier)
                     .padding(top = if (ime.visible) edge else 0.mpx)
-                    .width(width.coerceAtMost(maxWidth - edge * 2))
+                    .width(panelWidth)
                     .heightIn(max = room.coerceAtLeast(120.mpx))
                     .stageGlass(30.mpx, overContent = true)
                     .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
@@ -102,6 +117,17 @@ fun StagePopup(
                         content = buttons,
                     )
                 }
+            }
+            if (touchDismiss) {
+                val closeLabel = stringResource(tv.own.owntv.R.string.common_cancel)
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(14.mpx).size(52.mpx)
+                        .background(StageColors.Ink.copy(alpha = 0.10f), CircleShape)
+                        .semantics { contentDescription = closeLabel }
+                        .clickable { onDismiss() },
+                    contentAlignment = Alignment.Center,
+                ) { OwnTVIcon(OwnTVIcon.CLOSE, StageColors.Text, Modifier.size(24.mpx)) }
+            }
             }
         }
     }
@@ -125,11 +151,12 @@ fun StageConfirm(
     width: Dp = 760.mpx,
     /** What Back does, when it is not the same as [cancel] (the resume prompt: Back closes, Start over restarts). */
     onBack: () -> Unit = onCancel,
+    touchDismiss: Boolean = false,
 ) {
     val first = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { first.requestFocus() } }
     StagePopup(
-        onDismiss = onBack, title = title, body = body, eyebrow = eyebrow, width = width, modifier = modifier,
+        onDismiss = onBack, title = title, body = body, eyebrow = eyebrow, width = width, modifier = modifier, touchDismiss = touchDismiss,
         buttons = {
             StageButton(cancel, onClick = onCancel, height = 56.mpx, textSize = 19, modifier = if (focusCancel) Modifier.focusRequester(first) else Modifier)
             StageButton(confirm, onClick = onConfirm, height = 56.mpx, textSize = 19, tinted = true, modifier = if (focusCancel) Modifier else Modifier.focusRequester(first))

@@ -82,6 +82,7 @@ internal fun CatchupManualTimeDialog(
         body = stringResource(R.string.content_catchup_jump_hint),
         eyebrow = null,
         width = 760.mpx,
+        touchDismiss = tv.own.owntv.isNightPhonePortrait(),
         buttons = {
             tv.own.owntv.ui.stage.StageButton(stringResource(R.string.common_cancel), onClick = onDismiss, height = 56.mpx, textSize = 19)
             tv.own.owntv.ui.stage.StageButton(stringResource(R.string.content_play), onClick = { onPick(CatchupJumps.offsetSecOf(point, nowMs, zone)) }, icon = tv.own.owntv.ui.components.OwnTVIcon.PLAY, height = 56.mpx, textSize = 19, tinted = true)

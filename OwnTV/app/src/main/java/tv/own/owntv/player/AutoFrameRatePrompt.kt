@@ -76,5 +76,6 @@ fun AutoFrameRatePrompt(
         onConfirm = onEnable,
         onCancel = onDismiss,
         eyebrow = null,
+        touchDismiss = tv.own.owntv.isNightPhonePortrait(),
     )
 }

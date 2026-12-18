@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.24
+
+- Diálogos do player no celular fecham tocando em volta, no X ou no Voltar.
+
 ## 0.3.23
 
 - Menu de celular em largura total com ícones coloridos e Ajustes organizado em grade de cartões iguais.
