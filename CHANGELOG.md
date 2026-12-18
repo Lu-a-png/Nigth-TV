@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.17
+
+- Ícones de verdade no launcher de celular: televisão, bola, pipoca, telinha, lupa e casa/coração/lista/engrenagem na barra inferior.
+
 ## 0.3.16
 
 - Compatibilidade com celular, etapa 1: launcher em pé com desenho moderno (saudação, busca, continuar assistindo, atalhos, canais recentes e barra inferior). TV e paisagem continuam como sempre.

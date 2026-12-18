@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -960,7 +961,7 @@ private fun PhoneLauncher(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.night_card_symbol), color = Color.White, fontSize = 15.sp)
+                    Image(painterResource(R.drawable.ic_night_search), contentDescription = null, colorFilter = ColorFilter.tint(Color.White), modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.night_phone_search), color = Color.White, fontSize = 14.sp)
                 }
@@ -990,16 +991,16 @@ private fun PhoneLauncher(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PhoneShortcut(stringResource(R.string.night_live_tv), NightCyan, Modifier.weight(1f)) {
+                PhoneShortcut(stringResource(R.string.night_live_tv), R.drawable.ic_night_tv, NightCyan, Modifier.weight(1f)) {
                     openPlayer(if (coverage.first) "live" else "sources")
                 }
-                PhoneShortcut(stringResource(R.string.night_sports), Color(0xFFF59E0B), Modifier.weight(1f)) {
+                PhoneShortcut(stringResource(R.string.night_sports), R.drawable.ic_night_ball, Color(0xFFF59E0B), Modifier.weight(1f)) {
                     openPlayer(if (coverage.first) "sports" else "sources")
                 }
-                PhoneShortcut(stringResource(R.string.night_movies), Color(0xFF38BDF8), Modifier.weight(1f)) {
+                PhoneShortcut(stringResource(R.string.night_movies), R.drawable.ic_night_movies, Color(0xFF38BDF8), Modifier.weight(1f)) {
                     openPlayer(if (coverage.second) "movies" else "sources")
                 }
-                PhoneShortcut(stringResource(R.string.night_series), Color(0xFF818CF8), Modifier.weight(1f)) {
+                PhoneShortcut(stringResource(R.string.night_series), R.drawable.ic_night_series, Color(0xFF818CF8), Modifier.weight(1f)) {
                     openPlayer(if (coverage.third) "series" else "sources")
                 }
             }
@@ -1045,10 +1046,10 @@ private fun PhoneLauncher(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PhoneBarItem(stringResource(R.string.night_phone_home), selected = true) { }
-            PhoneBarItem(stringResource(R.string.night_phone_favorites), selected = false) { openPlayer("favorites") }
-            PhoneBarItem(stringResource(R.string.night_phone_playlist), selected = false) { openPlayer("sources") }
-            PhoneBarItem(stringResource(R.string.night_phone_settings), selected = false) { showSettings = true }
+            PhoneBarItem(stringResource(R.string.night_phone_home), R.drawable.ic_night_home, selected = true) { }
+            PhoneBarItem(stringResource(R.string.night_phone_favorites), R.drawable.ic_night_heart, selected = false) { openPlayer("favorites") }
+            PhoneBarItem(stringResource(R.string.night_phone_playlist), R.drawable.ic_night_list, selected = false) { openPlayer("sources") }
+            PhoneBarItem(stringResource(R.string.night_phone_settings), R.drawable.ic_night_gear, selected = false) { showSettings = true }
         }
     }
     if (showSettings) {
@@ -1069,28 +1070,30 @@ private fun PhoneLauncher(
 }
 
 @Composable
-private fun PhoneShortcut(label: String, accent: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun PhoneShortcut(label: String, iconRes: Int, accent: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
             Modifier.fillMaxWidth().height(64.dp)
                 .background(Color(0xE614263F), RoundedCornerShape(18.dp))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
-        ) { Text(stringResource(R.string.night_card_symbol), color = accent, fontSize = 22.sp) }
+        ) { Image(painterResource(iconRes), contentDescription = label, colorFilter = ColorFilter.tint(accent), modifier = Modifier.size(30.dp)) }
         Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun PhoneBarItem(label: String, selected: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        color = if (selected) Color(0xFF7DB8FF) else Color.White,
-        fontSize = 12.sp,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+private fun PhoneBarItem(label: String, iconRes: Int, selected: Boolean, onClick: () -> Unit) {
+    val tint = if (selected) Color(0xFF7DB8FF) else Color.White
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
         modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Image(painterResource(iconRes), contentDescription = label, colorFilter = ColorFilter.tint(tint), modifier = Modifier.size(22.dp))
+        Text(label, color = tint, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+    }
 }
 
 @Composable
