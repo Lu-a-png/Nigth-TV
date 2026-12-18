@@ -1057,6 +1057,7 @@ internal fun NightPhoneLauncherSettings(
     onWifi: () -> Unit,
     onPlayerSettings: () -> Unit,
     onDownloads: () -> Unit,
+    onSettings: () -> Unit,
     onSystemSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1098,31 +1099,46 @@ internal fun NightPhoneLauncherSettings(
                     R.drawable.ic_night_wifi, R.string.night_wifi, R.string.night_phone_wifi_hint,
                 ) to onWifi,
                 Triple(
-                    R.drawable.ic_night_gear, R.string.night_player_settings,
+                    R.drawable.ic_night_series, R.string.night_phone_player,
                     R.string.night_phone_player_settings_hint,
                 ) to onPlayerSettings,
                 Triple(
-                    R.drawable.ic_night_download, R.string.night_phone_launcher_downloads,
+                    R.drawable.ic_night_download, R.string.night_phone_recordings,
                     R.string.night_phone_launcher_downloads_hint,
                 ) to onDownloads,
+                Triple(
+                    R.drawable.ic_night_gear, R.string.common_nav_settings,
+                    R.string.night_phone_all_settings_hint,
+                ) to onSettings,
             )
-            cards.chunked(2).forEach { rowCards ->
+            // Six cards, two columns, one fixed height: no ragged rows, no hole at the end.
+            // Each card keeps its own icon colour (approved example).
+            val cardTints = listOf(
+                Color(0xFFF472B6), // Personalizar: palette pink
+                Color(0xFF22D3EE), // DNS: globe cyan
+                Color(0xFF38BDF8), // Wi-Fi: blue
+                Color(0xFFA78BFA), // Player: purple
+                Color(0xFF34D399), // Gravações: green
+                Color(0xFF9CA3AF), // Configurações: gray
+            )
+            cards.chunked(2).forEachIndexed { rowIndex, rowCards ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    rowCards.forEach { (card, action) ->
+                    rowCards.forEachIndexed { colIndex, (card, action) ->
+                        val tint = cardTints[rowIndex * 2 + colIndex]
                         Column(
-                            Modifier.weight(1f).heightIn(min = 118.dp)
+                            Modifier.weight(1f).height(138.dp)
                                 .clip(RoundedCornerShape(18.dp)).background(P3Card)
                                 .clickable { action() }.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp),
                         ) {
                             Box(
-                                Modifier.size(44.dp).clip(CircleShape)
-                                    .background(P3Accent.copy(alpha = 0.18f)),
+                                Modifier.size(42.dp).clip(CircleShape)
+                                    .background(tint.copy(alpha = 0.18f)),
                                 contentAlignment = Alignment.Center,
-                            ) { P3Icon(card.first, P3Accent, 24) }
+                            ) { P3Icon(card.first, tint, 23) }
                             androidx.tv.material3.Text(
                                 stringResource(card.second), color = Color.White, fontSize = 15.sp,
-                                fontWeight = FontWeight.ExtraBold, maxLines = 2,
+                                fontWeight = FontWeight.ExtraBold, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             androidx.tv.material3.Text(
@@ -1131,7 +1147,6 @@ internal fun NightPhoneLauncherSettings(
                             )
                         }
                     }
-                    if (rowCards.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             Row(

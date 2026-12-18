@@ -1,5 +1,9 @@
 # Registro de versões — Night TV
 
+## 0.3.23
+
+- Menu de celular em largura total com ícones coloridos e Ajustes organizado em grade de cartões iguais.
+
 ## 0.3.22
 
 - Todas as telas de celular no Estilo celular: player com opções no toque, lista com categorias, busca, página do jogo, guia, configurações, listas, ajustes, histórico, detalhe, perfil/PIN e gravações.

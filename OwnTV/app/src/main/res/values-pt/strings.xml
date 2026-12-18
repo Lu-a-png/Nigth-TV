@@ -211,6 +211,9 @@
     <string name="night_phone_source_remote_hint">Preencha o formulário no navegador de outro aparelho.</string>
     <string name="night_phone_source_manual_hint">Digite os dados da lista aqui.</string>
     <string name="night_phone_form_required">Preencha os campos obrigatórios para continuar.</string>
+    <string name="night_phone_player">Player</string>
+    <string name="night_phone_recordings">Gravações</string>
+    <string name="night_phone_all_settings_hint">Todas as opções do app</string>
     <string name="night_phone_launcher_downloads">Gravações e downloads</string>
     <string name="night_phone_launcher_downloads_hint">O que foi gravado ou baixado neste celular</string>
     <string name="night_phone_personalize_hint">Fundo e layout da tela inicial</string>

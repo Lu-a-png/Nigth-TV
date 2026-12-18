@@ -1069,8 +1069,9 @@ private fun PhoneLauncher(
             onPersonalize = { showSettings = false; onPersonalize() },
             onDns = { showSettings = false; openPlayer("dns") },
             onWifi = { showSettings = false; onWifi() },
-            onPlayerSettings = { showSettings = false; openPlayer("settings") },
+            onPlayerSettings = { showSettings = false; openPlayer("player-settings") },
             onDownloads = { showSettings = false; openPlayer("downloads") },
+            onSettings = { showSettings = false; openPlayer("settings") },
             onSystemSettings = { showSettings = false; onSystemSettings() },
             onDismiss = { showSettings = false },
         )

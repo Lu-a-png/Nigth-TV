@@ -212,6 +212,9 @@
     <string name="night_phone_source_remote_hint">Fill the form in a browser on another device.</string>
     <string name="night_phone_source_manual_hint">Type the playlist details here.</string>
     <string name="night_phone_form_required">Fill the required fields to continue.</string>
+    <string name="night_phone_player">Player</string>
+    <string name="night_phone_recordings">Recordings</string>
+    <string name="night_phone_all_settings_hint">All app options</string>
     <string name="night_phone_launcher_downloads">Recordings and downloads</string>
     <string name="night_phone_launcher_downloads_hint">What was recorded or downloaded to this phone</string>
     <string name="night_phone_personalize_hint">Background and home layout</string>

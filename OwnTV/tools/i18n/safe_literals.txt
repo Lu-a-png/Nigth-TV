@@ -67,6 +67,7 @@
 5	protocol	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	movies
 1	preference-key	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	night_launcher
 1	protocol	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	phone-channel-${it.id}
+1	protocol	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	player-settings
 1	protocol	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	search
 5	protocol	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	series
 5	protocol	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	settings
@@ -346,8 +347,8 @@
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	%d:%02d
 1	protocol	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	Night TV
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	dMMM
-1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	DEV
-1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	Developer
+2	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	DEV
+2	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	Developer
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	▶
 5	empty	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	${StorageAccess.sanitize(movie.name)}.${movie.containerExt ?: StorageAccess.extOf(movie.streamUrl)}
@@ -839,6 +840,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	movies
 1	technical	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	night
 1	technical	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	personalization
+1	protocol	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	player-settings
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	search
 1	technical	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	series
 1	performance	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	shell-composed

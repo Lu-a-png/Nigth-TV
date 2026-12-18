@@ -995,6 +995,12 @@ fun OwnTVShell(
                     "favorites" -> { phoneFavorites = true; onSelectSection(MainSection.MORE) }
                     "live" -> onSelectSection(MainSection.LIVE_TV)
                     "settings" -> onSelectSection(MainSection.SETTINGS)
+                    "player-settings" -> {
+                        settingsStart = tv.own.owntv.features.shell.components.SettingsStart(
+                            tv.own.owntv.features.shell.components.SettingsGroup.PLAYER.ordinal, false,
+                        )
+                        onSelectSection(MainSection.SETTINGS)
+                    }
                     "movies" -> onSelectSection(MainSection.MOVIES)
                     "sports" -> onSelectSection(MainSection.SPORTS)
                     "series" -> onSelectSection(MainSection.SERIES)
