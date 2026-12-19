@@ -153,6 +153,8 @@ class SettingsPanelState {
     var editor by mutableStateOf<PanelEditor?>(null)
     /** The row that opened [editor]: focus goes back to it when the list closes. */
     var opener: FocusRequester? = null
+    /** Phone: bumped to expand the bottom sheet (a row's actions asked for by touch). */
+    var sheetOpenTick by mutableStateOf(0)
 }
 
 val LocalSettingsPanel = staticCompositionLocalOf<SettingsPanelState?> { null }
@@ -399,6 +401,9 @@ private fun StageSettingsPagePhone(
     val editor = panel.editor
     // A new row's help starts collapsed again; an editor always shows.
     androidx.compose.runtime.LaunchedEffect(help?.title) { if (editor == null) sheetOpen = false }
+    androidx.compose.runtime.LaunchedEffect(panel.sheetOpenTick) {
+        if (panel.sheetOpenTick > 0) sheetOpen = true
+    }
     androidx.activity.compose.BackHandler(enabled = sheetOpen && editor == null) { sheetOpen = false }
     val density = LocalDensity.current
     Box(modifier.fillMaxSize().background(Color(0xFF0A1424))) {
@@ -504,6 +509,14 @@ private fun StageSettingsPagePhone(
                 ) {
                     Column {
                         if (editor != null) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Box(
+                                    Modifier.size(44.mpx)
+                                        .background(StageColors.Ink.copy(alpha = 0.10f), CircleShape)
+                                        .clickable { editor.onDismiss() },
+                                    contentAlignment = Alignment.Center,
+                                ) { OwnTVIcon(OwnTVIcon.CLOSE, StageColors.Text, Modifier.size(22.mpx)) }
+                            }
                             SettingPanelEditor(editor, help, onClosed = {
                                 panel.opener?.let { r -> runCatching { r.requestFocus() } }
                             })
@@ -554,7 +567,8 @@ private fun SettingPanelBody(help: SettingHelp) {
     if (help.title.isNotEmpty()) SettingPanelHeading(help.title)
     Text(help.text, style = stageText(17, 500).copy(lineHeight = 27.mpxSpLine()), color = PanelText)
     help.extra?.invoke()
-    if (help.choices.isNotEmpty()) {
+    // Display-only choices would look tappable on the phone; the row itself is the control there.
+    if (help.choices.isNotEmpty() && !tv.own.owntv.isNightPhonePortrait()) {
         Box(Modifier.padding(top = 22.mpx, bottom = 16.mpx).fillMaxWidth().height(1.mpx).background(StageColors.Ink.copy(alpha = 0.1f)))
         SettingPanelHeading(stringResource(R.string.settings_panel_choices))
         val a = stageAccent
@@ -571,7 +585,7 @@ private fun SettingPanelBody(help: SettingHelp) {
             }
         }
     }
-    if (help.hints.isNotEmpty()) StageKeyHints(help.hints, Modifier.padding(top = 20.mpx), textSize = 15)
+    if (help.hints.isNotEmpty() && !tv.own.owntv.isNightPhonePortrait()) StageKeyHints(help.hints, Modifier.padding(top = 20.mpx), textSize = 15)
     help.footer?.invoke()
 }
 
@@ -603,6 +617,27 @@ private fun androidx.compose.foundation.layout.ColumnScope.SettingPanelEditor(ed
     editor.content(this, help)
 }
 
+@Composable
+private fun PanelChoiceRow(picker: PanelPicker, value: String, label: String, recommended: Boolean, modifier: Modifier = Modifier) {
+    val on = value == picker.selected
+    StageSurface(
+        onClick = { picker.onSelect(value) },
+        radius = 14.mpx,
+        focusStyle = StageFocus.FX,
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.mpx),
+    ) { focused ->
+        Row(Modifier.padding(horizontal = 14.mpx, vertical = 8.mpx), horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
+            StageRadio(on)
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(label, style = stageText(18, 600), color = if (on || focused) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                picker.descriptions[value]?.let { Text(it, style = stageText(14.5f, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                picker.preview?.let { Box(Modifier.padding(top = 8.mpx)) { it(value) } }
+            }
+            if (recommended) StageTag(stringResource(R.string.settings_panel_recommended).uppercase())
+        }
+    }
+}
+
 /**
  * A choice list in the panel: CHOICES as focusable rows — focus starts on the current one, ▲ ▼ move,
  * OK picks, ◀ or Back closes without a change. Focus never leaves the list.
@@ -625,7 +660,9 @@ fun androidx.compose.foundation.layout.ColumnScope.PanelChoices(picker: PanelPic
     }
     SettingPanelHeading(stringResource(R.string.settings_panel_choices))
     Column(
-        Modifier.weight(1f, fill = false).trapAllFocusExit().focusGroup().onPreviewKeyEvent { e ->
+        // No weight on the phone: the sheet scrolls, so a weight child gets zero height there.
+        (if (tv.own.owntv.isNightPhonePortrait()) Modifier else Modifier.weight(1f, fill = false))
+            .trapAllFocusExit().focusGroup().onPreviewKeyEvent { e ->
             if (e.key == Key.DirectionLeft && e.type == KeyEventType.KeyDown) { onDismiss(); true } else false
         },
     ) {
@@ -637,30 +674,27 @@ fun androidx.compose.foundation.layout.ColumnScope.PanelChoices(picker: PanelPic
                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.mpx).focusRequester(search),
             )
         }
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false), state = list, verticalArrangement = Arrangement.spacedBy(2.mpx)) {
-            items(shown.size, key = { shown[it].first }) { i ->
+        if (tv.own.owntv.isNightPhonePortrait()) {
+            // The phone sheet itself scrolls; a weight-sized LazyColumn inside it collapses
+            // to zero height and the choices never appear (the 0.3.24 dead selector).
+            Column(verticalArrangement = Arrangement.spacedBy(2.mpx)) {
+                shown.forEachIndexed { i, (value, label) ->
+                    PanelChoiceRow(picker, value, label, label == recommended)
+                }
+            }
+        } else {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false), state = list, verticalArrangement = Arrangement.spacedBy(2.mpx)) {
+                items(shown.size, key = { shown[it].first }) { i ->
                 val (value, label) = shown[i]
-                val on = value == picker.selected
-                StageSurface(
-                    onClick = { picker.onSelect(value) },
-                    radius = 14.mpx,
-                    focusStyle = StageFocus.FX,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.mpx).then(if (i == selIndex) Modifier.focusRequester(first) else Modifier),
-                ) { focused ->
-                    Row(Modifier.padding(horizontal = 14.mpx, vertical = 8.mpx), horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
-                        StageRadio(on)
-                        Column(Modifier.weight(1f, fill = false)) {
-                            Text(label, style = stageText(18, 600), color = if (on || focused) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            picker.descriptions[value]?.let { Text(it, style = stageText(14.5f, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                            picker.preview?.let { Box(Modifier.padding(top = 8.mpx)) { it(value) } }
-                        }
-                        if (label == recommended) StageTag(stringResource(R.string.settings_panel_recommended).uppercase())
-                    }
+                    PanelChoiceRow(
+                        picker, value, label, label == recommended,
+                        modifier = if (i == selIndex) Modifier.focusRequester(first) else Modifier,
+                    )
                 }
             }
         }
     }
-    StageKeyHints(
+    if (!tv.own.owntv.isNightPhonePortrait()) StageKeyHints(
         listOf(
             "▲ ▼" to stringResource(R.string.content_key_select),
             stringResource(R.string.common_ok) to stringResource(R.string.settings_key_change),
@@ -701,10 +735,23 @@ fun PanelStepper(
             },
             contentAlignment = Alignment.Center,
         ) {
+            val phone = tv.own.owntv.isNightPhonePortrait()
             Row(Modifier.fillMaxWidth().padding(horizontal = 22.mpx), verticalAlignment = Alignment.CenterVertically) {
-                OwnTVIcon(OwnTVIcon.CHEVRON, StageColors.Muted, Modifier.size(26.mpx).graphicsLayer { rotationZ = 180f })
+                Box(
+                    Modifier.size(56.mpx)
+                        .then(if (phone) Modifier.clickable { onStep(-1) } else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    OwnTVIcon(OwnTVIcon.CHEVRON, StageColors.Muted, Modifier.size(26.mpx).graphicsLayer { rotationZ = 180f })
+                }
                 Text(value, style = stageText(36, 800), color = a.accent, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
-                OwnTVIcon(OwnTVIcon.CHEVRON, StageColors.Muted, Modifier.size(26.mpx))
+                Box(
+                    Modifier.size(56.mpx)
+                        .then(if (phone) Modifier.clickable { onStep(1) } else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    OwnTVIcon(OwnTVIcon.CHEVRON, StageColors.Muted, Modifier.size(26.mpx))
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 16.mpx), horizontalArrangement = Arrangement.spacedBy(12.mpx, Alignment.End)) {
@@ -712,7 +759,7 @@ fun PanelStepper(
             tv.own.owntv.ui.stage.StageButton(stringResource(if (confirm) R.string.common_ok else R.string.common_done), onClick = onDone, height = 52.mpx, textSize = 18, tinted = true)
         }
     }
-    StageKeyHints(
+    if (!tv.own.owntv.isNightPhonePortrait()) StageKeyHints(
         listOf(
             "◀ ▶" to stringResource(R.string.settings_key_change),
             stringResource(R.string.common_back) to stringResource(if (confirm) R.string.common_cancel else R.string.common_done),
@@ -843,11 +890,14 @@ fun StageSettingRow(
     val panel = LocalSettingsPanel.current
     var longAt by remember { mutableLongStateOf(0L) }
     val self = remember { FocusRequester() }
+    val phone = tv.own.owntv.isNightPhonePortrait()
     StageSurface(
         onClick = {
             if (android.os.SystemClock.uptimeMillis() - longAt > 800) {
                 // A choice list this opens in the panel hands focus back here when it closes.
                 panel?.opener = self
+                // Touch may not focus the row, so publish its help (and panel actions) explicitly.
+                if (phone && help != null) panel?.help = help
                 onClick()
             }
         },
@@ -857,7 +907,18 @@ fun StageSettingRow(
         // A span member, or the row whose actions the panel is showing while focus is in them.
         // …or the row whose choices are open in the panel.
         idle = if (marked || keepPanel || (panel?.editor != null && panel.opener === self)) Modifier.background(a.accent.copy(alpha = 0.14f), RoundedCornerShape(StageRadii.Row)) else Modifier,
-        onLongClick = onLongClick?.let { l -> { longAt = android.os.SystemClock.uptimeMillis(); l() } },
+        onLongClick = when {
+            // Phone: holding a row with panel actions opens them in the sheet.
+            phone && help?.extra != null -> {
+                {
+                    longAt = android.os.SystemClock.uptimeMillis()
+                    panel?.help = help
+                    panel?.sheetOpenTick = (panel?.sheetOpenTick ?: 0) + 1
+                    onLongClick?.invoke()
+                }
+            }
+            else -> onLongClick?.let { l -> { longAt = android.os.SystemClock.uptimeMillis(); l() } }
+        },
         modifier = modifier
             .focusRequester(self)
             .fillMaxWidth()
@@ -924,7 +985,7 @@ private fun SettingValueView(value: SettingValue, onStep: ((Int) -> Unit)?) {
                 OwnTVIcon(OwnTVIcon.CHEVRON, StageColors.Muted, Modifier.size(20.mpx))
             }
             is SettingValue.Stepper -> StageStepper(value.text, onStep)
-            is SettingValue.Segmented -> SegmentedDisplay(value.options, value.selected)
+            is SettingValue.Segmented -> SegmentedDisplay(value.options, value.selected, onStep)
             is SettingValue.Saved -> {
                 Text(value.text, style = valueStyle, color = a.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (value.any) {
@@ -940,7 +1001,8 @@ private fun SettingValueView(value: SettingValue, onStep: ((Int) -> Unit)?) {
 
 /** `.seg2` as a row value: drawn only — the row owns focus, ◀ ▶ move the choice. */
 @Composable
-private fun SegmentedDisplay(options: List<String>, selected: Int) {
+private fun SegmentedDisplay(options: List<String>, selected: Int, onStep: ((Int) -> Unit)? = null) {
+    val phone = tv.own.owntv.isNightPhonePortrait()
     Row(
         Modifier.background(StageColors.ControlFill, RoundedCornerShape(15.mpx)).padding(4.mpx),
         horizontalArrangement = Arrangement.spacedBy(2.mpx),
@@ -951,6 +1013,11 @@ private fun SegmentedDisplay(options: List<String>, selected: Int) {
                 Modifier
                     .height(40.mpx)
                     .then(if (on) Modifier.background(LocalStagePalette.current.segmentOn, RoundedCornerShape(11.mpx)) else Modifier)
+                    .then(
+                        if (phone && onStep != null && !on) {
+                            Modifier.clickable { onStep(i - selected) }
+                        } else Modifier,
+                    )
                     .padding(horizontal = 14.mpx),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1221,8 +1288,14 @@ fun StageFieldRow(
                 }
             }
             // Without a settings panel (the setup wizard, a popup) nothing else tells the user ▶ shows the password.
-            if (password && lit && !editing && panel == null) {
-                Text("▶ " + stringResource(if (shown) R.string.common_hide else R.string.common_show), style = stageText(18, 700), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // On the phone the label itself is the tap target, panel or not.
+            if (password && !editing && (tv.own.owntv.isNightPhonePortrait() || (lit && panel == null))) {
+                Text(
+                    stringResource(if (shown) R.string.common_hide else R.string.common_show),
+                    style = stageText(18, 700), color = StageColors.Muted, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable { shown = !shown }.padding(8.mpx),
+                )
             }
             if (lit && !editing) Text(stringResource(R.string.common_edit), style = stageText(18, 700), color = a.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

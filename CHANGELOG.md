@@ -1,5 +1,10 @@
 # Registro de versões — Night TV
 
+## 0.3.25
+
+- Toque nas configurações do celular corrigido: seletores abrem com as opções visíveis, steppers e segmentados respondem ao toque e diálogos fecham tocando em volta ou no X.
+- Importação de arquivo M3U local no celular: cartão "Arquivo local" ao adicionar lista, seletor de arquivos do aparelho e tipo Geral/canais/filmes/séries no mesmo fluxo.
+
 ## 0.3.24
 
 - Diálogos do player no celular fecham tocando em volta, no X ou no Voltar.

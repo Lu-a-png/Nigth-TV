@@ -3,6 +3,7 @@ package tv.own.owntv.features.settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -160,8 +161,13 @@ fun BackupScreen(
 
     // Title, the last-backup card (amber "Never backed up" until there is one), Back up now and
     // Restore, and what a backup holds.
+    val phone = tv.own.owntv.isNightPhonePortrait()
     Column(
         modifier = modifier
+            .then(
+                if (phone) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())
+                else Modifier,
+            )
             // onEnter fires for any entry from outside the group — including our own dialog-close
             // restores (the dialogs live outside it) — so it must prefer the pending return button.
             .focusProperties {
@@ -228,14 +234,11 @@ fun BackupScreen(
             }
         }
 
-        Row(
-            Modifier.padding(top = 22.mpx).fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(20.mpx),
-        ) {
-            // Back up now: the card lights up while either of its two buttons holds focus.
+        @Composable
+        fun backupTile(modifier: Modifier) {
             var backupFocused by remember { mutableStateOf(false) }
             StageTile(
-                modifier = Modifier.weight(1f).fillMaxHeight().onFocusChanged { backupFocused = it.hasFocus }.focusGroup(),
+                modifier = modifier.onFocusChanged { backupFocused = it.hasFocus }.focusGroup(),
                 focusedLook = backupFocused,
             ) { focused ->
                 OwnTVIcon(OwnTVIcon.DOWNLOADS, if (focused) StageColors.Text else StageColors.Muted, Modifier.size(30.mpx))
@@ -246,11 +249,13 @@ fun BackupScreen(
                     BackupTool(stringResource(R.string.settings_backup_remote), OwnTVIcon.NETWORK, Modifier.focusRequester(phoneFocus)) { startExport(true, phoneFocus) }
                 }
             }
-            // Restore: the same two ways as Back up now, as buttons on the card — no chooser popup.
+        }
+        @Composable
+        fun restoreTile(modifier: Modifier) {
             var restoreFocused by remember { mutableStateOf(false) }
             val restoreRemoteFocus = remember { FocusRequester() }
             StageTile(
-                modifier = Modifier.weight(1f).fillMaxHeight().onFocusChanged { restoreFocused = it.hasFocus }.focusGroup(),
+                modifier = modifier.onFocusChanged { restoreFocused = it.hasFocus }.focusGroup(),
                 focusedLook = restoreFocused,
             ) { focused ->
                 OwnTVIcon(OwnTVIcon.REFRESH, if (focused) StageColors.Text else StageColors.Muted, Modifier.size(30.mpx))
@@ -264,6 +269,23 @@ fun BackupScreen(
                         if (!working) { dialogReturn = restoreRemoteFocus; showRemoteRestore = true }
                     }
                 }
+            }
+        }
+        if (phone) {
+            Column(
+                Modifier.padding(top = 22.mpx).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(20.mpx),
+            ) {
+                backupTile(Modifier.fillMaxWidth())
+                restoreTile(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                Modifier.padding(top = 22.mpx).fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(20.mpx),
+            ) {
+                backupTile(Modifier.weight(1f).fillMaxHeight())
+                restoreTile(Modifier.weight(1f).fillMaxHeight())
             }
         }
 

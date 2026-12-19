@@ -558,6 +558,7 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
     }
     val exportFocus = remember { FocusRequester() }
     val firstRow = remember { FocusRequester() }
+    var selectedEntry by remember { mutableIntStateOf(-1) }
     val sep = stringResource(R.string.content_epg_bits_separator)
 
     Column(Modifier.fillMaxSize().focusGroup()) {
@@ -599,7 +600,7 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
                     StageActionRow(
                         height = 96.mpx,
                         focus = if (i == 0) firstRow else null,
-                        onClick = {},
+                        onClick = { selectedEntry = if (selectedEntry == i) -1 else i },
                         titleSize = 21,
                         leading = {
                             Text(
@@ -619,7 +620,7 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
                         ).joinToString(sep),
                         trailing = { Text(formatBestDateTime(context, "dMMM", e.atMs), style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         extra = { focused ->
-                            if (focused) {
+                            if (focused || selectedEntry == i) {
                                 e.raw?.let { Text(it, style = stageText(15, 500), color = StageColors.Dim, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx)) }
                                 Text(stringResource(R.string.settings_device_details, e.model, e.android), style = stageText(15, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
                             }
@@ -648,7 +649,11 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
     val sep = stringResource(R.string.content_epg_bits_separator)
     val accent = stageAccent.accent
 
-    Column(Modifier.fillMaxSize().focusGroup()) {
+    val phone = tv.own.owntv.isNightPhonePortrait()
+    Column(
+        Modifier.fillMaxSize().focusGroup()
+            .then(if (phone) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(40.mpx), verticalAlignment = Alignment.CenterVertically) {
             // The app's own icon (150) and the wordmark (300).
             BrandMark(rememberAppliedIcon(), 150.mpx)
@@ -683,7 +688,7 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
             modifier = Modifier.padding(top = 8.mpx))
         Text(stringResource(R.string.settings_contributions), style = stageText(16, 500), color = StageColors.Dim,
             modifier = Modifier.padding(top = 10.mpx, bottom = 24.mpx).widthIn(max = 860.mpx))
-        StageTile(Modifier.width(640.mpx)) {
+        StageTile(if (phone) Modifier.fillMaxWidth() else Modifier.width(640.mpx)) {
             Row(horizontalArrangement = Arrangement.spacedBy(20.mpx), verticalAlignment = Alignment.CenterVertically) {
                 Image(
                     painter = painterResource(R.drawable.telegram_qr),

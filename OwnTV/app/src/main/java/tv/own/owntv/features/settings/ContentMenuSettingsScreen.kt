@@ -184,7 +184,9 @@ private fun ArrangeMenuOverlay(
     val list: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         Column(
             // The rows scroll inside the panel; Save and Cancel stay under them, on screen.
-            Modifier.weight(1f, fill = false).trapAllFocusExit().focusGroup()
+            // No weight on the phone: the bottom sheet scrolls, weight would collapse to zero.
+            (if (tv.own.owntv.isNightPhonePortrait()) Modifier else Modifier.weight(1f, fill = false))
+                .trapAllFocusExit().focusGroup()
                 // Only while an action is picked up: Up/Down carry it instead of moving focus.
                 .onPreviewKeyEvent { event ->
                     if (picked < 0 || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -198,7 +200,11 @@ private fun ArrangeMenuOverlay(
         ) {
             Text(stringResource(R.string.settings_content_menus_hint), style = tv.own.owntv.ui.theme.stageText(15, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(bottom = 4.mpx))
             Text(stringResource(R.string.settings_content_menus_note), style = tv.own.owntv.ui.theme.stageText(15, 500), color = tv.own.owntv.ui.theme.StageColors.Dim, modifier = Modifier.padding(bottom = 10.mpx))
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.mpx)) {
+            Column(
+                (if (tv.own.owntv.isNightPhonePortrait()) Modifier
+                else Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())),
+                verticalArrangement = Arrangement.spacedBy(2.mpx),
+            ) {
             keys.forEachIndexed { index, key ->
                 val ref = refs.first { it.key == key }
                 ArrangeMenuRow(
@@ -210,6 +216,13 @@ private fun ArrangeMenuOverlay(
                         when {
                             picked == index -> picked = -1
                             picked < 0 -> hidden = if (key in hidden) hidden - key else hidden + key
+                            // Touch: long-press picks a row up, tapping another row drops it there.
+                            else -> {
+                                keys = keys.toMutableList().apply {
+                                    add(index, removeAt(picked))
+                                }
+                                picked = index
+                            }
                         }
                     },
                     onPick = { picked = if (picked == index) -1 else index },

@@ -1,6 +1,8 @@
 package tv.own.owntv.features.sports
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,11 +56,20 @@ fun SportsFilterPanel(state: MatchPageState, onFilter: (WatchFilter) -> Unit, on
     val locale = LocalConfiguration.current.locales[0]
     val sep = stringResource(R.string.content_epg_bits_separator)
 
+    val phone = tv.own.owntv.isNightPhonePortrait()
     OwnTVPopup(onDismissRequest = onDismiss, stageLayout = true) {
-        Box(Modifier.fillMaxSize().background(StageColors.Scrim), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxSize().background(StageColors.Scrim)
+                .then(
+                    if (phone) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { onDismiss() }
+                    else Modifier,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
             Column(
                 Modifier
-                    .width(1020.mpx)
+                    .then(if (phone) Modifier.fillMaxWidth().padding(horizontal = 16.mpx) else Modifier.width(1020.mpx))
+                    .then(if (phone) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {} else Modifier)
                     .stageGlass(33.mpx, overContent = true)
                     .trapAllFocusExit()
                     .focusGroup()
@@ -131,7 +142,7 @@ fun SportsFilterPanel(state: MatchPageState, onFilter: (WatchFilter) -> Unit, on
                     onRemember(!state.config.rememberFilters)
                 }
 
-                StageKeyHints(
+                if (!phone) StageKeyHints(
                     listOf(
                         stringResource(R.string.common_ok) to stringResource(R.string.sports_filter_toggle),
                         stringResource(R.string.common_back) to stringResource(R.string.common_done),

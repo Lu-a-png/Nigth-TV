@@ -1101,12 +1101,14 @@ internal fun NightPhoneGuide(
         if (review.isNotEmpty()) {
             BackHandler { vm.clearReview() }
             Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)),
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
+                    .clickable { vm.clearReview() },
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp)
-                        .clip(RoundedCornerShape(20.dp)).background(P2Card).padding(20.dp),
+                        .clip(RoundedCornerShape(20.dp)).background(P2Card)
+                        .clickable(enabled = false) {}.padding(20.dp),
                 ) {
                     androidx.tv.material3.Text(
                         pluralStringResource(R.plurals.content_epg_review_count, review.size, review.size),
@@ -1561,8 +1563,9 @@ internal fun NightPhoneMediaDetails(
     modifier: Modifier = Modifier,
 ) {
     BackHandler { onExit() }
+    Box(modifier.fillMaxSize().background(P2Bg)) {
     Column(
-        modifier.fillMaxSize().background(P2Bg)
+        Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
@@ -1667,4 +1670,17 @@ internal fun NightPhoneMediaDetails(
             }
         }
     }
+    Box(
+        Modifier.align(Alignment.TopEnd).padding(16.dp).size(44.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable { onExit() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painterResource(R.drawable.ic_night_close), null, Modifier.size(22.dp),
+            colorFilter = ColorFilter.tint(Color.White),
+        )
+    }
+}
 }

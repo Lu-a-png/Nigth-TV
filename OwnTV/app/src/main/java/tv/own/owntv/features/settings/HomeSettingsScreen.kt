@@ -145,7 +145,18 @@ fun HomeSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    onClick = { if (isMoving) moving = null else { acting = row; runCatching { actionsFocus.requestFocus() } } },
+                    onClick = {
+                        val carried = moving
+                        when {
+                            isMoving -> moving = null
+                            // Touch move: long-press picks a row up, tapping a neighbour swaps one step.
+                            carried != null -> vm.move(
+                                carried,
+                                config.settingsRows.indexOf(row) < config.settingsRows.indexOf(carried),
+                            )
+                            else -> { acting = row; runCatching { actionsFocus.requestFocus() } }
+                        }
+                    },
                     onLongClick = startMove,
                     marked = isMoving,
                     keepPanel = acting == row,

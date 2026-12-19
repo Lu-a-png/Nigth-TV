@@ -58,6 +58,14 @@ import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.ui.components.BrowseMode
 import tv.own.owntv.ui.components.DayStepperDialog
 import tv.own.owntv.ui.components.StorageBrowser
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private enum class SourceKind { XTREAM, M3U, STALKER, JELLYFIN }
 
@@ -126,14 +134,17 @@ fun AddSourceScreen(
     ) -> Unit)? = null,
     onStartJellyfin: ((String, tv.own.owntv.core.jellyfin.JellyfinClient.Connection) -> Unit)? = null,
     onRenameJellyfin: ((String) -> Unit)? = null,
+    // Opened from the "Local file" card: start as M3U and open the file picker once.
+    initialLocalFile: Boolean = false,
 ) {
     val editing = initial != null
     var kind by remember {
         mutableStateOf(
-            when (initial?.type) {
-                SourceType.M3U -> SourceKind.M3U
-                SourceType.STALKER -> SourceKind.STALKER
-                SourceType.JELLYFIN -> SourceKind.JELLYFIN
+            when {
+                initialLocalFile -> SourceKind.M3U
+                initial?.type == SourceType.M3U -> SourceKind.M3U
+                initial?.type == SourceType.STALKER -> SourceKind.STALKER
+                initial?.type == SourceType.JELLYFIN -> SourceKind.JELLYFIN
                 else -> SourceKind.XTREAM
             },
         )
@@ -170,6 +181,8 @@ fun AddSourceScreen(
     }
     var hasRemoteStalkerScopes by remember { mutableStateOf(false) }
     var showFileBrowser by remember { mutableStateOf(false) }
+    // Display name of a picked local playlist; the stored value stays the path/content URI.
+    var pickedFileName by remember { mutableStateOf<String?>(null) }
     var showAutoRefreshPicker by remember { mutableStateOf(false) }
     var showManualDaysPicker by remember { mutableStateOf(false) }
     val firstFocus = remember { FocusRequester() }
@@ -190,6 +203,52 @@ fun AddSourceScreen(
     }
     val hideNewCats by settings.hideNewCategoriesDefault(hideNewCatsProfile)
         .collectAsStateWithLifecycle(initialValue = false)
+
+
+    // ---- Local M3U file ----
+    // On a phone the system picker (SAF) is the only way in: scoped storage hides shared
+    // folders from the in-app browser unless the user grants "all files" access. The picked
+    // content:// URI feeds the same import pipeline as a path (LocalPlaylistFile reads it),
+    // with a persistable read grant so re-syncs keep working after the app restarts.
+    // TVs keep the in-app browser: many have no system picker at all.
+    val context = LocalContext.current
+    val localFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val picked = withContext(Dispatchers.IO) { readPickedPlaylist(context, uri) }
+                if (picked == null) {
+                    Toast.makeText(context, R.string.night_local_file_invalid, Toast.LENGTH_LONG).show()
+                } else {
+                    m3uUrl = picked.first
+                    pickedFileName = picked.second
+                    if (name.isBlank()) name = picked.second.substringBeforeLast('.')
+                }
+            }
+        }
+    }
+    fun chooseLocalFile() {
+        if (tv.own.owntv.isTelevision(context)) {
+            showFileBrowser = true
+        } else {
+            runCatching {
+                localFilePicker.launch(
+                    arrayOf(
+                        "audio/x-mpegurl", "application/x-mpegurl",
+                        "application/vnd.apple.mpegurl", "text/plain",
+                        "application/octet-stream",
+                    ),
+                )
+            }.onFailure { showFileBrowser = true }
+        }
+    }
+    LaunchedEffect(initialLocalFile) { if (initialLocalFile) chooseLocalFile() }
+    // A picked file shows as "Local file: name.m3u", never the raw content:// URI.
+    val pickedLabel = pickedFileName?.let { stringResource(R.string.setup_local_file_prefix, it) }
+    val m3uDisplay = pickedLabel ?: m3uUrl
+    val onM3uDisplay: (String) -> Unit = { value ->
+        if (pickedLabel == null) m3uUrl = value
+        else if (!value.startsWith(pickedLabel)) { pickedFileName = null; m3uUrl = value }
+    }
 
     // ---- "Test HLS support" (Xtream) ----
     // A panel's `allowed_output_formats` is a claim, and a common one to get wrong in both directions,
@@ -446,7 +505,8 @@ fun AddSourceScreen(
 
     val canTest = when (kind) {
         SourceKind.XTREAM -> server.isNotBlank() && username.isNotBlank() && password.isNotBlank()
-        SourceKind.M3U -> m3uUrl.isNotBlank() && !m3uUrl.startsWith("/")
+        SourceKind.M3U -> m3uUrl.isNotBlank() && !m3uUrl.startsWith("/") &&
+            !m3uUrl.startsWith("file://") && !m3uUrl.startsWith("content://")
         SourceKind.STALKER -> tv.own.owntv.core.stalker.StalkerClient.isValidPortalUrl(portalUrl) && macValid
         SourceKind.JELLYFIN -> false
     }
@@ -525,7 +585,7 @@ fun AddSourceScreen(
                 server = server, onServer = { server = it },
                 username = username, onUsername = { username = it },
                 password = password, onPassword = { password = it },
-                m3uUrl = m3uUrl, onM3uUrl = { m3uUrl = it },
+                m3uUrl = m3uDisplay, onM3uUrl = onM3uDisplay,
                 portalUrl = portalUrl, onPortalUrl = { portalUrl = it },
                 mac = mac, onMac = { mac = it }, macValid = macValid,
                 stalkerSerialNumber = stalkerSerialNumber,
@@ -570,7 +630,7 @@ fun AddSourceScreen(
                 syncLive = syncLive, onSyncLive = { syncLive = it },
                 syncMovies = syncMovies, onSyncMovies = { syncMovies = it },
                 syncSeries = syncSeries, onSyncSeries = { syncSeries = it },
-                onChooseFile = { showFileBrowser = true },
+                onChooseFile = { chooseLocalFile() },
                 onUaPreset = { showUaPresetPicker = true },
                 canStart = canStart, submitLabel = submitLabel, onSubmit = { submit?.invoke() },
                 onBack = onBack,
@@ -652,18 +712,18 @@ fun AddSourceScreen(
             }
             SourceKind.M3U -> {
                 field(
-                    stringResource(R.string.setup_playlist_url_local_file), m3uUrl, { m3uUrl = it },
+                    stringResource(R.string.setup_playlist_url_local_file), m3uDisplay, onM3uDisplay,
                     placeholder = stringResource(R.string.setup_playlist_example), keyboardType = KeyboardType.Uri,
                     about = stringResource(R.string.settings_help_playlist_url),
                 )
-                val picked = remember(m3uUrl) { if (m3uUrl.startsWith("/")) java.io.File(m3uUrl).name else null }
+                val picked = pickedFileName ?: remember(m3uUrl) { if (m3uUrl.startsWith("/")) java.io.File(m3uUrl).name else null }
                 val fileTitle = stringResource(R.string.settings_choose_local_file)
                 StageSettingRow(
                     icon = OwnTVIcon.FOLDER,
                     title = fileTitle,
                     desc = picked?.let { stringResource(R.string.setup_local_file_prefix, it) } ?: stringResource(R.string.settings_line_local_file),
                     value = SettingValue.Opens(null),
-                    onClick = { showFileBrowser = true },
+                    onClick = { chooseLocalFile() },
                     modifier = toSubmit,
                     help = help(fileTitle, stringResource(R.string.setup_local_file_choose), openKeys),
                 )
@@ -862,6 +922,7 @@ fun AddSourceScreen(
               onPick = { file ->
                   showFileBrowser = false
                   m3uUrl = file.absolutePath
+                  pickedFileName = file.name
                   if (name.isBlank()) name = file.nameWithoutExtension
               },
               onDismiss = { showFileBrowser = false },
@@ -1287,4 +1348,54 @@ private fun AddSourcePhoneForm(b: AddSourceFormBinding) {
         showSubmit = !jellyfin,
         extra = b.jellyfinExtra,
     )
+}
+
+/** True when [head] (first bytes of a picked file) looks like an M3U playlist, or the name says so. */
+internal fun looksLikeM3u(head: ByteArray, displayName: String): Boolean {
+    val text = head.decodeToString().trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+    if (text.startsWith("#EXTM3U")) return true
+    val lower = displayName.lowercase()
+    return (lower.endsWith(".m3u") || lower.endsWith(".m3u8")) && text.contains("#EXTINF")
+}
+
+/**
+ * Validates a SAF-picked playlist and returns (stored value, display name), or null when the
+ * file is not an M3U. Keeps a persistable read grant on the content:// URI; when the system
+ * refuses one, copies the file into private storage and stores that path instead, so the
+ * source never silently breaks on the next launch. Never logs the URI or file contents.
+ */
+private fun readPickedPlaylist(context: android.content.Context, uri: Uri): Pair<String, String>? {
+    val displayName = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "playlist.m3u"
+    val head = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(8192)
+            var read = 0
+            while (read < buffer.size) {
+                val n = input.read(buffer, read, buffer.size - read)
+                if (n < 0) break
+                read += n
+            }
+            buffer.copyOf(read)
+        }
+    }.getOrNull() ?: return null
+    if (!looksLikeM3u(head, displayName)) return null
+    if (tv.own.owntv.core.storage.StorageAccess.persistAccess(context, uri, readOnly = true)) {
+        return uri.toString() to displayName
+    }
+    val dir = java.io.File(context.filesDir, "local-playlists").apply { mkdirs() }
+    val copy = java.io.File(dir, java.util.UUID.randomUUID().toString() + ".m3u")
+    val copied = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            copy.outputStream().use { input.copyTo(it) }
+        } != null
+    }.getOrDefault(false)
+    if (!copied) {
+        runCatching { copy.delete() }
+        return null
+    }
+    return copy.absolutePath to displayName
 }

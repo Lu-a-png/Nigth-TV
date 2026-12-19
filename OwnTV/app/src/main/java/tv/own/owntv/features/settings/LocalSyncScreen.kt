@@ -184,8 +184,9 @@ fun LocalSyncScreen(
             onClick = { autoSyncVm.setListenAlways(!listenAlways) },
             modifier = Modifier.padding(top = 20.mpx).fillMaxWidth(),
         ) { StageSwitch(on = listenAlways) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
-            Column(Modifier.weight(1f)) {
+        @Composable
+        fun devices(modifier: Modifier) {
+            Column(modifier) {
                 if (paired.isNotEmpty()) {
                     Text(
                         stringResource(R.string.local_sync_paired_devices).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
@@ -228,7 +229,17 @@ fun LocalSyncScreen(
                     tv.own.owntv.ui.stage.StageButton(stringResource(R.string.settings_close), onClick = vm::dismissError, modifier = Modifier.padding(top = 8.mpx))
                 }
             }
-            listening?.let { Box(Modifier.padding(top = 30.mpx)) { HostingCard(it, vm.deviceName) } }
+        }
+        if (tv.own.owntv.isNightPhonePortrait()) {
+            Column(Modifier.fillMaxWidth()) {
+                devices(Modifier.fillMaxWidth())
+                listening?.let { Box(Modifier.padding(top = 30.mpx)) { HostingCard(it, vm.deviceName) } }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
+                devices(Modifier.weight(1f))
+                listening?.let { Box(Modifier.padding(top = 30.mpx)) { HostingCard(it, vm.deviceName) } }
+            }
         }
 
         // Each step is a popup over the page, not a block spliced into it: a popup owns its focus.

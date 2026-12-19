@@ -3,6 +3,9 @@ package tv.own.owntv.features.shell.components
 import tv.own.owntv.ui.theme.StageColors
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,7 +66,14 @@ fun StagePlaylistMenu(
     LaunchedEffect(Unit) { runCatching { selectedFocus.requestFocus() } }
     BackHandler { onDismiss() }
 
-    Box(Modifier.fillMaxSize().background(StageColors.Scrim)) {
+    val phone = tv.own.owntv.isNightPhonePortrait()
+    Box(
+        Modifier.fillMaxSize().background(StageColors.Scrim)
+            .then(
+                if (phone) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { onDismiss() }
+                else Modifier,
+            ),
+    ) {
         if (pillBounds != null) {
             val density = androidx.compose.ui.platform.LocalDensity.current
             with(density) {
@@ -83,8 +93,9 @@ fun StagePlaylistMenu(
         tv.own.owntv.ui.stage.StageMenu(
             Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 104.mpx, end = 100.mpx, bottom = 24.mpx)
-                .width(620.mpx)
+                .padding(top = 104.mpx, end = if (phone) 16.mpx else 100.mpx, bottom = 24.mpx)
+                .then(if (phone) Modifier.fillMaxWidth().padding(start = 16.mpx) else Modifier.width(620.mpx))
+                .then(if (phone) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {} else Modifier)
                 .trapAllFocusExit()
                 .focusGroup(),
         ) {

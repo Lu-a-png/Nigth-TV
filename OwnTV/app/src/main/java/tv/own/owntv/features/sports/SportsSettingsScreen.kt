@@ -368,6 +368,7 @@ private fun MovePopup(list: MoveList, title: String, onDone: () -> Unit, onCance
     val first = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { first.requestFocus() } }
     val accent = tv.own.owntv.ui.theme.stageAccent.accent
+    val phone = tv.own.owntv.isNightPhonePortrait()
     tv.own.owntv.ui.stage.StagePopup(
         onDismiss = onCancel, title = title, body = stringResource(R.string.sports_move_instructions), width = 760.mpx, scroll = false,
         // Opened by a held OK: the guard keeps its repeats from dropping the item it opens carrying.
@@ -388,7 +389,21 @@ private fun MovePopup(list: MoveList, title: String, onDone: () -> Unit, onCance
                 tv.own.owntv.ui.stage.StagePopupOption(
                     title = list.names[item],
                     chosen = carried,
-                    onClick = { picked = if (carried) null else item },
+                    onClick = {
+                        val carriedItem = picked
+                        when {
+                            carried -> picked = null
+                            // Touch: tapping another row drops the carried one there.
+                            carriedItem != null && phone -> {
+                                val from = order.indexOf(carriedItem)
+                                if (from >= 0) {
+                                    order = order.toMutableList().apply { add(pos, removeAt(from)) }
+                                }
+                                picked = null
+                            }
+                            else -> picked = item
+                        }
+                    },
                     // A carried row moves with ▲ ▼; its key keeps the focus on it as it goes.
                     modifier = (if (item == list.start) Modifier.focusRequester(first) else Modifier).onPreviewKeyEvent { e ->
                         if (!carried || e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false

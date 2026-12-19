@@ -2,9 +2,13 @@ package tv.own.owntv.features.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -160,20 +164,26 @@ fun StageColorPopup(
 
     OwnTVPopup(onDismissRequest = cancel, stageLayout = true) {
         BackHandler { cancel() }
+        val phone = tv.own.owntv.isNightPhonePortrait()
         Box(
-            Modifier.fillMaxSize().background(StageColors.Scrim).trapAllFocusExit().focusGroup(),
+            Modifier.fillMaxSize().background(StageColors.Scrim)
+                .then(
+                    if (phone) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { cancel() }
+                    else Modifier,
+                )
+                .trapAllFocusExit().focusGroup(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Row(
-                Modifier
-                    .padding(top = 210.mpx)
-                    .width(1100.mpx)
-                    .stageGlass(30.mpx, overContent = true)
-                    .verticalScroll(rememberScrollState())
-                    .padding(30.mpx),
-                horizontalArrangement = Arrangement.spacedBy(34.mpx),
-            ) {
-                Column(Modifier.width(520.mpx)) {
+            val panelModifier = Modifier
+                .padding(top = if (phone) 24.mpx else 210.mpx, start = 16.mpx, end = 16.mpx, bottom = 16.mpx)
+                .then(if (phone) Modifier.fillMaxWidth() else Modifier.width(1100.mpx))
+                .stageGlass(30.mpx, overContent = true)
+                .then(if (phone) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {} else Modifier)
+                .verticalScroll(rememberScrollState())
+                .padding(30.mpx)
+            @Composable
+            fun left() {
+                Column(if (phone) Modifier.fillMaxWidth() else Modifier.width(520.mpx)) {
                     Text(eyebrow.uppercase(), style = stageText(15, 800, 0.12.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(title, style = stageText(38, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx, bottom = 22.mpx))
                     SectionLabel(stringResource(R.string.settings_presets))
@@ -219,7 +229,10 @@ fun StageColorPopup(
                     SectionLabel(stringResource(R.string.settings_panel_width_preview), Modifier.padding(top = 26.mpx))
                     preview()
                 }
-                Column(Modifier.weight(1f)) {
+            }
+            @Composable
+            fun right(modifier: Modifier) {
+                Column(modifier) {
                     ColorField(
                         hue = hue, sat = sat, value = value,
                         onHue = { moved = true; hue = it },
@@ -241,6 +254,17 @@ fun StageColorPopup(
                             height = 56.mpx, textSize = 19, tinted = true,
                         )
                     }
+                }
+            }
+            if (phone) {
+                Column(panelModifier, verticalArrangement = Arrangement.spacedBy(24.mpx)) {
+                    left()
+                    right(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(panelModifier, horizontalArrangement = Arrangement.spacedBy(34.mpx)) {
+                    left()
+                    right(Modifier.weight(1f))
                 }
             }
         }
@@ -332,6 +356,22 @@ private fun ColorField(hue: Float, sat: Float, value: Float, onHue: (Float) -> U
                 Modifier
                     .fillMaxWidth()
                     .height(330.mpx)
+                    .then(
+                        if (tv.own.owntv.isNightPhonePortrait()) {
+                            Modifier.pointerInput(Unit) {
+                                detectTapGestures { offset ->
+                                    onSat((offset.x / size.width).coerceIn(0f, 1f))
+                                    onValue((1f - offset.y / size.height).coerceIn(0f, 1f))
+                                }
+                            }.pointerInput(Unit) {
+                                detectDragGestures { change, _ ->
+                                    change.consume()
+                                    onSat((change.position.x / size.width).coerceIn(0f, 1f))
+                                    onValue((1f - change.position.y / size.height).coerceIn(0f, 1f))
+                                }
+                            }
+                        } else Modifier,
+                    )
                     .clip(RoundedCornerShape(22.mpx))
                     .background(Brush.horizontalGradient(listOf(Color.White, hueColor)))
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black))),
@@ -358,6 +398,20 @@ private fun ColorField(hue: Float, sat: Float, value: Float, onHue: (Float) -> U
                 Modifier
                     .fillMaxWidth()
                     .height(26.mpx)
+                    .then(
+                        if (tv.own.owntv.isNightPhonePortrait()) {
+                            Modifier.pointerInput(Unit) {
+                                detectTapGestures { offset ->
+                                    onHue((offset.x / size.width).coerceIn(0f, 1f) * 360f)
+                                }
+                            }.pointerInput(Unit) {
+                                detectDragGestures { change, _ ->
+                                    change.consume()
+                                    onHue((change.position.x / size.width).coerceIn(0f, 1f) * 360f)
+                                }
+                            }
+                        } else Modifier,
+                    )
                     .background(
                         Brush.horizontalGradient((0..360 step 60).map { Color(android.graphics.Color.HSVToColor(floatArrayOf(it.toFloat(), 1f, 1f))) }),
                         RoundedCornerShape(13.mpx),

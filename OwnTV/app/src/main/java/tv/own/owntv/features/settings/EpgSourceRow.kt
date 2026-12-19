@@ -70,6 +70,7 @@ internal fun EpgRow(
         else -> null
     }
     val back = rowFocus ?: remember { FocusRequester() }
+    val panel = LocalSettingsPanel.current
     val actions = epgSourceActions(deleting, syncState, orderActions, onResync, onCancelSync, onEdit, onDelete)
     StageSettingRow(
         icon = OwnTVIcon.EPG,
@@ -83,7 +84,13 @@ internal fun EpgRow(
             badge != null -> SettingValue.Action(badge)
             else -> null
         },
-        onClick = { if (actions.isNotEmpty()) runCatching { actionsFocus.requestFocus() } },
+        onClick = {
+            onFocused()
+            if (actions.isNotEmpty()) {
+                panel?.let { it.sheetOpenTick += 1 }
+                runCatching { actionsFocus.requestFocus() }
+            }
+        },
         keepPanel = keepPanel,
         help = SettingHelp(
             title = source.name,

@@ -228,6 +228,7 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
                         tv.own.owntv.NightPhoneAddSourceChooser(
                             onRemote = { addMode = AddMode.REMOTE },
                             onManual = { addMode = AddMode.MANUAL },
+                            onLocalFile = { addMode = AddMode.LOCAL_FILE },
                             onBack = { showAdd = false },
                             modifier = Modifier,
                         )
@@ -247,7 +248,7 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
                         onBack = { vm.stopRemoteListener(); addMode = null },
                         modifier = Modifier,
                     )
-                    AddMode.MANUAL -> AddSourceScreen(
+                    AddMode.MANUAL, AddMode.LOCAL_FILE -> AddSourceScreen(
                         onStartJellyfin = vm::addJellyfin,
                         onStartXtream = { n, server, u, p, ua, ref, epg, autoRefresh, live, movies, series, isDefault, preferHls, catchupPreferHls ->
                             vm.addXtream(n.ifBlank { defaultIptvName }, server, u, p, ua, epg, autoRefresh, live, movies, series, isDefault, preferHls, catchupPreferHls, httpReferer = ref)
@@ -273,7 +274,8 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
                         showDefaultToggle = sources.isNotEmpty(),
                         onBack = { addMode = null },
                         modifier = Modifier,
-                        initial = vm.lastFailedSource, // pre-fill on retry — no re-typing after a typo
+                        initialLocalFile = addMode == AddMode.LOCAL_FILE,
+                        initial = if (addMode == AddMode.LOCAL_FILE) null else vm.lastFailedSource, // pre-fill on retry — no re-typing after a typo
                     )
                 }
                 SettingsViewModel.ImportState.Running -> CenterStatus {
@@ -692,7 +694,7 @@ internal fun ConfirmDialog(
 }
 
 /** How the user chose to add a source: fill it from another device (Remote) or type it here (Manual). */
-private enum class AddMode { REMOTE, MANUAL }
+private enum class AddMode { REMOTE, MANUAL, LOCAL_FILE }
 
 /**
  * Result of the row's "Test" button: is the server reachable, is the subscription still good, and how

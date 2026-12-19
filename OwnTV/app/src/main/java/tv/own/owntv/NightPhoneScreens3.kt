@@ -705,6 +705,7 @@ private fun PhoneSourceCard(source: PhoneSourceCardData) {
 internal fun NightPhoneAddSourceChooser(
     onRemote: () -> Unit,
     onManual: () -> Unit,
+    onLocalFile: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -728,6 +729,12 @@ internal fun NightPhoneAddSourceChooser(
                 title = stringResource(R.string.settings_add_type_here),
                 desc = stringResource(R.string.night_phone_source_manual_hint),
                 onClick = onManual,
+            )
+            PhoneChoiceCard(
+                iconRes = R.drawable.ic_night_folder,
+                title = stringResource(R.string.setup_local_file),
+                desc = stringResource(R.string.night_phone_source_local_hint),
+                onClick = onLocalFile,
             )
         }
     }

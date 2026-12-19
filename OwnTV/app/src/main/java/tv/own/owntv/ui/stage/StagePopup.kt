@@ -78,16 +78,18 @@ fun StagePopup(
     dismissOnBackPress: Boolean = true,
     // Night TV phone portrait: scrim tap dismisses and a visible close button shows.
     // The full-screen scrim otherwise swallows every outside tap (dialog never sees it).
-    touchDismiss: Boolean = false,
+    // Null = on in Estilo celular portrait, off on TV/landscape.
+    touchDismiss: Boolean? = null,
     buttons: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
+    val touch = touchDismiss ?: tv.own.owntv.isNightPhonePortrait()
     OwnTVPopup(onDismissRequest = onDismiss, dismissOnBackPress = dismissOnBackPress, stageLayout = true) {
         val ime = LocalTvImeMetrics.current
         val density = LocalDensity.current
         BoxWithConstraints(
             Modifier.fillMaxSize().background(StageColors.Scrim)
-                .then(if (touchDismiss) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { onDismiss() } else Modifier)
+                .then(if (touch) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { onDismiss() } else Modifier)
                 .trapAllFocusExit().focusGroup(),
             contentAlignment = if (ime.visible) Alignment.TopCenter else Alignment.Center,
         ) {
@@ -98,7 +100,7 @@ fun StagePopup(
             Box {
             Column(
                 modifier
-                    .then(if (touchDismiss) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {} else Modifier)
+                    .then(if (touch) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {} else Modifier)
                     .padding(top = if (ime.visible) edge else 0.mpx)
                     .width(panelWidth)
                     .heightIn(max = room.coerceAtLeast(120.mpx))
@@ -118,7 +120,7 @@ fun StagePopup(
                     )
                 }
             }
-            if (touchDismiss) {
+            if (touch) {
                 val closeLabel = stringResource(tv.own.owntv.R.string.common_cancel)
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(14.mpx).size(52.mpx)
@@ -151,7 +153,7 @@ fun StageConfirm(
     width: Dp = 760.mpx,
     /** What Back does, when it is not the same as [cancel] (the resume prompt: Back closes, Start over restarts). */
     onBack: () -> Unit = onCancel,
-    touchDismiss: Boolean = false,
+    touchDismiss: Boolean? = null,
 ) {
     val first = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { first.requestFocus() } }

@@ -1,5 +1,7 @@
 package tv.own.owntv.features.shell.components
 
+import androidx.compose.foundation.clickable
+
 import tv.own.owntv.ui.theme.StageColors
 import tv.own.owntv.features.settings.SettingValue
 import tv.own.owntv.features.settings.menuLabelsSummary
@@ -2529,13 +2531,28 @@ private fun CatchupTimeDialog(
                     },
                     contentAlignment = Alignment.Center,
                 ) {
+                    val phone = tv.own.owntv.isNightPhonePortrait()
                     Row(Modifier.fillMaxWidth().padding(horizontal = 22.mpx), verticalAlignment = Alignment.CenterVertically) {
-                        OwnTVIcon(OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(24.mpx).graphicsLayer { rotationZ = 180f })
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(56.mpx).then(
+                                if (phone) Modifier.clickable { onAdjustOffset(-offsetStep) } else Modifier,
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            OwnTVIcon(OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(24.mpx).graphicsLayer { rotationZ = 180f })
+                        }
                         Text(
                             utcOffsetLabel(offsetMinutes), style = tv.own.owntv.ui.theme.stageText(30, 800), color = tv.own.owntv.ui.theme.stageAccent.accent,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f),
                         )
-                        OwnTVIcon(OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(24.mpx))
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(56.mpx).then(
+                                if (phone) Modifier.clickable { onAdjustOffset(offsetStep) } else Modifier,
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            OwnTVIcon(OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(24.mpx))
+                        }
                     }
                 }
             }

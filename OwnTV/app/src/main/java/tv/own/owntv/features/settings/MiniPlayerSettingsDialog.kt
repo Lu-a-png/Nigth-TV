@@ -1,6 +1,8 @@
 package tv.own.owntv.features.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,10 +70,24 @@ fun MiniPlayerSettingsDialog(onDismiss: () -> Unit) {
                 },
                 contentAlignment = Alignment.Center,
             ) {
+                val phone = tv.own.owntv.isNightPhonePortrait()
+                fun step(d: Int) = vm.setMiniPlayerSize(
+                    (sizePct + d * MiniPlayerSize.STEP).coerceIn(MiniPlayerSize.MIN, MiniPlayerSize.MAX),
+                )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 22.mpx), verticalAlignment = Alignment.CenterVertically) {
-                    tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(24.mpx).graphicsLayer { rotationZ = 180f })
+                    Box(
+                        Modifier.size(56.mpx).then(if (phone) Modifier.clickable { step(-1) } else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(24.mpx).graphicsLayer { rotationZ = 180f })
+                    }
                     Text(stringResource(R.string.common_percent, sizePct), style = tv.own.owntv.ui.theme.stageText(30, 800), color = tv.own.owntv.ui.theme.stageAccent.accent, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(24.mpx))
+                    Box(
+                        Modifier.size(56.mpx).then(if (phone) Modifier.clickable { step(1) } else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(24.mpx))
+                    }
                 }
             }
             // The position laid out as the screen it describes: the focused spot is where the player sits.

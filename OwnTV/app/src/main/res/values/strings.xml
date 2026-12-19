@@ -211,6 +211,8 @@
     <string name="night_phone_source_add_hint">Add an Xtream, M3U, Stalker or Jellyfin playlist.</string>
     <string name="night_phone_source_remote_hint">Fill the form in a browser on another device.</string>
     <string name="night_phone_source_manual_hint">Type the playlist details here.</string>
+    <string name="night_phone_source_local_hint">Pick an .m3u / .m3u8 file from this device.</string>
+    <string name="night_local_file_invalid">That file is not an M3U playlist. Pick an .m3u / .m3u8 file.</string>
     <string name="night_phone_form_required">Fill the required fields to continue.</string>
     <string name="night_phone_player">Player</string>
     <string name="night_phone_recordings">Recordings</string>

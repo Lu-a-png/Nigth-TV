@@ -1,6 +1,7 @@
 package tv.own.owntv.features.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -503,14 +504,29 @@ internal fun StepRow(
             d != 0
         },
     ) {
+        val phone = tv.own.owntv.isNightPhonePortrait()
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.mpx), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = tv.own.owntv.ui.theme.stageText(19, 600), color = tv.own.owntv.ui.theme.StageColors.Text, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            OwnTVIcon(OwnTVIcon.CHEVRON, if (value > minimum) tv.own.owntv.ui.theme.StageColors.Muted else tv.own.owntv.ui.theme.StageColors.Dim, Modifier.size(20.mpx).graphicsLayer { rotationZ = 180f })
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(48.mpx).then(
+                    if (phone) Modifier.clickable { onSet((value - step).coerceIn(minimum, maximum)) } else Modifier,
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
+                OwnTVIcon(OwnTVIcon.CHEVRON, if (value > minimum) tv.own.owntv.ui.theme.StageColors.Muted else tv.own.owntv.ui.theme.StageColors.Dim, Modifier.size(20.mpx).graphicsLayer { rotationZ = 180f })
+            }
             Text(
                 stringResource(R.string.common_percent, value), style = tv.own.owntv.ui.theme.stageText(20, 800),
                 color = tv.own.owntv.ui.theme.stageAccent.accent, textAlign = TextAlign.Center, modifier = Modifier.width(84.mpx),
             )
-            OwnTVIcon(OwnTVIcon.CHEVRON, if (value < maximum) tv.own.owntv.ui.theme.StageColors.Muted else tv.own.owntv.ui.theme.StageColors.Dim, Modifier.size(20.mpx))
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(48.mpx).then(
+                    if (phone) Modifier.clickable { onSet((value + step).coerceIn(minimum, maximum)) } else Modifier,
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
+                OwnTVIcon(OwnTVIcon.CHEVRON, if (value < maximum) tv.own.owntv.ui.theme.StageColors.Muted else tv.own.owntv.ui.theme.StageColors.Dim, Modifier.size(20.mpx))
+            }
         }
     }
 }

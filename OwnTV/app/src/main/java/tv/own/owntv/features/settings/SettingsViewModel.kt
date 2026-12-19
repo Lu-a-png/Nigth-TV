@@ -1436,6 +1436,8 @@ class SettingsViewModel(
                 contentTypes = SyncContentTypes.enabledOf(source),
                 baseItemCount = counts.channels + counts.movies + counts.series,
                 forcePrune = clean,
+                requiresNetwork = !(source.type == tv.own.owntv.core.model.SourceType.M3U &&
+                    tv.own.owntv.core.sync.isLocalPlaylistUrl(source.url)),
             )
         }
     }

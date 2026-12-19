@@ -210,6 +210,8 @@
     <string name="night_phone_source_add_hint">Adicione uma lista Xtream, M3U, Stalker ou Jellyfin.</string>
     <string name="night_phone_source_remote_hint">Preencha o formulário no navegador de outro aparelho.</string>
     <string name="night_phone_source_manual_hint">Digite os dados da lista aqui.</string>
+    <string name="night_phone_source_local_hint">Escolha um arquivo .m3u / .m3u8 deste aparelho.</string>
+    <string name="night_local_file_invalid">Esse arquivo não é uma lista M3U. Escolha um arquivo .m3u / .m3u8.</string>
     <string name="night_phone_form_required">Preencha os campos obrigatórios para continuar.</string>
     <string name="night_phone_player">Player</string>
     <string name="night_phone_recordings">Gravações</string>
