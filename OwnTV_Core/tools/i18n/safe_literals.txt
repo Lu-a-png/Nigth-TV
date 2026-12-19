@@ -705,10 +705,6 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/Migration56To57.kt	episodes
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/Migration56To57.kt	imageUrl
 1	sql	core/src/main/java/tv/own/owntv/core/database/Migration57To58.kt	CREATE TABLE IF NOT EXISTS `local_file_progress` ( `profileId` INTEGER NOT NULL, `path` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, `positionMs` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`, `path`), FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
-1	sql	core/src/main/java/tv/own/owntv/core/database/Migration58To59.kt	ALTER TABLE `episodes` ADD COLUMN `alternateSources` TEXT
-1	sql	core/src/main/java/tv/own/owntv/core/database/Migration58To59.kt	ALTER TABLE `movies` ADD COLUMN `alternateSources` TEXT
-1	sql	core/src/main/java/tv/own/owntv/core/database/Migration59To60.kt	ALTER TABLE `episodes` ADD COLUMN `sourceLabel` TEXT
-1	sql	core/src/main/java/tv/own/owntv/core/database/Migration59To60.kt	ALTER TABLE `movies` ADD COLUMN `sourceLabel` TEXT
 18	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	?
@@ -1935,6 +1931,11 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/UserDataEntities.kt	watchedAt
 2	technical	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	User-Agent
 1	file-path	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	backgrounds
+1	url	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	https://seriesflixtube.net
+1	file-path	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	megafilmeshd1-ids.cache
+1	file-path	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	pobreflix-caminho.cache
+3	technical	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	seriesflix
+1	file-path	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	seriesflix-caminho.cache
 1	technical	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	sports
 1	json	core/src/main/java/tv/own/owntv/core/di/DataModule.kt	subtitles
 3	empty	core/src/main/java/tv/own/owntv/core/di/DatabaseModule.kt	\0
@@ -2870,12 +2871,14 @@
 1	log	core/src/main/java/tv/own/owntv/core/live/WatchSession.kt	watch close sourceId=$sourceId watching=${_watching.value}
 1	log	core/src/main/java/tv/own/owntv/core/live/WatchSession.kt	watch open sourceId=$sourceId watching=${_watching.value}
 1	empty	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	\0
-2	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$BASE/
-1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$BASE/index.php?app=videobox&module=video&controller=view&do=playerData&id=$id
-1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$id:$audio
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$base$codigo
+2	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$dominio/
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$dominio/index.php?app=videobox&module=video&controller=view&do=playerData&id=$id
+1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.esquema}:${parsed.id}:${parsed.audio}
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.esquema}://${parsed.id} (${parsed.audio}) não resolveu em nenhum domínio/host
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	&
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	&amp;
-1	regex	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	(?i)^mega://(\\d+)(?:\\?(.*))?$
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	(?i)^(mega|gold)://(\\d+)(?:\\?(.*))?$
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	(KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	//
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	0123456789abcdefghijklmnopqrstuvwxyz
@@ -2895,18 +2898,27 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	doodstream
 1	protocol	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	dub
 1	regex	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	eval\\(function\\(p,a,c,k,e,d\\).*?\\}\\('(.*?)',(\\d+),(\\d+),'(.*?)'\\.split\\('\\|'\\)
+1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	gold
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	gold://
 1	protocol	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	hide
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	https:$url
-1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	https://mxdrop.st/e/$codigo
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	https://bysebuho.com/e/
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	https://mxdrop.st/e/
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	https://my3cloud.com/e/
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	https://streamtape.com/e/
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	https://www.megafilmeshd.city
+1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	https://www.pobreflixtv.gold
+1	json	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	label
 3	protocol	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	leg
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	mega://
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	mega:// inválido: $megaUrl
-1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	mega://$id ($audio) não resolveu em nenhum host
 1	protocol	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	mixdrop
+1	json	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	players
 1	json	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	servers_dub
 1	json	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	servers_leg
 1	protocol	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	streamtape
+1	json	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	url
+1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	videobox $dominio id $id ($audio) sem host resolvível
 1	preference-key	core/src/main/java/tv/own/owntv/core/menu/ContentMenus.kt	add_to_multiview
 1	preference-key	core/src/main/java/tv/own/owntv/core/menu/ContentMenus.kt	catchup
 1	preference-key	core/src/main/java/tv/own/owntv/core/menu/ContentMenus.kt	check_theintrodb
@@ -3126,10 +3138,10 @@
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	GET failed url=$safeUrl attempt=$attempt/$attempts totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	GET headers url=$safeUrl code=${response.code} contentLength=${totalBytes ?: -1}
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	GET start url=$safeUrl ua=${ua.take(48)} attempt=$attempt/$attempts
-1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	HTTP ${response.code} for ${redactUrl(url)}
+2	technical	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	HTTP ${response.code} for ${redactUrl(url)}
 2	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	HttpClient
 1	protocol	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	Transfer-Encoding
-1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	User-Agent
+2	protocol	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	User-Agent
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	VLC/3.0.20 LibVLC/3.0.20
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	contentEncoding=${response.header("Content-Encoding").orEmpty()}
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	deltaBytes=$bytesDelta deltaMs=$timeDelta kbps=$kbps
@@ -3357,6 +3369,7 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	fonte
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	formato
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	genero
+1	url	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	gold://
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	leg
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	live
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	logo
@@ -3365,8 +3378,10 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	mega://
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	movie
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	nome
+1	url	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	pobreflix://
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	referer
 2	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	series
+1	url	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	seriesflix://
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	titulo
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	versao
 1	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	·
@@ -3948,6 +3963,148 @@
 1	json	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	num_of_devices
 1	json	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	status
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	test sourceId=${source.id} type=${source.type} -> ${result::class.simpleName}
+3	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	Referer
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	X-Requested-With
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	XMLHttpRequest
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	embedplayer /stream sem código de embed
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	embedplayer getVideo não resolveu
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	embedplayer getVideo vazio
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	embedplayer não resolveu: $path
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	embedplayer sem servidor/idS: $path
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	embedplayer2\\.xyz\\\\?/video\\\\?/([A-Za-z0-9]+)
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	file
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	hash
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	https://embed.embedplayer.site/$path
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	https://embed.embedplayer.site/stream
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	https://embedplayer2.xyz/player/index.php?data=$codigo&do=getVideo
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	https://embedplayer2.xyz/video/$codigo
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	idS
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	idS="([0-9A-Fa-f]{32,})
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	players_select_items[^>]*lang="(\\w+)
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	r
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	resources
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	securedLink
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	sources
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	tv/$tmdbId/$season/$episode/$audio
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	videoSource
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	(?i)^filmeflix://(movie|tv)/(\\d+)(?:\\?(.*))?$
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	.m3u8
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	Referer
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	X-Requested-With
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	XMLHttpRequest
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	action
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	doo_player_ajax
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	e
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	embed_url
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	filmeflix ajax sem embed_url
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	filmeflix embed sem HLS
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	filmeflix://
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	filmeflix:// inválido: $filmeFlixUrl
+2	url	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	https://filmeflix.courses/
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	https://filmeflix.courses/wp-admin/admin-ajax.php
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	nume
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	post
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	s
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	type
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	${ids.tmdb.orEmpty()}|${ids.imdb.orEmpty()}|${System.currentTimeMillis() / 1000}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	${parsed.tipo}/${parsed.slug}
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	(?:filme|movie|serie|tv)/(\\d+)
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	(?i)^megafilmeshd1://(filme|serie|anime|dorama|novela)/([a-z0-9][a-z0-9-]*)(?:/(\\d+)/(\\d+))?$
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	?host=https%3A%2F%2Fembedyplayer.xyz
+3	protocol	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	Referer
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	data
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	data-src="([^"]+)
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	domeflix sem videoUrl para tmdb $tmdb
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	dub
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	embedplayer episódio sem TMDB
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	embedplayer filme sem IMDb
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	expires
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	filme
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	https://domeflix.cv/api/v1/embed/source/$caminho
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	https://domeflix.cv/embed/$caminho
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	https://embed.embedplayer.site/
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	https://embedyplayer.xyz/
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	https://embedyplayer.xyz/embed/$base/${parsed.temporada}/${parsed.episodio}?type=serie
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	https://embedyplayer.xyz/embed/$base?type=filme
+2	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	https://megafilmeshd1.com/
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	https://megafilmeshd1.com/${parsed.tipo}/${parsed.slug}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	megafilmeshd1 página sem player.php: ${parsed.slug}
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	megafilmeshd1://
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	megafilmeshd1:// inválido: $url
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	megafilmeshd1://${parsed.tipo}/${parsed.slug} sem fonte nos embeds provados
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	movie/$tmdb
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	player\\.php\\?[^"'\\s<>]*?(?:tmdb=(\\d+)|id=(tt\\d+|\\d+))
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	success
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	tt
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	tt\\d+
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	tv/$tmdb/${parsed.temporada}/${parsed.episodio}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	videoUrl
+1	empty	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$caminho|${System.currentTimeMillis() / 1000}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme dublado indisponível nesta fonte: ${parsed.slug}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme dublado sem embeds no plenoflu: ${parsed.slug}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme filme sem IMDb no plenoflu: ${parsed.slug}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme título sem player plenoflu: ${parsed.slug}
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme://
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme:// inválido: $url
+3	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$siteBase/
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$siteBase/filme/${parsed.slug}
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$siteBase/serie/${parsed.slug}/temporada-${parsed.temporada}/episodio-${parsed.episodio}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	${parsed.tipo}/${parsed.slug}
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	(?i)^${Regex.escape(scheme)}://(filme|serie)/([a-z0-9][a-z0-9-]*)(?:/(\\d+)/(\\d+))?(?:\\?(.*))?$
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	/${parsed.temporada}/${parsed.episodio}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	1
+5	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	Accept-Language
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	DIRECT_EPISODE_ID\\s*=\\s*(\\d+)
+5	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	Referer
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	TVSHOW_TOKEN\\s*=\\s*'([^']+)'
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	X-Requested-With
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	XMLHttpRequest
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	action
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	audio
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	contentid
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	data
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	data-id="([^"]+)
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	dub
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	e
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	embed sem URL de mídia: ${embed.substringBefore('?')}
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	expires
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	filme
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	getOptions
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	getPlayer
+2	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	http
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	https://plenoflu.com/
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	https://plenoflu.com/$caminho
+2	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	https://plenoflu.com/api
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	https://www.pobreflixtv.channel
+5	protocol	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	leg
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	options
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	player_token
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	player_token:\\s*'([^']+)'
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	players_select_items[^>]*data-target="(\\d)"(.*?)(?=players_select_items|<!--|$)
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	plenoflu sem DIRECT_EPISODE_ID
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	plenoflu sem TVSHOW_TOKEN
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	plenoflu sem player_token
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	pobreflix
+5	locale	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	pt-BR
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	serie
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	tt\\d+
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	tvshow/
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	type
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	url
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	video_id
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	video_url
+2	empty	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	$key $value
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	$schemeUrl não resolveu
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	${it.key} ${it.value}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	(KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	/
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	[?&]${Regex.escape(param)}=(\\d+)
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	\\/
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	https?://[^\\s"'\\\\<>]+\\.(?:m3u8|mp4)(?:\\?[^\\s"'\\\\<>]*)?
 3	empty	core/src/main/java/tv/own/owntv/core/settings/ClockColors.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/settings/ClockColors.kt	accent
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/CustomizePinSettings.kt	$CUSTOMIZE_PREFIX$profileId
@@ -5708,10 +5865,22 @@
 2	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	0
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Portal listed no file for episode ${ref.episodeId}
 3	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Stalker source ${source.id} has no valid MAC
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	esquema sem resolvedor: $storedUrl
 1	log	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	film file lookup failed movieId=$movieId — linking the catalogue cmd
 1	log	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	film file lookup lists other titles sourceId=$sourceId — linking catalogue cmds from now on
+3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	filmeflix://
+1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	filmeflix:// sem resolvedor: $storedUrl
+3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	gold://
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	itv
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	m3u8
+3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mega://
+3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	megafilmeshd1://
+1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	megafilmeshd1:// sem resolvedor: $storedUrl
+2	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	pobreflix://
+1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	pobreflix:// sem resolvedor: $storedUrl
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolveCatchup is Stalker-only
+2	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix://
+1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix:// sem resolvedor: $storedUrl
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	shortEpg is Stalker-only
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tv_archive
 2	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	vod

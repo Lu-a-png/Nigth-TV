@@ -1690,6 +1690,27 @@ abstract class OwnTVDatabase : RoomDatabase() {
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_content_order_profileId_mediaType_contextKey_itemId` ON `content_order` (`profileId`, `mediaType`, `contextKey`, `itemId`)")
         }
 
+        /**
+         * `ALTER TABLE … ADD COLUMN`, but only when the column is not already there.
+         *
+         * A migration interrupted after its ALTER but before Room stamps the new version
+         * (process killed mid-upgrade, power cut on a TV box) re-runs on the next open —
+         * and a plain ADD COLUMN then throws "duplicate column name", bricking the app
+         * into a crash loop whose only exit is clearing data (lists, favorites and
+         * history included). Checking first makes the hop idempotent: re-running it
+         * after a partial upgrade finishes the job instead of refusing to open.
+         */
+        internal fun addColumnIfMissing(
+            db: SQLiteConnection,
+            table: String,
+            column: String,
+            type: String,
+        ) {
+            if (!hasColumn(db, table, column)) {
+                db.execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $type")
+            }
+        }
+
         internal fun hasColumn(db: SQLiteConnection, table: String, column: String): Boolean {
             db.prepare("PRAGMA table_info(`$table`)").use { statement ->
                 // No getColumnIndex(name) on the driver API — resolve it from getColumnNames(),

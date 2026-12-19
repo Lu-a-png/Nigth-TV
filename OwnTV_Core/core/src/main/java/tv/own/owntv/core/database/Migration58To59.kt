@@ -2,7 +2,6 @@ package tv.own.owntv.core.database
 
 import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.execSQL
 
 /**
  * v59: reserve sources for VOD. A film/episode row gains `alternateSources`
@@ -14,8 +13,10 @@ import androidx.sqlite.execSQL
  */
 val MIGRATION_58_59 = object : Migration(58, 59) {
     override fun migrate(connection: SQLiteConnection) {
-        connection.execSQL("ALTER TABLE `movies` ADD COLUMN `alternateSources` TEXT")
-        connection.execSQL("ALTER TABLE `episodes` ADD COLUMN `alternateSources` TEXT")
+        // Idempotent: a partial upgrade re-runs this hop, and a plain ADD COLUMN
+        // would then brick the open with "duplicate column name".
+        OwnTVDatabase.addColumnIfMissing(connection, "movies", "alternateSources", "TEXT")
+        OwnTVDatabase.addColumnIfMissing(connection, "episodes", "alternateSources", "TEXT")
         OwnTVDatabase.healSchema(connection)
     }
 }

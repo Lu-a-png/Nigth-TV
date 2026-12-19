@@ -2,7 +2,6 @@ package tv.own.owntv.core.database
 
 import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.execSQL
 
 /**
  * v60: source labels for VOD. A film/episode row gains `sourceLabel` — the
@@ -14,8 +13,10 @@ import androidx.sqlite.execSQL
  */
 val MIGRATION_59_60 = object : Migration(59, 60) {
     override fun migrate(connection: SQLiteConnection) {
-        connection.execSQL("ALTER TABLE `movies` ADD COLUMN `sourceLabel` TEXT")
-        connection.execSQL("ALTER TABLE `episodes` ADD COLUMN `sourceLabel` TEXT")
+        // Idempotent: a partial upgrade re-runs this hop, and a plain ADD COLUMN
+        // would then brick the open with "duplicate column name".
+        OwnTVDatabase.addColumnIfMissing(connection, "movies", "sourceLabel", "TEXT")
+        OwnTVDatabase.addColumnIfMissing(connection, "episodes", "sourceLabel", "TEXT")
         OwnTVDatabase.healSchema(connection)
     }
 }

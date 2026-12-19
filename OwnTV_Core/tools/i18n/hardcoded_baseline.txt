@@ -50,6 +50,15 @@
 1	core/src/main/java/tv/own/owntv/core/customize/RenameRules.kt	^$wrapped(?![\\p{L}\\p{N}])
 1	core/src/main/java/tv/own/owntv/core/customize/RenameRules.kt	^(?:\\|?[A-Za-z]{2,4}\\s*\\||\\[[A-Za-z]{2,4}]|\\([A-Za-z]{2,4}\\))
 1	core/src/main/java/tv/own/owntv/core/customize/RenameRules.kt	{2,}
+2	core/src/main/java/tv/own/owntv/core/database/Migration58To59.kt	TEXT
+2	core/src/main/java/tv/own/owntv/core/database/Migration58To59.kt	alternateSources
+1	core/src/main/java/tv/own/owntv/core/database/Migration58To59.kt	episodes
+1	core/src/main/java/tv/own/owntv/core/database/Migration58To59.kt	movies
+2	core/src/main/java/tv/own/owntv/core/database/Migration59To60.kt	TEXT
+1	core/src/main/java/tv/own/owntv/core/database/Migration59To60.kt	episodes
+1	core/src/main/java/tv/own/owntv/core/database/Migration59To60.kt	movies
+2	core/src/main/java/tv/own/owntv/core/database/Migration59To60.kt	sourceLabel
+1	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	ALTER TABLE `$table` ADD COLUMN `$column` $type
 1	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	ALTER TABLE `playback_prefs` ADD COLUMN `audioDelayMs` INTEGER
 1	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	ALTER TABLE `sources` ADD COLUMN `hlsSupported` INTEGER NOT NULL DEFAULT 0
 1	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	ALTER TABLE `sources` ADD COLUMN `liveEnginePreference` TEXT
@@ -213,7 +222,6 @@
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	archive guide lookup failed ch=$channelRemoteId
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/$programmeId.mpg
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/${channelRemoteId}_${startMs / 1000}_$durationS.mpg
-1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mega://
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mega:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mp4
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	no archive programme id for ch=$channelRemoteId — trying the legacy cmd

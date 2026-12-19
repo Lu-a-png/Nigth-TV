@@ -1023,8 +1023,11 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	dub
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	fhd
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	full hd
+1	url	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	gold://
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	leg
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	mega://
+1	url	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	pobreflix://
+1	url	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	seriesflix://
 3	empty	app/src/main/java/tv/own/owntv/features/shell/components/VodStage.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodStage.kt	%.1f
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodStage.kt	,

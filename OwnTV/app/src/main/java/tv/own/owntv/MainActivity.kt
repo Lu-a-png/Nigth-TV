@@ -58,6 +58,14 @@ open class MainActivity : ComponentActivity() {
         private const val DB_PROBE_TIMEOUT_MS = 5_000L
 
         /**
+         * Ceiling on waiting for a migration the probe found running. A large catalogue
+         * upgrade rewrites every row and rebuilds the search indexes — a minute or more
+         * on a TV — so this is generous; it exists only so a wedged migration cannot
+         * hold the launch forever.
+         */
+        private const val DB_MIGRATION_WAIT_MS = 180_000L
+
+        /**
          * Hard ceiling on the splash. A stuck DataStore/profile read must never leave the user
          * staring at a static logo — past this the splash dismisses whatever the state is.
          *
@@ -179,11 +187,13 @@ open class MainActivity : ComponentActivity() {
      * worker thread with a bounded wait, turns that into a deterministic recovery screen.
      *
      * On a healthy install this is a version check on an already-migrated file: milliseconds, and it
-     * is work the first query would have done anyway. A timeout is treated as "healthy" so a slow
-     * device never sits on a blank window.
+     * is work the first query would have done anyway. A timeout with no migration running is
+     * treated as "healthy" so a slow device never sits on a blank window; a migration still
+     * running at the timeout is waited out, because its failure must land here — on the
+     * recovery screen — not inside the first query as a repeating launch crash.
      */
     private fun probeDatabase(): String? {
-        var error: String? = null
+        @Volatile var error: String? = null
         val worker = Thread {
             // Core configures a SQLiteDriver, and `openHelper` throws outright
             // once one is set. Opening a connection is what this probe was always really doing —
@@ -196,6 +206,19 @@ open class MainActivity : ComponentActivity() {
         }
         worker.start()
         worker.join(DB_PROBE_TIMEOUT_MS)
+        // A migration still running at the timeout is not "healthy": abandoning the probe
+        // here let the shell start querying a half-open database, and a migration failure
+        // arriving after the join surfaced as a crash inside the first query — repeating
+        // on every launch, with clearing data as the only exit. While a migration is
+        // demonstrably running, keep waiting for its verdict (the migration screen
+        // explains the wait); only a probe that is merely slow, with no migration
+        // running, keeps the old timeout-as-healthy behaviour.
+        val migrationDeadline = SystemClock.uptimeMillis() + DB_MIGRATION_WAIT_MS
+        while (worker.isAlive && DatabaseUpgrade.running.value &&
+            SystemClock.uptimeMillis() < migrationDeadline
+        ) {
+            worker.join(250)
+        }
         if (error != null) Log.e(TAG, "database probe failed: $error")
         return error
     }
