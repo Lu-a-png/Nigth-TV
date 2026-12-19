@@ -1,0 +1,156 @@
+package tv.own.owntv.core.parser
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Night1ParserTest {
+
+    private fun parse(texto: String): List<M3uEntry> = runBlocking {
+        val out = ArrayList<M3uEntry>()
+        Night1Parser.parse(texto.byteInputStream(Charsets.UTF_8)) { out.add(it) }
+        out
+    }
+
+    @Test
+    fun `amostra real - canal com fontes reserva vira entradas agrupaveis`() {
+        val entries = parse(
+            """
+            # Night TV - exemplo real do formato night1
+            @canal
+            nome: Globo RJ
+            categoria: Globo
+            logo: https://i.imgur.com/waZJG1M.png
+            epg: Globorj.br
+            fonte: https://net11.sattvgo.com.br/GLOBO_RIO/index.m3u8
+            fonte: https://live.lixe.net/hls/g3/GLOBO%20RJ%20HD%20TV/index.m3u8
+            fonte: https://live.lixe.net/hls/g3/GLOBO%20RJ%20HD%2B%20TV/index.m3u8
+            @fim
+
+            @canal
+            nome: SBT Nova Mutum
+            categoria: Canais Abertos e Regionais
+            logo: https://s3minio.webativa.com.br/redeitv/sbt-nova-mutum.png
+            fonte: https://video09.logicahost.com.br/sbtmutum/sbtmutum/playlist.m3u8
+            fonte: https://iptv-nexus-xtream.bulutworks.workers.dev/play/784.m3u8
+            @fim
+            """.trimIndent(),
+        )
+        assertEquals(5, entries.size)
+        val globo = entries.filter { it.name == "Globo RJ" }
+        assertEquals(3, globo.size)
+        assertTrue(globo.all { it.groupTitle == "Globo" && it.tvgId == "Globorj.br" && !it.isVod })
+        assertEquals("https://i.imgur.com/waZJG1M.png", globo[0].logo)
+        // Sem linha epg: nada inventado.
+        assertNull(entries.first { it.name == "SBT Nova Mutum" }.tvgId)
+    }
+
+    @Test
+    fun `sem logo nem epg, fonte com referer agente e chave`() {
+        val entries = parse(
+            """
+            @canal
+            nome: Canal Secreto
+            categoria: Filmes
+            fonte: https://exemplo.com/live.m3u8 | HD | referer=https://site.com | agente=MeuPlayer/1.0
+            fonte: https://exemplo.com/drm.mpd | chave=0123456789abcdef0123456789abcdef:fedcba9876543210fedcba9876543210
+            fonte: https://exemplo.com/quebrada.mpd | chave=nao-e-hex
+            @fim
+            """.trimIndent(),
+        )
+        assertEquals(3, entries.size)
+        assertNull(entries[0].logo)
+        assertNull(entries[0].tvgId)
+        assertEquals("https://site.com", entries[0].headers["Referer"])
+        assertEquals("MeuPlayer/1.0", entries[0].headers["User-Agent"])
+        assertEquals(
+            mapOf("0123456789abcdef0123456789abcdef" to "fedcba9876543210fedcba9876543210"),
+            entries[1].drm?.clearKeys,
+        )
+        assertNull(entries[2].drm) // chave malformada = sem DRM, nunca inventa
+    }
+
+    @Test
+    fun `filme separado de serie, episodio com duas fontes`() {
+        val filmes = parse(
+            """
+            @filme
+            titulo: Esqueceram de Mim
+            ano: 1990
+            genero: Família
+            capa: https://exemplo.com/capa.jpg
+            fonte: mega://87271?audio=dub | dub
+            fonte: https://exemplo.com/filme.mp4 | leg
+            @fim
+            """.trimIndent(),
+        )
+        assertEquals(2, filmes.size)
+        assertTrue(filmes.all { it.isVod && !it.isSeries && it.groupTitle == "Família" })
+        assertEquals("mega://87271?audio=dub", filmes[0].streamUrl)
+
+        val series = parse(
+            """
+            @serie
+            titulo: Nome da Série
+            ano: 2024
+            genero: Drama
+            capa: https://exemplo.com/serie.jpg
+            ep: 1x1 | https://exemplo.com/s01e01.mp4 | dub
+            ep: 1x1 | mega://12345?audio=dub | dub
+            ep: 1x2 | https://exemplo.com/s01e02.mp4 | dub
+            ep: 2x10 | https://exemplo.com/s02e10.mp4 | leg
+            @fim
+            """.trimIndent(),
+        )
+        assertEquals(4, series.size)
+        assertTrue(series.all { it.isSeries && it.groupTitle == "Drama" })
+        assertEquals(
+            listOf("Nome da Série S01E01", "Nome da Série S01E01", "Nome da Série S01E02", "Nome da Série S02E10"),
+            series.map { it.name },
+        )
+    }
+
+    @Test
+    fun `bloco sem nome ou sem fonte e ignorado, chave desconhecida tambem`() {
+        val entries = parse(
+            """
+            @canal
+            categoria: Sem Nome
+            fonte: https://exemplo.com/a.m3u8
+            @fim
+            @canal
+            nome: Sem Fonte
+            @fim
+            @canal
+            nome: Com Futuro
+            qualidade-maxima: 4K
+            fonte: https://exemplo.com/b.m3u8
+            @fim
+            """.trimIndent(),
+        )
+        assertEquals(listOf("Com Futuro"), entries.map { it.name })
+    }
+
+    @Test
+    fun `indice`() {
+        val indice = Night1Parser.parseIndice(
+            """
+            formato: night1
+            versao: 2026-12-19
+            canais: 1224
+            filmes: 32723
+            series: 13837
+            epg: https://exemplo.com/epg.xml
+            """.trimIndent(),
+        )
+        assertEquals("night1", indice.formato)
+        assertEquals(1224, indice.canais)
+        assertEquals(32723, indice.filmes)
+        assertEquals(13837, indice.series)
+        assertEquals("https://exemplo.com/epg.xml", indice.epg)
+        assertEquals(27, Night1Parser.LETRAS.size)
+        assertEquals("23", Night1Parser.LETRAS.first())
+    }
+}

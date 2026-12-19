@@ -190,6 +190,7 @@
     <string name="setup_xtream">Xtream</string>
     <!-- Translators: KindChip label for the M3U/M3U8 source type selector. "M3U" and "M3U8" are file format names that must not be translated. Shown on the TV form and the companion web page. -->
     <string name="setup_m3u">M3U / M3U8</string>
+    <string name="setup_night1">Night1</string>
     <!-- Translators: KindChip label for the Stalker portal source type selector. "Stalker" is a brand name that must not be translated. Only shown when Stalker support is enabled. Shown on the TV form and the companion web page. -->
     <string name="setup_stalker_mac">Stalker (MAC)</string>
     <!-- Translators: Text-field label for the optional source name. Shown on the TV form and the companion web page. -->

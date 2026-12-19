@@ -159,6 +159,19 @@ class SetupViewModel(
         )
     }
 
+    fun startNight1(
+        name: String, url: String, userAgent: String = "", epgUrl: String = "",
+        autoRefresh: PlaylistRefresh = PlaylistRefresh.OFF, httpReferer: String = "",
+        live: tv.own.owntv.core.sync.SyncScopeChoice = tv.own.owntv.core.sync.SyncScopeChoice.Now,
+        movies: tv.own.owntv.core.sync.SyncScopeChoice = tv.own.owntv.core.sync.SyncScopeChoice.Now,
+        series: tv.own.owntv.core.sync.SyncScopeChoice = tv.own.owntv.core.sync.SyncScopeChoice.Now,
+    ) = runImport {
+        importer.night1(
+            name, url, userAgent, epgUrl, autoRefresh, httpReferer = httpReferer,
+            live = live, movies = movies, series = series,
+        )
+    }
+
     /**
      * Runs one import in the activity-scoped [viewModelScope] so "Run in background" can walk away
      * from it, then raises the semi-auto EPG prompt if the playlist that just landed has a guide feed.

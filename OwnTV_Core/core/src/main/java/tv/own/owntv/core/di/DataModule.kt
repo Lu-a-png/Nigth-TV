@@ -121,7 +121,8 @@ val dataModule = module {
     // Stalker portal: protocol client on the shared OkHttpClient + in-memory sessions.
     single { tv.own.owntv.core.stalker.StalkerClient(get()) }
     single { tv.own.owntv.core.stalker.StalkerAuthManager(get()) }
-    single { tv.own.owntv.core.stalker.StreamUrlResolver(get(), get()) }
+    single { tv.own.owntv.core.mega.MegaResolver(get()) }
+    single { tv.own.owntv.core.stalker.StreamUrlResolver(get(), get(), get()) }
     // The portal's own guide — the only EPG a Stalker portal that publishes no XMLTV has.
     single { tv.own.owntv.core.stalker.StalkerEpgLoader(get(), get()) }
     // http, xtreamClient, stalkerAuth — the Test button behind each saved playlist row.

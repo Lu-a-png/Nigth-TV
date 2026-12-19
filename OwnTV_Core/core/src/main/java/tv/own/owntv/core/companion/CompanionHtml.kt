@@ -369,8 +369,8 @@ internal object CompanionHtml {
                 path = "jellyfin"
                 fields = field(c.name, "name", prefill.name)
             }
-            SourceType.M3U -> {
-                path = "m3u"
+            SourceType.M3U, SourceType.NIGHT1 -> {
+                path = if (prefill.type == SourceType.NIGHT1) "night1" else "m3u"
                 fields = """
                     ${field(c.name, "name", prefill.name, c.defaultPlaylist)}
                     <label>${c.playlistUrl.h()} <input id="m3uUrl" name="server" placeholder="${c.keepCurrent.h()}"></label>
@@ -452,7 +452,7 @@ internal object CompanionHtml {
             when (payload.type) {
                 SourceType.STALKER -> c.defaultPortal
                 SourceType.JELLYFIN -> context.getString(R.string.setup_jellyfin)
-                SourceType.M3U -> c.defaultPlaylist
+                SourceType.M3U, SourceType.NIGHT1 -> c.defaultPlaylist
                 else -> c.defaultIptv
             }
         }

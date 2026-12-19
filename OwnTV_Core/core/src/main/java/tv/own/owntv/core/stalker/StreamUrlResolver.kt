@@ -18,11 +18,14 @@ import tv.own.owntv.core.model.SourceType
 class StreamUrlResolver(
     private val stalkerAuth: StalkerAuthManager,
     private val stalkerClient: StalkerClient,
+    /** mega:// resolvido no aparelho (Night1); null em testes antigos. */
+    private val megaResolver: tv.own.owntv.core.mega.MegaResolver? = null,
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
 ) {
     /** True when this source needs play-time resolution (so callers can skip the work entirely). */
-    fun needsResolve(source: SourceEntity?): Boolean = source?.type == SourceType.STALKER
+    fun needsResolve(source: SourceEntity?): Boolean =
+        source?.type == SourceType.STALKER || source?.type == SourceType.NIGHT1
 
     /**
      * Resolve [storedUrl] to a playable URL. For Stalker this is a fresh `create_link`; for anything
@@ -41,6 +44,8 @@ class StreamUrlResolver(
         /** A film's portal id: its file is looked up first, as a MAG box does (see [filmFileCmd]). */
         movieId: String? = null,
     ): String {
+        // mega:// (Night1): token fresco resolvido no próprio aparelho.
+        if (megaResolver?.isMega(storedUrl) == true) return megaResolver.resolve(storedUrl)
         if (source.type != SourceType.STALKER) return storedUrl
         StalkerClient.parseVodEpisodeRef(storedUrl)?.let { return resolveVodEpisode(source, it, episode) }
         // Many portals embed the full playable URL right in the channel cmd — play it as-is. Only a

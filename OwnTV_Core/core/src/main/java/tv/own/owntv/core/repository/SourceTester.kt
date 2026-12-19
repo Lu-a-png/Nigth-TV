@@ -71,6 +71,7 @@ class SourceTester(
         val result = when (source.type) {
             SourceType.XTREAM -> testXtream(source)
             SourceType.M3U -> testM3u(source)
+            SourceType.NIGHT1 -> testNight1(source)
             SourceType.STALKER -> testStalker(source)
             SourceType.JELLYFIN -> testJellyfin(source)
             // A restored backup has no host to reach — nothing to test, and nothing is wrong.
@@ -78,6 +79,16 @@ class SourceTester(
         }
         Log.i(TAG, "test sourceId=${source.id} type=${source.type} -> ${result::class.simpleName}")
         result
+    }
+
+    /** Night1: the folder answers and indice.txt declares the format. */
+    private suspend fun testNight1(source: SourceEntity): SourceTestResult = try {
+        val base = source.url.trim().trimEnd('/') + "/"
+        val indice = tv.own.owntv.core.parser.Night1Parser.parseIndice(http.getText(base + "indice.txt", source.userAgent))
+        if (indice.formato.equals("night1", ignoreCase = true)) SourceTestResult.Ok()
+        else SourceTestResult.Unreachable("indice.txt sem formato night1")
+    } catch (e: Exception) {
+        classify(e)
     }
 
     private suspend fun testJellyfin(source: SourceEntity): SourceTestResult {

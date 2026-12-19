@@ -64,6 +64,19 @@ class SourceRepository(
         ),
     )
 
+    suspend fun addNight1Source(
+        profileId: Long, name: String, url: String, userAgent: String? = null, epgUrl: String? = null,
+        httpReferer: String? = null,
+        syncLive: Boolean = true, syncMovies: Boolean = true, syncSeries: Boolean = true,
+    ): SourceEntity = addAndLink(
+        profileId,
+        SourceEntity(
+            name = name, type = SourceType.NIGHT1, url = url, userAgent = userAgent, epgUrl = epgUrl,
+            httpReferer = httpReferer,
+            syncLive = syncLive, syncMovies = syncMovies, syncSeries = syncSeries,
+        ),
+    )
+
     suspend fun addJellyfinSource(
         profileId: Long,
         name: String,

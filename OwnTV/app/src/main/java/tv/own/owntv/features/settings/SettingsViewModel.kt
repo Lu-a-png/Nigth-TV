@@ -1387,6 +1387,20 @@ class SettingsViewModel(
         )
     }
 
+    fun addNight1(
+        name: String, url: String, userAgent: String = "", epgUrl: String = "",
+        autoRefresh: PlaylistRefresh = PlaylistRefresh.OFF, isDefault: Boolean = false,
+        httpReferer: String = "",
+        live: tv.own.owntv.core.sync.SyncScopeChoice = tv.own.owntv.core.sync.SyncScopeChoice.Now,
+        movies: tv.own.owntv.core.sync.SyncScopeChoice = tv.own.owntv.core.sync.SyncScopeChoice.Now,
+        series: tv.own.owntv.core.sync.SyncScopeChoice = tv.own.owntv.core.sync.SyncScopeChoice.Now,
+    ) = runImport {
+        importer.night1(
+            name, url, userAgent, epgUrl, autoRefresh, makeDefault = isDefault,
+            httpReferer = httpReferer, live = live, movies = movies, series = series,
+        )
+    }
+
     /**
      * Drive one of core's add-a-playlist calls, then do the two things that are this app's business
      * and not core's: refresh the Android TV launcher rows, and offer a one-tap guide sync when the

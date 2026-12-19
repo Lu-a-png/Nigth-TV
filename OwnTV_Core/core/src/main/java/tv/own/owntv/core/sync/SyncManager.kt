@@ -79,6 +79,7 @@ class SyncManager(
     private val m3uSyncer = M3uSyncer(context, sourceDao, categoryDao, channelDao, movieDao, seriesDao, m3u, http, bulkInsertHelper, support)
     private val stalkerSyncer = StalkerSyncer(stalkerClient, stalkerAuth, bulkInsertHelper, support, sourceDao, catalogBackfillDao, catalogPriority, PortalCeilingStore(context))
     private val jellyfinSyncer = JellyfinSyncer(jellyfin, jellyfinEpisodes, support, seriesDao, metadataDao)
+    private val night1Syncer = Night1Syncer(http, m3uSyncer)
 
     private val lastSyncStats = java.util.concurrent.ConcurrentHashMap<Long, SyncRunStats>()
 
@@ -141,6 +142,7 @@ class SyncManager(
                     when (source.type) {
                         SourceType.XTREAM -> xtreamSyncer.sync(source, progress, stats, effective)
                         SourceType.M3U -> m3uSyncer.sync(source, progress, stats)
+                        SourceType.NIGHT1 -> night1Syncer.sync(source, progress, stats)
                         SourceType.LOCAL_BACKUP -> Unit
                         SourceType.STALKER -> stalkerSyncer.sync(source, progress, stats, effective)
                         SourceType.JELLYFIN -> {

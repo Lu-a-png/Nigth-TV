@@ -67,7 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class SourceKind { XTREAM, M3U, STALKER, JELLYFIN }
+private enum class SourceKind { XTREAM, M3U, STALKER, JELLYFIN, NIGHT1 }
 
 /** UI state of the Xtream "Test HLS support" probe. Local to this screen — the probe is one short
  *  request and saves nothing unless the source already exists. */
@@ -98,6 +98,9 @@ fun AddSourceScreen(
         catchupPreferHls: Boolean,
     ) -> Unit,
     onStartM3u: (name: String, url: String, userAgent: String, referer: String, epgUrl: String, autoRefresh: PlaylistRefresh, isDefault: Boolean, catchupPreferHls: Boolean, live: SyncScopeChoice, movies: SyncScopeChoice, series: SyncScopeChoice) -> Unit,
+    // Night1 (pasta de .txt do Night TV): mesmo formulário do M3U, endereço base da pasta.
+    // Null = opção escondida.
+    onStartNight1: ((name: String, url: String, userAgent: String, referer: String, epgUrl: String, autoRefresh: PlaylistRefresh, isDefault: Boolean, catchupPreferHls: Boolean, live: SyncScopeChoice, movies: SyncScopeChoice, series: SyncScopeChoice) -> Unit)? = null,
     modifier: Modifier = Modifier,
     // The last submission from the Remote companion screen, retained as a StateFlow so it survives the
     // Remote → Manual hand-off (this screen mounts after the remote browser posted). When present, the matching
@@ -143,6 +146,7 @@ fun AddSourceScreen(
             when {
                 initialLocalFile -> SourceKind.M3U
                 initial?.type == SourceType.M3U -> SourceKind.M3U
+                initial?.type == SourceType.NIGHT1 -> SourceKind.NIGHT1
                 initial?.type == SourceType.STALKER -> SourceKind.STALKER
                 initial?.type == SourceType.JELLYFIN -> SourceKind.JELLYFIN
                 else -> SourceKind.XTREAM
@@ -153,7 +157,7 @@ fun AddSourceScreen(
     var server by remember(initial) { mutableStateOf(if (initial?.type in setOf(SourceType.XTREAM, SourceType.JELLYFIN)) initial?.url.orEmpty() else "") }
     var username by remember(initial) { mutableStateOf(initial?.takeUnless { it.type == SourceType.JELLYFIN }?.username.orEmpty()) }
     var password by remember(initial) { mutableStateOf(initial?.takeUnless { it.type == SourceType.JELLYFIN }?.password.orEmpty()) }
-    var m3uUrl by remember(initial) { mutableStateOf(if (initial != null && initial.type == SourceType.M3U) initial.url else "") }
+    var m3uUrl by remember(initial) { mutableStateOf(if (initial != null && (initial.type == SourceType.M3U || initial.type == SourceType.NIGHT1)) initial.url else "") }
     var portalUrl by remember(initial) { mutableStateOf(if (initial != null && initial.type == SourceType.STALKER) initial.url else "") }
     var mac by remember(initial) { mutableStateOf(initial?.mac ?: "") }
     var stalkerSerialNumber by remember(initial) { mutableStateOf(initial?.stalkerSerialNumber ?: "") }
@@ -294,8 +298,9 @@ fun AddSourceScreen(
                 id = initial?.id ?: 0L, name = name, type = SourceType.XTREAM,
                 url = server.trim(), username = username.trim(), password = password, userAgent = ua, httpReferer = ref,
             )
-            SourceKind.M3U -> SourceEntity(
-                id = initial?.id ?: 0L, name = name, type = SourceType.M3U,
+            SourceKind.M3U, SourceKind.NIGHT1 -> SourceEntity(
+                id = initial?.id ?: 0L, name = name,
+                type = if (kind == SourceKind.NIGHT1) SourceType.NIGHT1 else SourceType.M3U,
                 url = m3uUrl.trim(), userAgent = ua, httpReferer = ref,
             )
             SourceKind.STALKER -> SourceEntity(
@@ -444,13 +449,13 @@ fun AddSourceScreen(
                     password = payload.pass
                     kind = SourceKind.JELLYFIN
                 }
-                SourceType.M3U -> {
+                SourceType.M3U, SourceType.NIGHT1 -> {
                     hasRemoteStalkerScopes = false
                     m3uUrl = payload.server
                     syncLive = payload.syncLive
                     syncMovies = payload.syncMovies
                     syncSeries = payload.syncSeries
-                    kind = SourceKind.M3U
+                    kind = if (payload.type == SourceType.NIGHT1) SourceKind.NIGHT1 else SourceKind.M3U
                 }
                 SourceType.STALKER -> {
                     portalUrl = payload.portalUrl
@@ -498,14 +503,14 @@ fun AddSourceScreen(
     val macValid = tv.own.owntv.core.stalker.StalkerClient.canonicalizeMac(mac) != null
     val canStart = when (kind) {
         SourceKind.XTREAM -> server.isNotBlank() && username.isNotBlank() && password.isNotBlank() && hasAnySectionOn
-        SourceKind.M3U -> m3uUrl.isNotBlank() && hasAnySectionOn
+        SourceKind.M3U, SourceKind.NIGHT1 -> m3uUrl.isNotBlank() && hasAnySectionOn
         SourceKind.STALKER -> tv.own.owntv.core.stalker.StalkerClient.isValidPortalUrl(portalUrl) && macValid && hasAnySectionOn
         SourceKind.JELLYFIN -> false
     }
 
     val canTest = when (kind) {
         SourceKind.XTREAM -> server.isNotBlank() && username.isNotBlank() && password.isNotBlank()
-        SourceKind.M3U -> m3uUrl.isNotBlank() && !m3uUrl.startsWith("/") &&
+        SourceKind.M3U, SourceKind.NIGHT1 -> m3uUrl.isNotBlank() && !m3uUrl.startsWith("/") &&
             !m3uUrl.startsWith("file://") && !m3uUrl.startsWith("content://")
         SourceKind.STALKER -> tv.own.owntv.core.stalker.StalkerClient.isValidPortalUrl(portalUrl) && macValid
         SourceKind.JELLYFIN -> false
@@ -517,6 +522,7 @@ fun AddSourceScreen(
         when (kind) {
             SourceKind.XTREAM -> onStartXtream(name, server, username, password, userAgent, referer, epgUrl, autoRefresh, syncLive, syncMovies, syncSeries, isDefault, preferHls, catchupPreferHls)
             SourceKind.M3U -> onStartM3u(name, m3uUrl, userAgent, referer, epgUrl, autoRefresh, isDefault, catchupPreferHls, syncLive, syncMovies, syncSeries)
+            SourceKind.NIGHT1 -> onStartNight1?.invoke(name, m3uUrl, userAgent, referer, epgUrl, autoRefresh, isDefault, catchupPreferHls, syncLive, syncMovies, syncSeries)
             SourceKind.STALKER -> onStartStalker?.invoke(
                 name, portalUrl, mac, stalkerSerialNumber, stalkerDeviceId, stalkerDeviceId2,
                 stalkerSignature, userAgent, referer, autoRefresh, isDefault, syncLive, syncMovies, syncSeries,
@@ -576,6 +582,7 @@ fun AddSourceScreen(
                 kind = kind, editing = editing, pageTitle = pageTitle,
                 kinds = listOfNotNull(
                     SourceKind.XTREAM, SourceKind.M3U,
+                    SourceKind.NIGHT1.takeIf { onStartNight1 != null },
                     SourceKind.STALKER.takeIf { onStartStalker != null },
                     SourceKind.JELLYFIN.takeIf { onStartJellyfin != null },
                 ),
@@ -656,7 +663,8 @@ fun AddSourceScreen(
     ) {
         // Type: locked while editing (a source can't change its type).
         val kinds = listOfNotNull(
-            SourceKind.XTREAM, SourceKind.M3U, SourceKind.STALKER.takeIf { onStartStalker != null },
+            SourceKind.XTREAM, SourceKind.M3U, SourceKind.NIGHT1.takeIf { onStartNight1 != null },
+            SourceKind.STALKER.takeIf { onStartStalker != null },
             SourceKind.JELLYFIN.takeIf { onStartJellyfin != null },
         )
         val kindLabels = kinds.map {
@@ -664,6 +672,7 @@ fun AddSourceScreen(
                 when (it) {
                     SourceKind.XTREAM -> R.string.setup_xtream
                     SourceKind.M3U -> R.string.setup_m3u
+                SourceKind.NIGHT1 -> R.string.setup_night1
                     SourceKind.STALKER -> R.string.setup_stalker_mac
                     SourceKind.JELLYFIN -> R.string.setup_jellyfin
                 },
@@ -710,7 +719,7 @@ fun AddSourceScreen(
                 field(stringResource(R.string.setup_username), username, { username = it })
                 field(stringResource(if (editing) R.string.setup_password_keep else R.string.setup_password), password, { password = it }, password = true)
             }
-            SourceKind.M3U -> {
+            SourceKind.M3U, SourceKind.NIGHT1 -> {
                 field(
                     stringResource(R.string.setup_playlist_url_local_file), m3uDisplay, onM3uDisplay,
                     placeholder = stringResource(R.string.setup_playlist_example), keyboardType = KeyboardType.Uri,
@@ -1110,6 +1119,7 @@ private fun AddSourcePhoneForm(b: AddSourceFormBinding) {
             when (it) {
                 SourceKind.XTREAM -> R.string.setup_xtream
                 SourceKind.M3U -> R.string.setup_m3u
+                SourceKind.NIGHT1 -> R.string.setup_night1
                 SourceKind.STALKER -> R.string.setup_stalker_mac
                 SourceKind.JELLYFIN -> R.string.setup_jellyfin
             },
@@ -1138,7 +1148,7 @@ private fun AddSourcePhoneForm(b: AddSourceFormBinding) {
                     ),
                 )
             }
-            SourceKind.M3U -> add(
+            SourceKind.M3U, SourceKind.NIGHT1 -> add(
                 field(
                     R.string.setup_playlist_url_local_file, b.m3uUrl, b.onM3uUrl,
                     R.string.setup_playlist_example, keyboardType = KeyboardType.Uri,

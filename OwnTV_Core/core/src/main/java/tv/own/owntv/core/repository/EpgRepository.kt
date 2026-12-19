@@ -273,7 +273,7 @@ class EpgRepository(
     /** The guide URL for a source, or null if it has no EPG feed. A manual EPG URL always wins. */
     fun guideUrl(source: SourceEntity): String? = when (source.type) {
         SourceType.XTREAM -> source.epgUrl?.takeIf { it.isNotBlank() } ?: xtream.xmltvUrl(source)
-        SourceType.M3U -> source.epgUrl?.takeIf { it.isNotBlank() }
+        SourceType.M3U, SourceType.NIGHT1 -> source.epgUrl?.takeIf { it.isNotBlank() }
         SourceType.LOCAL_BACKUP, SourceType.JELLYFIN -> null
         // Stalker: user-pasted XMLTV, or the portal-advertised one adopted into epgUrl at sync
         // (StalkerSyncer.adoptPortalXmltvUrl) — and failing both, the portal's OWN

@@ -1,0 +1,204 @@
+package tv.own.owntv.core.parser
+
+import java.io.BufferedReader
+import java.io.InputStream
+
+/**
+ * Night1 — formato de lista próprio do Night TV (proposta v1, 2026-12-19).
+ *
+ * Uma pasta de arquivos .txt num endereço base:
+ *   indice.txt, canais.txt, radios.txt,
+ *   filmes-{letra}.txt, series-{letra}.txt   (letra A–Z, "#" vira "23")
+ *
+ * Filmes e séries ficam em arquivos separados. Cada item é um bloco
+ * `@canal` / `@filme` / `@serie` … `@fim` com linhas `chave: valor`.
+ * Várias linhas `fonte:` no mesmo bloco são fontes reserva do mesmo item;
+ * depois da URL, separados por `|`, vêm qualidade/áudio e extras opcionais
+ * (`referer=`, `agente=`, `chave=` ClearKey). Episódios de série são linhas
+ * `ep: 1x1 | URL | dub` (repetir o episódio = fonte reserva dele).
+ * Linhas com `#` são comentário. Sem logo/EPG confiável a linha não entra —
+ * nada é inventado aqui: campo ausente vira null.
+ *
+ * Este parser é Kotlin puro (sem Android) e emite [M3uEntry], o mesmo modelo
+ * que o [M3uParser] produz, para o Night1 reaproveitar todo o pipeline de
+ * sincronização/agrupamento existente em vez de criar um sistema paralelo:
+ * cada fonte vira uma entrada com o mesmo nome/grupo/logo/epg (o agrupamento
+ * de canais de mesmo nome do app as junta e troca de fonte sozinho), filme
+ * entra como `type=movie` com grupo = gênero, e episódio como
+ * `type=series` nomeado "Título S01E01".
+ */
+object Night1Parser {
+
+    /** Cabeçalho do indice.txt. [epg] é a URL do guia, se declarada. */
+    data class Indice(
+        val formato: String?,
+        val versao: String?,
+        val canais: Int?,
+        val filmes: Int?,
+        val series: Int?,
+        val epg: String?,
+    )
+
+    /** Letras dos arquivos por letra, na ordem de leitura ("#" = "23"). */
+    val LETRAS: List<String> = listOf("23") + ('A'..'Z').map { it.toString() }
+
+    fun parseIndice(texto: String): Indice {
+        val campos = HashMap<String, String>()
+        texto.lineSequence().forEach { raw ->
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith("@")) return@forEach
+            val sep = line.indexOf(':')
+            if (sep <= 0) return@forEach
+            campos[line.substring(0, sep).trim().lowercase()] = line.substring(sep + 1).trim()
+        }
+        return Indice(
+            formato = campos["formato"],
+            versao = campos["versao"],
+            canais = campos["canais"]?.toIntOrNull(),
+            filmes = campos["filmes"]?.toIntOrNull(),
+            series = campos["series"]?.toIntOrNull(),
+            epg = campos["epg"]?.takeIf { it.isNotBlank() },
+        )
+    }
+
+    /**
+     * Lê um arquivo de blocos (canais/radios/filmes/series) em streaming e
+     * emite uma [M3uEntry] por fonte. Bloco sem nome/título ou sem fonte é
+     * ignorado; chave desconhecida é ignorada (formato pode crescer).
+     */
+    suspend fun parse(input: InputStream, onEntry: suspend (M3uEntry) -> Unit) {
+        val reader = BufferedReader(input.reader(Charsets.UTF_8))
+        var bloco: Bloco? = null
+        var firstLine = true
+        while (true) {
+            val raw = reader.readLine() ?: break
+            val line = (if (firstLine) { firstLine = false; raw.removePrefix("\uFEFF") } else raw).trim()
+            when {
+                line.isEmpty() || line.startsWith("#") -> Unit
+                line == "@canal" || line == "@radio" -> bloco = Bloco(Tipo.CANAL)
+                line == "@filme" -> bloco = Bloco(Tipo.FILME)
+                line == "@serie" -> bloco = Bloco(Tipo.SERIE)
+                line == "@fim" -> {
+                    bloco?.let { emitir(it, onEntry) }
+                    bloco = null
+                }
+                else -> {
+                    val b = bloco ?: continue
+                    val sep = line.indexOf(':')
+                    if (sep <= 0) continue
+                    val chave = line.substring(0, sep).trim().lowercase()
+                    val valor = line.substring(sep + 1).trim()
+                    when (chave) {
+                        "nome", "titulo" -> b.nome = valor
+                        "categoria", "genero" -> b.grupo = valor
+                        "logo", "capa" -> b.logo = valor.takeIf { it.isNotBlank() }
+                        "epg" -> b.epg = valor.takeIf { it.isNotBlank() }
+                        "ano" -> b.ano = valor.toIntOrNull()
+                        "fonte" -> parseFonte(valor)?.let { b.fontes.add(it) }
+                        "ep" -> parseEpisodio(valor)?.let { b.episodios.add(it) }
+                        else -> Unit // chave futura/desconhecida: ignora
+                    }
+                }
+            }
+        }
+        // Bloco sem @fim no fim do arquivo ainda vale (gerador descuidado).
+        bloco?.let { emitir(it, onEntry) }
+    }
+
+    private enum class Tipo { CANAL, FILME, SERIE }
+
+    private class Bloco(val tipo: Tipo) {
+        var nome: String = ""
+        var grupo: String? = null
+        var logo: String? = null
+        var epg: String? = null
+        var ano: Int? = null
+        val fontes = ArrayList<Fonte>()
+        val episodios = ArrayList<Episodio>()
+    }
+
+    private data class Fonte(val url: String, val headers: Map<String, String>, val chave: String?)
+    private data class Episodio(val temporada: Int, val numero: Int, val fonte: Fonte)
+
+    /** `URL | HD | referer=https://… | agente=… | chave=…` — extras são opcionais. */
+    private fun parseFonte(valor: String): Fonte? {
+        val partes = valor.split('|').map { it.trim() }
+        val url = partes.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        val headers = LinkedHashMap<String, String>()
+        var chave: String? = null
+        partes.drop(1).forEach { extra ->
+            val eq = extra.indexOf('=')
+            if (eq <= 0) return@forEach // qualidade/áudio (HD, dub, leg…): só rótulo
+            val k = extra.substring(0, eq).trim().lowercase()
+            val v = extra.substring(eq + 1).trim()
+            if (v.isBlank()) return@forEach
+            when (k) {
+                "referer" -> headers["Referer"] = v
+                "agente" -> headers["User-Agent"] = v
+                "chave" -> chave = v
+                else -> Unit
+            }
+        }
+        return Fonte(url, headers, chave)
+    }
+
+    /** `1x1 | URL | dub` — temporada x episódio, depois igual a uma fonte. */
+    private fun parseEpisodio(valor: String): Episodio? {
+        val sep = valor.indexOf('|')
+        if (sep <= 0) return null
+        val m = EPISODIO.matchEntire(valor.substring(0, sep).trim()) ?: return null
+        val fonte = parseFonte(valor.substring(sep + 1).trim()) ?: return null
+        return Episodio(m.groupValues[1].toInt(), m.groupValues[2].toInt(), fonte)
+    }
+
+    private val EPISODIO = Regex("""(\d+)\s*[xX]\s*(\d+)""")
+
+    private suspend fun emitir(b: Bloco, onEntry: suspend (M3uEntry) -> Unit) {
+        val nome = b.nome.trim()
+        if (nome.isBlank()) return
+        when (b.tipo) {
+            Tipo.CANAL -> b.fontes.forEach { f ->
+                onEntry(entry(nome, f, b, type = null, tvgId = b.epg))
+            }
+            Tipo.FILME -> b.fontes.forEach { f ->
+                onEntry(entry(nome, f, b, type = "movie", tvgId = null))
+            }
+            Tipo.SERIE -> b.episodios.forEach { ep ->
+                val rotulo = "%s S%02dE%02d".format(nome, ep.temporada, ep.numero)
+                onEntry(entry(rotulo, ep.fonte, b, type = "series", tvgId = null))
+            }
+        }
+    }
+
+    private fun entry(nome: String, f: Fonte, b: Bloco, type: String?, tvgId: String?): M3uEntry =
+        M3uEntry(
+            name = nome,
+            streamUrl = f.url,
+            logo = b.logo,
+            groupTitle = b.grupo?.takeIf { it.isNotBlank() },
+            tvgId = tvgId,
+            tvgChno = null,
+            type = type,
+            tvgType = null,
+            catchup = null,
+            catchupSource = null,
+            catchupDays = null,
+            headers = f.headers,
+            drm = f.chave?.let { clearKey(it) },
+        )
+
+    /** `chave=<kidHex>:<keyHex>` (ClearKey inline). Malformada = sem DRM, nunca inventa. */
+    private fun clearKey(valor: String): tv.own.owntv.core.drm.DrmConfig? {
+        val partes = valor.split(':')
+        if (partes.size != 2) return null
+        val kid = partes[0].trim().lowercase()
+        val key = partes[1].trim().lowercase()
+        val hex128 = Regex("[0-9a-f]{32}")
+        if (!hex128.matches(kid) || !hex128.matches(key)) return null
+        return tv.own.owntv.core.drm.DrmConfig(
+            scheme = tv.own.owntv.core.drm.DrmConfig.Scheme.CLEARKEY,
+            licenseUrl = "",
+            clearKeys = mapOf(kid to key),
+        )
+    }
+}

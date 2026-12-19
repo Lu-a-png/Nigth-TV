@@ -189,6 +189,12 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
                     importOrigin = Step.ADD_SOURCE
                     step = Step.IMPORTING
                 },
+                onStartNight1 = { name, url, ua, ref, epg, refresh, _, catchupPreferHls, live, movies, series ->
+                    importName = name.ifBlank { defaultPlaylistName }
+                    vm.startNight1(importName!!, url, ua, epg, refresh, httpReferer = ref, live = live, movies = movies, series = series)
+                    importOrigin = Step.ADD_SOURCE
+                    step = Step.IMPORTING
+                },
                 onStartStalker = { name, portalUrl, mac, serialNumber, deviceId, deviceId2, signature, ua, ref, refresh, _, live, movies, series, login, password ->
                     importName = name.ifBlank { defaultPortalName }
                     vm.startStalker(

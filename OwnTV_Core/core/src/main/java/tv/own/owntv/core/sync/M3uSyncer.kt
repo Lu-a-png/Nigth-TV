@@ -58,7 +58,30 @@ internal class M3uSyncer(
     private val movieAdapter get() = support.movieAdapter
     private val localFile = LocalPlaylistFile(context)
 
-    suspend fun sync(s: SourceEntity, progress: SyncCounters, stats: SyncStatsCollector) {
+    suspend fun sync(s: SourceEntity, progress: SyncCounters, stats: SyncStatsCollector) =
+        syncEntries(s, progress, stats) { onEntry ->
+            val isLocal = s.url.startsWith("/") || s.url.startsWith("file://") || s.url.startsWith("content://")
+            if (isLocal) {
+                localFile.open(s.url).use { input -> m3u.parse(input, onEntry) }
+            } else {
+                http.get(s.url, s.userAgent, SyncSupport.IgnoreByteProgress, maxAttempts = M3U_DOWNLOAD_ATTEMPTS) { input ->
+                    m3u.parse(input, onEntry)
+                }
+            }
+        }
+
+    /**
+     * Same import pipeline fed by another entry source (Night1): [feed] emits
+     * [tv.own.owntv.core.parser.M3uEntry]s and returns the header (EPG url).
+     * Everything downstream — stable keys, grouping, pruning, section toggles —
+     * is shared, so a Night1 list behaves exactly like an M3U one.
+     */
+    internal suspend fun syncEntries(
+        s: SourceEntity,
+        progress: SyncCounters,
+        stats: SyncStatsCollector,
+        feed: suspend (onEntry: suspend (tv.own.owntv.core.parser.M3uEntry) -> Unit) -> tv.own.owntv.core.parser.M3uHeader,
+    ) {
         val channelsStart = System.currentTimeMillis()
         val elapsedStart = SystemClock.elapsedRealtime()
         val ctx = currentCoroutineContext()
@@ -468,11 +491,7 @@ internal class M3uSyncer(
                     }
                 }
             }
-            val header = if (isLocal) {
-                localFile.open(s.url).use { input -> m3u.parse(input, onEntry) }
-            } else {
-                http.get(s.url, s.userAgent, reportBytes, maxAttempts = M3U_DOWNLOAD_ATTEMPTS) { input -> m3u.parse(input, onEntry) }
-            }
+            val header = feed(onEntry)
             if (buffer.isNotEmpty()) {
                 flushChannels()
             }

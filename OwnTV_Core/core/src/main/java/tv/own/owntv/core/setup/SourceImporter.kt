@@ -315,6 +315,36 @@ class SourceImporter(
         }
     }
 
+    /** Night1: pasta de .txt (indice/canais/filmes-{letra}/series-{letra}) num endereço base. */
+    suspend fun night1(
+        name: String,
+        url: String,
+        userAgent: String = "",
+        epgUrl: String = "",
+        autoRefresh: PlaylistRefresh = PlaylistRefresh.OFF,
+        makeDefault: Boolean = false,
+        httpReferer: String = "",
+        live: SyncScopeChoice = SyncScopeChoice.Now,
+        movies: SyncScopeChoice = SyncScopeChoice.Now,
+        series: SyncScopeChoice = SyncScopeChoice.Now,
+    ) {
+        val enabled = SyncContentTypes.fromChoices(live, movies, series)
+        runImport(
+            autoRefresh, contentTypes = enabled, enabledScope = enabled,
+            requiresNetwork = true, makeDefault = makeDefault,
+        ) { profileId ->
+            sourceRepository.addNight1Source(
+                profileId = profileId,
+                name = uniqueName(name),
+                url = url.trim(),
+                userAgent = userAgent.trim().takeIf { it.isNotBlank() },
+                epgUrl = epgUrl.trim().takeIf { it.isNotBlank() },
+                httpReferer = httpReferer.trim().takeIf { it.isNotBlank() },
+                syncLive = enabled.live, syncMovies = enabled.movies, syncSeries = enabled.series,
+            )
+        }
+    }
+
     private suspend fun runImport(
         autoRefresh: PlaylistRefresh = PlaylistRefresh.OFF,
         contentTypes: SyncContentTypes = SyncContentTypes(),

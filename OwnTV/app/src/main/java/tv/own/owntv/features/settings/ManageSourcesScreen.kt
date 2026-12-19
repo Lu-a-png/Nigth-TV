@@ -194,6 +194,16 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
                     )
                     editingSource = null
                 },
+                onStartNight1 = { n, url, ua, ref, epg, autoRefresh, isDefault, catchupPreferHls, live, movies, series ->
+                    vm.updateSource(
+                        src.id, n, url, "", "", ua, epg, autoRefresh, isDefault,
+                        catchupPreferHls = catchupPreferHls, httpReferer = ref,
+                        syncLive = live != tv.own.owntv.core.sync.SyncScopeChoice.Off,
+                        syncMovies = movies != tv.own.owntv.core.sync.SyncScopeChoice.Off,
+                        syncSeries = series != tv.own.owntv.core.sync.SyncScopeChoice.Off,
+                    )
+                    editingSource = null
+                },
                 onStartM3u = { n, url, ua, ref, epg, autoRefresh, isDefault, catchupPreferHls, live, movies, series ->
                     vm.updateSource(
                         src.id, n, url, "", "", ua, epg, autoRefresh, isDefault,
@@ -252,6 +262,12 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
                         onStartJellyfin = vm::addJellyfin,
                         onStartXtream = { n, server, u, p, ua, ref, epg, autoRefresh, live, movies, series, isDefault, preferHls, catchupPreferHls ->
                             vm.addXtream(n.ifBlank { defaultIptvName }, server, u, p, ua, epg, autoRefresh, live, movies, series, isDefault, preferHls, catchupPreferHls, httpReferer = ref)
+                        },
+                        onStartNight1 = { n, url, ua, ref, epg, autoRefresh, isDefault, catchupPreferHls, live, movies, series ->
+                            vm.addNight1(
+                                n.ifBlank { defaultPlaylistName }, url, ua, epg, autoRefresh, isDefault,
+                                httpReferer = ref, live = live, movies = movies, series = series,
+                            )
                         },
                         onStartM3u = { n, url, ua, ref, epg, autoRefresh, isDefault, catchupPreferHls, live, movies, series ->
                             vm.addM3u(
@@ -516,6 +532,7 @@ private fun SourceRow(
         when (source.type) {
             SourceType.XTREAM -> R.string.settings_sources_type_xtream
             SourceType.M3U -> R.string.settings_sources_type_m3u
+            SourceType.NIGHT1 -> R.string.setup_night1
             SourceType.STALKER -> R.string.settings_sources_type_stalker
             SourceType.JELLYFIN -> R.string.setup_jellyfin
             SourceType.LOCAL_BACKUP -> R.string.settings_sources_backup
@@ -632,7 +649,7 @@ private fun CatalogSyncState.Syncing.countsLabel(sourceType: SourceType, stored:
             moviesActive = false,
             seriesActive = false,
         )
-        SourceType.XTREAM, SourceType.JELLYFIN -> SyncProgressCounts(
+        SourceType.XTREAM, SourceType.JELLYFIN, SourceType.NIGHT1 -> SyncProgressCounts(
             live = live,
             movies = movies,
             series = series,
@@ -819,6 +836,7 @@ private fun phoneSourceCard(
         when (source.type) {
             SourceType.XTREAM -> R.string.setup_xtream
             SourceType.M3U -> R.string.setup_m3u
+            SourceType.NIGHT1 -> R.string.setup_night1
             SourceType.STALKER -> R.string.setup_stalker_mac
             SourceType.JELLYFIN -> R.string.setup_jellyfin
             SourceType.LOCAL_BACKUP -> R.string.settings_sources_backup

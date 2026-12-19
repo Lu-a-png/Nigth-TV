@@ -41,7 +41,7 @@ class ProbeChannelSource(
     suspend fun urlsFor(source: SourceEntity, count: Int = MAX_CANDIDATES): List<String> = runCatching {
         when (source.type) {
             SourceType.XTREAM -> xtreamUrls(source, count)
-            SourceType.M3U -> m3uUrls(source, count)
+            SourceType.M3U, SourceType.NIGHT1 -> m3uUrls(source, count)
             SourceType.STALKER -> stalkerUrls(source, count)
             SourceType.LOCAL_BACKUP, SourceType.JELLYFIN -> emptyList()
         }

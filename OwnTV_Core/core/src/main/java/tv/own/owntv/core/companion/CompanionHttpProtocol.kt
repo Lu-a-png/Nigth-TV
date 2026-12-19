@@ -103,6 +103,7 @@ internal object CompanionHttpProtocol {
             .lowercase()
         val type = when (rawType) {
             "m3u", "m3u8" -> SourceType.M3U
+            "night1" -> SourceType.NIGHT1
             "stalker" -> SourceType.STALKER
             "jellyfin" -> SourceType.JELLYFIN
             else -> SourceType.XTREAM
@@ -125,6 +126,7 @@ internal object CompanionHttpProtocol {
             SourceType.JELLYFIN -> if (server.isBlank()) return null
             // One of the two is required, not both: a URL to fetch, or a file to save.
             SourceType.M3U -> if (server.isBlank() && playlistContent.isBlank()) return null
+            SourceType.NIGHT1 -> if (server.isBlank()) return null
             SourceType.XTREAM, SourceType.LOCAL_BACKUP -> if (server.isBlank() || user.isBlank() || pass.isBlank()) return null
         }
 
