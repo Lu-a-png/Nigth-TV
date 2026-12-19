@@ -576,18 +576,14 @@
 1	empty	core/src/main/java/tv/own/owntv/core/content/SearchReader.kt	\0
 1	sql	core/src/main/java/tv/own/owntv/core/content/SearchReader.kt	$it*
 1	technical	core/src/main/java/tv/own/owntv/core/content/SearchReader.kt	[^\\p{L}\\p{Nd}]+
-2	empty	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	\0
-1	regex	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	[^a-z0-9]+
-1	regex	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	\\p{Mn}+
+1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	$titleKey|
+1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	$titleKey|$year
+1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	$titleKey|${census.soleYear}
 3	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	drm
 1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	e|${episode.seasonNumber}x${episode.episodeNumber}
 3	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	headers
 3	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	label
 3	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	manifest
-1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	m|$title|$year
-1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	m|$title|s$sourceId|c${categoryId ?: -1}
-1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	s|$title|$year
-1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	s|$title|s$sourceId|c${categoryId ?: -1}
 2	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	url
 1	empty	core/src/main/java/tv/own/owntv/core/customize/BulkRenameSession.kt	\0
 1	regex	core/src/main/java/tv/own/owntv/core/customize/ChannelNameCleanup.kt	$SEPARATORS(?<![\\p{L}\\p{N}])(?:$words)$SEPARATORS$
@@ -705,6 +701,12 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/Migration56To57.kt	episodes
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/Migration56To57.kt	imageUrl
 1	sql	core/src/main/java/tv/own/owntv/core/database/Migration57To58.kt	CREATE TABLE IF NOT EXISTS `local_file_progress` ( `profileId` INTEGER NOT NULL, `path` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, `positionMs` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`, `path`), FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
+1	sql	core/src/main/java/tv/own/owntv/core/database/Migration60To61.kt	SELECT `id`, `name` FROM `$table` WHERE `id` > ? AND `titleKey` = '' ORDER BY `id` ASC LIMIT ?
+1	sql	core/src/main/java/tv/own/owntv/core/database/Migration60To61.kt	TEXT NOT NULL DEFAULT ''
+1	sql	core/src/main/java/tv/own/owntv/core/database/Migration60To61.kt	UPDATE `$table` SET `titleKey` = ? WHERE `id` = ?
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/Migration60To61.kt	movies
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/Migration60To61.kt	series
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/Migration60To61.kt	titleKey
 18	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	?
@@ -794,11 +796,13 @@
 2	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_categoryId_nameKey` ON `movies` (`categoryId`, `nameKey`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_categoryId_rating_name` ON `movies` (`categoryId`, `rating`, `name`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_categoryId_sortOrder_name` ON `movies` (`categoryId`, `sortOrder`, `name`)
+1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_categoryId_titleKey_parsedYear` ON `movies` (`categoryId`, `titleKey`, `parsedYear`)
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_nameKey` ON `movies` (`nameKey`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_sourceId_addedAt_sortOrder` ON `movies` (`sourceId`, `addedAt`, `sortOrder`)
 2	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_sourceId_nameKey` ON `movies` (`sourceId`, `nameKey`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_sourceId_rating_name` ON `movies` (`sourceId`, `rating`, `name`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_sourceId_sortOrder_name` ON `movies` (`sourceId`, `sortOrder`, `name`)
+1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_sourceId_titleKey_parsedYear` ON `movies` (`sourceId`, `titleKey`, `parsedYear`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_movies_sourceId_titleSignature_parsedYear` ON `movies` (`sourceId`, `titleSignature`, `parsedYear`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_playback_prefs_profileId` ON `playback_prefs` (`profileId`)
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_playback_prefs_sourceId` ON `playback_prefs` (`sourceId`)
@@ -815,12 +819,14 @@
 2	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_categoryId_nameKey` ON `series` (`categoryId`, `nameKey`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_categoryId_rating_name` ON `series` (`categoryId`, `rating`, `name`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_categoryId_sortOrder_name` ON `series` (`categoryId`, `sortOrder`, `name`)
+1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_categoryId_titleKey_parsedYear` ON `series` (`categoryId`, `titleKey`, `parsedYear`)
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_nameKey` ON `series` (`nameKey`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_sort_order_profileId` ON `series_sort_order` (`profileId`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_sourceId_addedAt_sortOrder` ON `series` (`sourceId`, `addedAt`, `sortOrder`)
 2	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_sourceId_nameKey` ON `series` (`sourceId`, `nameKey`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_sourceId_rating_name` ON `series` (`sourceId`, `rating`, `name`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_sourceId_sortOrder_name` ON `series` (`sourceId`, `sortOrder`, `name`)
+1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_sourceId_titleKey_parsedYear` ON `series` (`sourceId`, `titleKey`, `parsedYear`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_series_sourceId_titleSignature_parsedYear` ON `series` (`sourceId`, `titleSignature`, `parsedYear`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_subtitle_cache_lastUsedAt` ON `subtitle_cache` (`lastUsedAt`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_subtitle_link_cacheId` ON `subtitle_link` (`cacheId`)
@@ -1423,31 +1429,55 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	SELECT * FROM metadata_cache WHERE key IN (:keys)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	SELECT * FROM metadata_match WHERE localKey = :localKey LIMIT 1
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	SELECT * FROM metadata_match WHERE localKey IN (:keys)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(:excluded)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) >
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(:excludedCategoryIds))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(:sourceIds) AND m.categoryId IS NOT NULL GROUP BY m.categoryId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) >
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(SELECT rowid FROM movies_fts WHERE movies_fts MATCH :ftsQuery)
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (year = :year OR parsedYear = :year OR (year IS NULL AND parsedYear IS NULL))
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (year = :year OR parsedYear = :year) AND id != :excludeId ORDER BY sourceId ASC, sortOrder ASC LIMIT 8
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND f.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND h.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	0 AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE h.profileId = :profileId AND h.mediaType = 'MOVIE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	0 AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE m.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE f.profileId = :profileId AND
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	:categoryId GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	= m.titleKey WHERE m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	>= 2 AND c.yearCount = 1 THEN m.titleKey || '|' || c.soleYear WHEN length(m.titleKey) >= 2 AND c.yearCount
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND ((:year IS NOT NULL AND COALESCE(year, parsedYear) = :year)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (:categoryId IS NULL OR categoryId = :categoryId)
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%')
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND id != :excludeId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND id IN (SELECT rowid FROM movies_fts WHERE movies_fts MATCH :ftsQuery) ORDER BY nameKey ASC, name ASC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND id IN (SELECT rowid FROM movies_fts WHERE movies_fts MATCH :query) ORDER BY nameKey ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) GROUP BY titleKey
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE m.categoryId = :categoryId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	DELETE FROM favorites WHERE mediaType = 'MOVIE' AND itemId IN (
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	DELETE FROM movies WHERE sourceId = :sourceId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	DELETE FROM movies WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	DELETE FROM movies WHERE sourceId = :sourceId AND remoteId IS NULL
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	DELETE FROM playback_progress WHERE mediaType = 'MOVIE' AND itemId IN (
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	DELETE FROM watch_history WHERE mediaType = 'MOVIE' AND itemId IN (
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ELSE 'row|' || m.id END) FROM favorites f INNER JOIN movies m ON m.id = f.itemId LEFT JOIN (SELECT titleKey,
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ELSE 'row|' || m.id END) FROM movies m LEFT JOIN (SELECT titleKey, COUNT(DISTINCT COALESCE(year,
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ELSE 'row|' || m.id END) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId LEFT JOIN (SELECT
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	FROM movies m
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON
 3	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	INNER JOIN favorites f ON f.itemId = m.id AND f.mediaType = 'MOVIE'
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	INNER JOIN favorites f ON f.itemId = m.id AND f.mediaType = 'MOVIE' AND f.profileId = :profileId
 3	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	INNER JOIN watch_history h ON h.itemId = m.id AND h.mediaType = 'MOVIE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	IS NULL THEN m.titleKey || '|' ELSE 'row|' || m.id END) AS itemCount FROM movies m LEFT JOIN (SELECT
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	LEFT JOIN content_order o ON o.itemId = m.id AND o.profileId = :profileId AND o.mediaType = 'MOVIE' AND o.contextKey = :contextKey
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	LEFT JOIN watch_history h ON h.itemId = m.id AND h.mediaType = 'MOVIE' AND h.profileId = :profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies
 9	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	OR (:includeYearless AND COALESCE(year, parsedYear) IS NULL))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC LIMIT :limit
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY CASE WHEN year = :year OR parsedYear = :year THEN 0 ELSE 1 END, sourceId ASC, sortOrder ASC LIMIT 8
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY COALESCE(year, parsedYear) IS NULL, posterUrl IS NULL, sourceId ASC, sortOrder ASC LIMIT 32
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY COALESCE(year, parsedYear) IS NULL, posterUrl IS NULL, sourceId ASC, sortOrder ASC LIMIT 8
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY sortOrder ASC, name ASC, id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY sortOrder ASC, name ASC, id ASC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE categoryId = :categoryId AND nameKey LIKE '%' || :key || '%' ORDER BY addedAt DESC, sortOrder DESC, id DESC
@@ -1464,25 +1494,20 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId = :sourceId AND titleSignature = '' LIMIT :limit
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND nameKey = :nameKey
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY addedAt DESC, sortOrder DESC, id DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND titleKey = :titleKey AND id != :excludeId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND titleSignature = :signature
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY addedAt DESC, sortOrder DESC, id DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY rating DESC, name ASC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT :titleKey AS titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(*) FROM movies WHERE sourceId = :sourceId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(*) FROM movies WHERE sourceId = :sourceId AND titleSignature = ''
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(DISTINCT CASE WHEN m.titleSignature <> '' AND m.parsedYear IS NOT NULL THEN m.titleSignature || '|' || m.parsedYear ELSE 'row|' || m.id END) FROM favorites f INNER JOIN movies m ON m.id = f.itemId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(DISTINCT CASE WHEN m.titleSignature <> '' AND m.parsedYear IS NOT NULL THEN m.titleSignature || '|' || m.parsedYear ELSE 'row|' || m.id END) FROM favorites f INNER JOIN movies m ON m.id = f.itemId WHERE f.profileId = :profileId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(DISTINCT CASE WHEN m.titleSignature <> '' AND m.parsedYear IS NOT NULL THEN m.titleSignature || '|' || m.parsedYear ELSE 'row|' || m.id END) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(DISTINCT CASE WHEN m.titleSignature <> '' AND m.parsedYear IS NOT NULL THEN m.titleSignature || '|' || m.parsedYear ELSE 'row|' || m.id END) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId WHERE h.profileId = :profileId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM movies WHERE categoryId = :categoryId
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM movies WHERE sourceId IN (:sourceIds)
+7	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT COUNT(DISTINCT CASE WHEN length(m.titleKey) >= 2 AND COALESCE(m.year, m.parsedYear) IS NOT NULL THEN
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT categoryId, COUNT(*) AS itemCount FROM movies WHERE sourceId = :sourceId AND categoryId IS NOT NULL GROUP BY categoryId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT categoryId, COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) AS itemCount FROM movies
 6	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT dup.id FROM movies dup JOIN movies rep
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT id, sourceId, categoryId, name, year, remoteId, sortOrder, canonicalTitle,
 7	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT m.* FROM movies m
@@ -1490,11 +1515,16 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT m.* FROM movies m INNER JOIN slots sl ON sl.id = m.id ORDER BY sl.slot, sl.grp, sl.tie
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT m.* FROM movies m INNER JOIN slots sl ON sl.id = m.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT m.* FROM movies m INNER JOIN watch_history h ON h.itemId = m.id AND h.mediaType = 'MOVIE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT m.categoryId AS categoryId, COUNT(DISTINCT CASE WHEN length(m.titleKey) >= 2 AND COALESCE(m.year,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT remoteId FROM movies WHERE sourceId = :sourceId AND categoryId = :categoryId AND remoteId IS NOT NULL
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT remoteId FROM movies WHERE sourceId = :sourceId AND categoryId IN (:categoryIds) AND remoteId IS NOT NULL
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT remoteId FROM movies WHERE sourceId = :sourceId AND remoteId IS NOT NULL
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT remoteId, id, contentHash, sortOrder FROM movies WHERE sourceId = :sourceId AND remoteId IS NOT NULL
 3	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT rep.id FROM movies dup JOIN movies rep
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN favorites f ON f.itemId = id AND f.mediaType = 'MOVIE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN watch_history h ON h.itemId = id AND h.mediaType = 'MOVIE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies WHERE sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	UPDATE OR IGNORE favorites SET itemId = (
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	UPDATE OR IGNORE playback_progress SET itemId = (
@@ -1506,24 +1536,42 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE dup.id = playback_progress.itemId)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE dup.id = watch_history.itemId)
 6	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE dup.id IN (:ids))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE f.profileId = :profileId AND f.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE f.profileId = :profileId AND m.sourceId IN (:sourceIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE f.profileId = :profileId AND m.sourceId IN (:sourceIds) AND m.nameKey LIKE '%' || :key || '%' ORDER BY f.addedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE f.profileId = :profileId AND sourceId IN (:sourceIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE f.profileId = :profileId ORDER BY f.addedAt DESC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE h.profileId = :profileId AND h.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE h.profileId = :profileId AND m.sourceId IN (:sourceIds) AND m.nameKey LIKE '%' || :key || '%' ORDER BY h.watchedAt DESC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE h.profileId = :profileId AND m.sourceId IN (:sourceIds) ORDER BY h.watchedAt DESC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE h.profileId = :profileId AND m.sourceId IN (:sourceIds) ORDER BY h.watchedAt DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE h.profileId = :profileId AND sourceId IN (:sourceIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE h.profileId = :profileId ORDER BY h.watchedAt DESC LIMIT :limit
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE m.categoryId = :categoryId),
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE m.sourceId IN (:sourceIds) AND h.itemId IS NULL ORDER BY f.addedAt DESC LIMIT :limit
 3	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE mediaType = 'MOVIE' AND itemId IN (
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE sourceId = :sourceId AND id IN
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE sourceId = :sourceId AND titleSignature IN (:titleSignatures)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY categoryId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WHERE sourceId IN (:sourceIds) AND titleKey = :titleKey
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	WITH base AS (SELECT m.id AS id, m.sortOrder AS so, m.name AS nm, m.nameKey AS nk, 0 AS mp, o.position AS pos
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	c.titleKey = m.titleKey WHERE f.profileId = :profileId AND f.mediaType = 'MOVIE' AND m.sourceId IN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	categoryId, titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	categoryId, titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year,
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	f.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	h.profileId = :profileId AND h.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	h2.profileId = :profileId AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	h2.profileId = :profileId AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year,
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	m.parsedYear) IS NOT NULL THEN m.titleKey || '|' || COALESCE(m.year, m.parsedYear) WHEN length(m.titleKey)
+7	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	m.titleKey || '|' || COALESCE(m.year, m.parsedYear) WHEN length(m.titleKey) >= 2 AND c.yearCount = 1 THEN
+7	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	m.titleKey || '|' || c.soleYear WHEN length(m.titleKey) >= 2 AND c.yearCount IS NULL THEN m.titleKey || '|'
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	movies INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'MOVIE' WHERE f2.profileId = :profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	parsedYear)) AS soleYear FROM movies WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies WHERE categoryId =
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies WHERE sourceId IN
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	soleYear FROM movies INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'MOVIE' WHERE
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	titleSignature, parsedYear, providerLanguage, qualityRank, advertisedCapabilities FROM movies
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	yearCount >= 1) c ON c.categoryId = m.categoryId AND c.titleKey = m.titleKey WHERE m.sourceId IN
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/PlaybackPrefsDao.kt	AND audioLang IS NULL AND subtitleLang IS NULL
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/PlaybackPrefsDao.kt	DELETE FROM playback_prefs WHERE sourceId = :sourceId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/PlaybackPrefsDao.kt	DELETE FROM playback_prefs WHERE zoomMode IS NULL AND volumeBoost IS NULL
@@ -1564,6 +1612,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	(mediaType = 'SERIES' AND itemId NOT IN (SELECT id FROM series))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	)
 4	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	AND itemId IN (SELECT id FROM episodes WHERE seriesId = :seriesId)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	AND itemId IN (SELECT id FROM episodes WHERE seriesId IN (:seriesIds))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	COALESCE(c.name, m.name, s.name) AS name,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	COALESCE(c.remoteId, m.remoteId, s.remoteId, e.remoteId) AS remoteId,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	COALESCE(c.sourceId, m.sourceId, s.sourceId, episodeSeries.sourceId) AS sourceId,
@@ -1585,7 +1634,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	ORDER BY updatedAt DESC LIMIT 1
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	SELECT * FROM playback_progress
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	SELECT * FROM playback_progress WHERE profileId = :profileId
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	SELECT * FROM playback_progress WHERE profileId = :profileId AND mediaType = 'EPISODE'
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	SELECT * FROM playback_progress WHERE profileId = :profileId AND mediaType = 'EPISODE'
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	SELECT * FROM playback_progress WHERE profileId = :profileId AND mediaType = 'MOVIE'
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	SELECT * FROM playback_progress WHERE profileId = :profileId AND mediaType = :type
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	SELECT * FROM playback_progress WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId
@@ -1622,12 +1671,30 @@
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	SELECT * FROM programme_reminders ORDER BY startMs ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	SELECT * FROM programme_reminders WHERE id = :id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	SELECT * FROM programme_reminders WHERE profileId = :profileId ORDER BY startMs ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(:excluded)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) >
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(:excludedCategoryIds))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(:sourceIds) AND s.categoryId IS NOT NULL GROUP BY s.categoryId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) >
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(SELECT rowid FROM series_fts WHERE series_fts MATCH :ftsQuery)
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE h.profileId = :profileId AND h.mediaType = 'SERIES'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE s.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE f.profileId = :profileId AND
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	:categoryId GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	= s.titleKey WHERE s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	>= 2 AND c.yearCount = 1 THEN s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND ((:year IS NOT NULL AND COALESCE(year, parsedYear) = :year)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (:categoryId IS NULL OR categoryId = :categoryId)
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%')
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND id IN (SELECT rowid FROM series_fts WHERE series_fts MATCH :ftsQuery) ORDER BY nameKey ASC, name ASC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND id IN (SELECT rowid FROM series_fts WHERE series_fts MATCH :query) ORDER BY nameKey ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) GROUP BY titleKey
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE s.categoryId = :categoryId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	DELETE FROM episodes WHERE id IN (:ids)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	DELETE FROM episodes WHERE seriesId = :seriesId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	DELETE FROM seasons WHERE id IN (:ids)
@@ -1635,19 +1702,29 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	DELETE FROM series WHERE sourceId = :sourceId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	DELETE FROM series WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	DELETE FROM series WHERE sourceId = :sourceId AND remoteId IS NULL
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId LEFT JOIN (SELECT titleKey,
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ELSE 'row|' || s.id END) FROM series s LEFT JOIN (SELECT titleKey, COUNT(DISTINCT COALESCE(year,
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId LEFT JOIN (SELECT
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	FROM series s
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON
 3	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	INNER JOIN favorites f ON f.itemId = s.id AND f.mediaType = 'SERIES'
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	INNER JOIN favorites f ON f.itemId = s.id AND f.mediaType = 'SERIES' AND f.profileId = :profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	IS NULL THEN s.titleKey || '|' ELSE 'row|' || s.id END) AS itemCount FROM series s LEFT JOIN (SELECT
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	LEFT JOIN content_order o ON o.itemId = s.id AND o.profileId = :profileId AND o.mediaType = 'SERIES' AND o.contextKey = :contextKey
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	LEFT JOIN watch_history h ON h.itemId = s.id AND h.mediaType = 'SERIES' AND h.profileId = :profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	MAX(COALESCE(year, parsedYear)) AS soleYear FROM series
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	OR (:includeYearless AND COALESCE(year, parsedYear) IS NULL))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY CASE WHEN seriesId = :firstSeriesId THEN 0 ELSE 1 END, seasonNumber ASC, episodeNumber ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY COALESCE(year, parsedYear) IS NULL, posterUrl IS NULL, sourceId ASC, sortOrder ASC LIMIT 8
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY sortOrder ASC, name ASC, id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY sortOrder ASC, name ASC, id ASC LIMIT :limit
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM episodes WHERE id = :id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM episodes WHERE seriesId = :seriesId AND remoteId = :remoteId LIMIT 1
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM episodes WHERE seriesId = :seriesId AND seasonNumber = :season AND episodeNumber = :episode LIMIT 1
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM episodes WHERE seriesId = :seriesId ORDER BY seasonNumber ASC, episodeNumber ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM episodes WHERE seriesId IN (:seriesIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM seasons WHERE seriesId = :seriesId ORDER BY seasonNumber ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE categoryId = :categoryId AND nameKey LIKE '%' || :key || '%' ORDER BY addedAt DESC, sortOrder DESC, id DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE categoryId = :categoryId AND nameKey LIKE '%' || :key || '%' ORDER BY sortOrder ASC, name ASC
@@ -1664,22 +1741,18 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY addedAt DESC, sortOrder DESC, id DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE sourceId IN (:sourceIds) AND titleKey = :titleKey AND id != :excludeId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE sourceId IN (:sourceIds) ORDER BY addedAt DESC, sortOrder DESC, id DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE sourceId IN (:sourceIds) ORDER BY rating DESC, name ASC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM series WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT :titleKey AS titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(*) FROM episodes WHERE seriesId = :seriesId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(*) FROM series WHERE sourceId = :sourceId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(*) FROM series WHERE sourceId = :sourceId AND titleSignature = ''
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId WHERE f.profileId = :profileId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId WHERE h.profileId = :profileId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM series WHERE categoryId = :categoryId
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM series WHERE sourceId IN (:sourceIds)
+7	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, s.parsedYear) IS NOT NULL THEN
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT COUNT(DISTINCT seasonNumber) FROM episodes WHERE seriesId = :seriesId AND seasonNumber > 0
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT categoryId, COUNT(*) AS itemCount FROM series WHERE sourceId = :sourceId AND categoryId IS NOT NULL GROUP BY categoryId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT categoryId, COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) AS itemCount FROM series
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT e.* FROM episodes e JOIN series s ON s.id = e.seriesId WHERE s.sourceId = :sourceId AND e.remoteId = :remoteId LIMIT 1
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT e.* FROM episodes e JOIN series s ON s.id = e.seriesId WHERE s.sourceId = :sourceId AND e.remoteId IN (:remoteIds)
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT id, sourceId, categoryId, name, year, remoteId, sortOrder, canonicalTitle,
@@ -1692,32 +1765,55 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT s.* FROM series s INNER JOIN slots sl ON sl.id = s.id ORDER BY sl.slot, sl.grp, sl.tie
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT s.* FROM series s INNER JOIN slots sl ON sl.id = s.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit
 3	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT s.* FROM series s INNER JOIN watch_history h ON h.itemId = s.id AND h.mediaType = 'SERIES'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT s.categoryId AS categoryId, COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year,
 1	protocol	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT seriesId, COUNT(*) AS seasonCount FROM episodes
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT seriesId, COUNT(DISTINCT seasonNumber) AS seasonCount FROM episodes
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN favorites f ON f.itemId = id AND f.mediaType = 'SERIES'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN watch_history h ON h.itemId = id AND h.mediaType = 'SERIES'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series WHERE sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	UPDATE series SET episodesSyncedAt = 0 WHERE sourceId = :sourceId AND episodesSyncedAt != 0
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	UPDATE series SET episodesSyncedAt = :at WHERE id = :seriesId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	UPDATE series SET sortOrder = :sortOrder WHERE id = :id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	UPDATE series SET sortOrder = sortOrder + :delta WHERE sourceId = :sourceId AND sortOrder BETWEEN :fromSortOrder AND :toSortOrder
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	UPDATE series SET sortOrder = sortOrder - :parked WHERE sourceId = :sourceId AND sortOrder >= :parked / 2
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE f.profileId = :profileId AND f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE f.profileId = :profileId AND s.sourceId IN (:sourceIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE f.profileId = :profileId AND s.sourceId IN (:sourceIds) AND s.nameKey LIKE '%' || :key || '%' ORDER BY f.addedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE f.profileId = :profileId AND sourceId IN (:sourceIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE f.profileId = :profileId ORDER BY f.addedAt DESC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE h.profileId = :profileId AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE h.profileId = :profileId AND s.sourceId IN (:sourceIds) AND s.nameKey LIKE '%' || :key || '%' ORDER BY h.watchedAt DESC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE h.profileId = :profileId AND s.sourceId IN (:sourceIds) ORDER BY h.watchedAt DESC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE h.profileId = :profileId AND s.sourceId IN (:sourceIds) ORDER BY h.watchedAt DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE h.profileId = :profileId AND sourceId IN (:sourceIds)
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE s.categoryId = :categoryId),
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE s.sourceId IN (:sourceIds) AND h.itemId IS NULL ORDER BY f.addedAt DESC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE seriesId IN (:seriesIds) AND seasonNumber > 0 GROUP BY seriesId
 1	protocol	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE seriesId IN (:seriesIds) GROUP BY seriesId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE sourceId = :sourceId AND id IN
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE sourceId = :sourceId AND titleSignature IN (:titleSignatures)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY categoryId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WHERE sourceId IN (:sourceIds) AND titleKey = :titleKey
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	WITH base AS (SELECT s.id AS id, s.sortOrder AS so, s.name AS nm, s.nameKey AS nk, 0 AS mp, o.position AS pos
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	c.titleKey = s.titleKey WHERE f.profileId = :profileId AND f.mediaType = 'SERIES' AND s.sourceId IN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	categoryId, titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	categoryId, titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year,
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	h.profileId = :profileId AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	h2.profileId = :profileId AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	h2.profileId = :profileId AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year,
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	parsedYear)) AS soleYear FROM series WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series WHERE categoryId =
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series WHERE sourceId IN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	s.parsedYear) IS NOT NULL THEN s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey)
+7	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN
+7	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|'
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	series INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'SERIES' WHERE
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	titleSignature, parsedYear, providerLanguage, qualityRank, advertisedCapabilities FROM series
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	yearCount >= 1) c ON c.categoryId = s.categoryId AND c.titleKey = s.titleKey WHERE s.sourceId IN
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesSortOrderDao.kt	AND seriesId NOT IN (SELECT id FROM series)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesSortOrderDao.kt	DELETE FROM series_sort_order WHERE profileId = :profileId AND seriesId = :seriesId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesSortOrderDao.kt	DELETE FROM series_sort_order WHERE seriesId NOT IN (SELECT id FROM series)
@@ -1808,12 +1904,12 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/CatalogBackfillEntities.kt	id
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/CatalogBackfillEntities.kt	mediaType
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/CatalogBackfillEntities.kt	sourceId
-4	empty	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	\0
-7	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	''
+5	empty	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	\0
+9	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	''
 7	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	0
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	addedAt
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	categories
-13	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	categoryId
+15	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	categoryId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	channels
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	epgChannelId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	episodes
@@ -1823,7 +1919,7 @@
 11	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	name
 8	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	nameKey
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	number
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	parsedYear
+6	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	parsedYear
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	rating
 5	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	remoteId
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	seasonId
@@ -1831,7 +1927,8 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	series
 5	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	seriesId
 10	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	sortOrder
-23	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	sourceId
+25	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	sourceId
+4	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	titleKey
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	titleSignature
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/EpgEntities.kt	0
 3	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/EpgEntities.kt	epgChannelId
@@ -2874,8 +2971,8 @@
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$base$codigo
 2	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$dominio/
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$dominio/index.php?app=videobox&module=video&controller=view&do=playerData&id=$id
-1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.id}:${parsed.audio}
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.esquema}://${parsed.id} (${parsed.audio}) não resolveu em nenhum domínio/host
+1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.id}:${parsed.audio}
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	&
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	&amp;
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	(?i)^(mega|gold)://(\\d+)(?:\\?(.*))?$
@@ -5878,6 +5975,7 @@
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	megafilmeshd1:// sem resolvedor: $storedUrl
 2	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	pobreflix://
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	pobreflix:// sem resolvedor: $storedUrl
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolução estourou ${schemeBudgetMs}ms: ${storedUrl.substringBefore('?')}
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolveCatchup is Stalker-only
 2	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix://
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix:// sem resolvedor: $storedUrl
@@ -8158,6 +8256,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	watchdog T_OPEN — catch-up as HLS did not open in ${elapsed}ms, asking for MPEG-TS
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	watchdog T_OPEN — no FILE_LOADED after ${elapsed}ms, HARD-RESETTING mpv
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	watchdog T_OPEN — no FILE_LOADED after ${elapsed}ms, silent hard-reset + retry
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	watchdog T_STALL — buffering with a stuck clock for ${FilmWatchdog.STALLED_BUFFERING_MS}ms, surfacing error for failover
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	watchdog — archive froze twice on mpv, handing to ExoPlayer
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	watchdog — archive loaded but never produced a picture ('$raw')
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	watchdog — frozen on the first frame for ${watchdog.stillForMs}ms, silent hard-reset + retry
