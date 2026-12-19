@@ -617,7 +617,16 @@ class DownloadEngine(
                 HttpClient.DEFAULT_USER_AGENT
             }
         val url = withContext(Dispatchers.IO) { streamUrlResolver.resolve(source, d.streamUrl, vod = true, episode = episode, movieId = movieId) }
-        return Resolved(url, ua, sourceId, max)
+        // A scheme-resolved CDN may refuse the player UA by name (mxcontent.net behind
+        // mega:// answers VLC 403, a browser 206) — same identity rule as playback.
+        val fetchUa = if (source?.userAgent.isNullOrBlank() &&
+            source?.type != tv.own.owntv.core.model.SourceType.STALKER
+        ) {
+            HttpClient.userAgentFor(url, null)
+        } else {
+            ua
+        }
+        return Resolved(url, fetchUa, sourceId, max)
     }
 
     /** Keep the real partial byte count — a 90%-then-failed download showing 0 bytes is misleading,

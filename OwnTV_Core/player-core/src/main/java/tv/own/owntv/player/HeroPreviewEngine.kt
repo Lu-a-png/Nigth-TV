@@ -138,6 +138,7 @@ class HeroPreviewEngine(
         // the live and VOD engines.
         val effectiveUa = tv.own.owntv.core.network.StreamHeaders.userAgentOf(headers)
             ?: userAgent?.takeIf { it.isNotBlank() }
+            ?: HttpClient.FALLBACK_USER_AGENT.takeIf { LiveStreamQuirks.blocksDefaultUserAgent(url) }
             ?: HttpClient.DEFAULT_USER_AGENT
         val requestHeaders = headers.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
         currentUrl = url

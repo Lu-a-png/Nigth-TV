@@ -6263,6 +6263,32 @@ class OwnTVPlayer(
                         loadUrl(catchupAlt, currentMetaSnapshot(), isLiveContent, 0L, resetRetries = false)
                     }
                 }
+                // A refusal that smells like identity — HTTP 401/403, or a VOD "Failed to open"
+                // with no status in the text (mpv hides the 403 some CDNs answer the VLC UA
+                // with; mxcontent.net behind mega://, measured 2026-12-19) — changes identity
+                // FIRST, before identical repeats and decoder rungs burn the failover budget
+                // re-asking a server that already said no to this User-Agent.
+                else if (currentUserAgent == null && !item.triedUaFallback &&
+                    currentUrl?.let { !LiveStreamQuirks.blocksDefaultUserAgent(it) } == true &&
+                    ladderRungUseful(LadderRung.UA_RETRY, load.lastMpvError, isLiveContent) &&
+                    (httpStatusOf(load.lastMpvError).let { it == 401 || it == 403 } ||
+                        (!isLiveContent && load.lastMpvError?.contains("Failed to open", ignoreCase = true) == true))
+                ) {
+                    item.triedUaFallback = true
+                    currentUserAgent = HttpClient.FALLBACK_USER_AGENT
+                    item.uaFallbackPending = true
+                    item.forceFullProbe = true
+                    android.util.Log.w(TAG, "playback refused — retrying once as ${HttpClient.FALLBACK_USER_AGENT}")
+                    _buffering.value = true
+                    delay(FALLBACK_RETRY_DELAY_MS)
+                    val uaUrl = currentUrl
+                    if (gen == loadGeneration && uaUrl != null) {
+                        loadUrl(
+                            uaUrl, currentMetaSnapshot(),
+                            isLiveContent, if (isLiveContent) 0L else _position.value, resetRetries = false,
+                        )
+                    }
+                }
                 // The stream didn't start. Silently retry a few times with exponential backoff
                 // before surfacing the error — handles transient failures (cold-boot decoder-busy,
                 // a provider 5xx, the first-play surface race) so the user rarely sees an error.

@@ -538,7 +538,9 @@ object LiveStreamQuirks {
      */
     fun rememberBlocksDefaultUserAgent(url: String) = learn(ProviderLessons.Kind.BLOCKS_DEFAULT_UA, url)
 
-    fun blocksDefaultUserAgent(url: String): Boolean = hostKey(url) in uaBlockingHosts
+    fun blocksDefaultUserAgent(url: String): Boolean =
+        hostKey(url) in uaBlockingHosts ||
+            tv.own.owntv.core.network.HttpClient.knownBlocksDefaultUserAgent(url)
 
     /**
      * Record that ExoPlayer refused this panel's TLS certificate (self-signed, expired, or for another

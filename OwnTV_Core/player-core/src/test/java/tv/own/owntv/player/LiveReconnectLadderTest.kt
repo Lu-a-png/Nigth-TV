@@ -223,6 +223,13 @@ class LiveReconnectLadderTest {
         assertTrue(useful(OwnTVPlayer.LadderRung.UA_RETRY, "ffmpeg: http: HTTP error 403 Forbidden"))
         assertFalse(useful(OwnTVPlayer.LadderRung.UA_RETRY, "ffmpeg: http: HTTP error 404 Not Found"))
         assertFalse(useful(OwnTVPlayer.LadderRung.UA_RETRY, "ffmpeg: http: HTTP error 410 Gone"))
+        // A VOD "Failed to open" with no status in the text can hide a UA refusal
+        // (mxcontent.net behind mega://): the identity rung stays useful for films.
+        assertTrue(
+            OwnTVPlayer.ladderRungUseful(
+                OwnTVPlayer.LadderRung.UA_RETRY, "Failed to open https://s1.mxcontent.net/v.mp4", live = false,
+            ),
+        )
         // Busy, server-side and non-HTTP failures keep the whole ladder.
         for (e in listOf("ffmpeg: http: HTTP error 458 <none>", "ffmpeg: http: HTTP error 503 Unavailable",
             "ffmpeg/demuxer: mpegts: Invalid data found", null)) {

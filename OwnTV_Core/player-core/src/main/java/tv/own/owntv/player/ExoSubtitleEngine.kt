@@ -320,6 +320,28 @@ class ExoSubtitleEngine(
             // Network / source / DRM errors are NOT retried here: a different decoder cannot fix them,
             // and mpv (with its own retry ladder and different HTTP stack) is the better next step.
             val url = currentUrl
+            // A 401/403 before the film started, with no configured UA: one retry under the
+            // browser identity, mirroring mpv's UA_RETRY rung — some CDNs (mxcontent.net
+            // behind mega://, measured 2026-12-19) refuse the VLC UA by name and serve the
+            // identical URL to a browser. Learned panel-wide so the next film starts right.
+            // A configured UA is the user's decision and is never second-guessed.
+            val httpCode = generateSequence(error as Throwable?) { it.cause }.take(16)
+                .filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>()
+                .firstOrNull()?.responseCode
+            val p0 = player
+            if (p0 != null && url != null && !uaFallbackTried &&
+                (httpCode == 401 || httpCode == 403) &&
+                StreamHeaders.userAgentOf(httpHeaders) == null &&
+                userAgent.isNullOrBlank() &&
+                !LiveStreamQuirks.blocksDefaultUserAgent(url)
+            ) {
+                uaFallbackTried = true
+                LiveStreamQuirks.rememberBlocksDefaultUserAgent(url)
+                android.util.Log.w(TAG, "HTTP $httpCode — retrying once as ${HttpClient.FALLBACK_USER_AGENT}")
+                applyRequestHeaders(url)
+                p0.prepare()
+                return
+            }
             // A film whose connection dropped after it had started is reopened where it stopped,
             // on this engine, within Settings → Reconnect attempts: the same budget and the same
             // "a minute of playback earns it back" rule as mpv. Before, the drop went straight to mpv
@@ -414,7 +436,8 @@ class ExoSubtitleEngine(
 
         // Applied per item, before prepare: the factory is created once but each load builds a fresh
         // data source from it, so a changed UA/header set takes effect without rebuilding the player.
-        applyRequestHeaders()
+        uaFallbackTried = false
+        applyRequestHeaders(url)
 
         currentUrl = url
         reconnectsUsed = 0
@@ -610,6 +633,9 @@ class ExoSubtitleEngine(
     @Volatile var manifestType: tv.own.owntv.core.player.ManifestType? = null
     private var httpFactory: OkHttpDataSource.Factory? = null
 
+    /** This item already spent its one browser-identity retry after a 401/403 (see onPlayerError). */
+    private var uaFallbackTried = false
+
     /**
      * A film's load-error ladder: [FilmNetwork.EXO_LOAD_RETRIES] repeat, at most 1 s later.
      * Media3's stock policy (3 retries, backoff to 5 s) re-asks a server that already
@@ -629,10 +655,19 @@ class ExoSubtitleEngine(
             }
         }
 
-    private fun applyRequestHeaders() {
+    private fun applyRequestHeaders(url: String? = currentUrl) {
         val factory = httpFactory ?: return
         val perChannelUa = StreamHeaders.userAgentOf(httpHeaders)
-        factory.setUserAgent(perChannelUa ?: userAgent?.takeIf { it.isNotBlank() } ?: HttpClient.DEFAULT_USER_AGENT)
+        // A known UA-blocking CDN (mxcontent.net behind mega://) starts on the browser
+        // identity, and a host this engine learned the hard way (uaFallbackTried) keeps it.
+        val configured = perChannelUa ?: userAgent?.takeIf { it.isNotBlank() }
+        factory.setUserAgent(
+            when {
+                configured != null -> configured
+                uaFallbackTried -> HttpClient.FALLBACK_USER_AGENT
+                else -> HttpClient.userAgentFor(url, null)
+            },
+        )
         // Always set — an empty map clears the previous item's headers rather than leaking them.
         factory.setDefaultRequestProperties(httpHeaders.filterKeys { !it.equals("User-Agent", ignoreCase = true) })
     }

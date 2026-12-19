@@ -191,6 +191,32 @@ class HttpClient(private val client: OkHttpClient) {
          */
         const val FALLBACK_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+
+        /**
+         * CDNs measured refusing [DEFAULT_USER_AGENT] by name, so playback starts on
+         * [FALLBACK_USER_AGENT] instead of spending a failed open (and, in grouped
+         * failover, a whole reserve source) rediscovering it. mxcontent.net is the
+         * MixDrop CDN behind mega://|gold://: the resolver asks with a browser UA and
+         * gets the mp4, then the engines used to ask with the VLC UA and got 403 —
+         * measured 2026-12-19, same URL answering 206 to a Chrome UA. Suffix match:
+         * every shard host under the CDN shares the rule.
+         */
+        private val KNOWN_UA_BLOCKING_HOST_SUFFIXES = listOf("mxcontent.net")
+
+        /** True when [url]'s host is a known refuser of [DEFAULT_USER_AGENT] (see above). */
+        fun knownBlocksDefaultUserAgent(url: String): Boolean {
+            val host = url.substringAfter("://", url)
+                .substringBefore('/').substringBefore('?').substringAfterLast('@')
+                .substringBefore(':').lowercase()
+            return KNOWN_UA_BLOCKING_HOST_SUFFIXES.any { host == it || host.endsWith(".$it") }
+        }
+
+        /** The UA a fetch of [url] should send: the configured one wins, then the
+         *  fallback identity on a known UA-blocking host, else the default. */
+        fun userAgentFor(url: String?, configured: String?): String =
+            configured?.takeIf { it.isNotBlank() }
+                ?: FALLBACK_USER_AGENT.takeIf { url != null && knownBlocksDefaultUserAgent(url) }
+                ?: DEFAULT_USER_AGENT
         private const val RETRY_DELAY_MS = 750L
         private const val MAX_RETRY_DELAY_MS = 3_000L
 

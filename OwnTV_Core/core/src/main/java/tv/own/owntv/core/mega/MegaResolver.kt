@@ -82,17 +82,26 @@ class MegaResolver(private val http: HttpClient) {
         return destino
     }
 
-    /** Primário pelo esquema, reserva no outro domínio (mesmo id, banco provado igual). */
+    /** Último domínio que respondeu nesta sessão: um domínio em challenge do
+     *  Cloudflare (city, 2026-12-19) não deve custar uma tentativa morta por filme. */
+    @Volatile private var ultimoDominioBom: String? = null
+
+    /** Primário pelo esquema, reserva no outro domínio (mesmo id, banco provado igual);
+     *  o último domínio que respondeu vai primeiro. */
     private suspend fun resolverSemCache(parsed: Parsed): String {
-        val dominios = if (parsed.esquema == "gold") {
+        val porEsquema = if (parsed.esquema == "gold") {
             listOf(BASE_GOLD, BASE)
         } else {
             listOf(BASE, BASE_GOLD)
         }
+        val dominios = ultimoDominioBom?.let { bom -> listOf(bom) + porEsquema.filter { it != bom } }
+            ?: porEsquema
         var ultimoErro: Exception? = null
         for (dominio in dominios) {
             try {
-                return resolverNoDominio(dominio, parsed.id, parsed.audio)
+                val destino = resolverNoDominio(dominio, parsed.id, parsed.audio)
+                ultimoDominioBom = dominio
+                return destino
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
