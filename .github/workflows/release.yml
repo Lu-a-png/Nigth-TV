@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-        ref: ${{ github.ref_name }}
+          ref: ${{ github.ref_name }}
 
       - name: Versao a partir da tag
         id: ver
