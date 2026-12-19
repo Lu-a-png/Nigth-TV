@@ -837,10 +837,15 @@ class RecordingEngine(
      */
     private suspend fun resolveTarget(row: RecordingEntity): Pair<String, String> {
         val source = sourceDao.getById(row.sourceId)
-        if (source == null || !streamUrlResolver.needsResolve(source)) {
+        if (!streamUrlResolver.needsResolve(source, row.streamUrl)) {
             return row.streamUrl to (source?.userAgent?.takeIf { it.isNotBlank() } ?: HttpClient.DEFAULT_USER_AGENT)
         }
-        val ua = source.userAgent?.takeIf { it.isNotBlank() } ?: StalkerClient.DEFAULT_MAG_USER_AGENT
+        val ua = source?.userAgent?.takeIf { it.isNotBlank() }
+            ?: if (source?.type == tv.own.owntv.core.model.SourceType.STALKER) {
+                StalkerClient.DEFAULT_MAG_USER_AGENT
+            } else {
+                HttpClient.DEFAULT_USER_AGENT
+            }
         return streamUrlResolver.resolve(source, row.streamUrl, vod = false) to ua
     }
 

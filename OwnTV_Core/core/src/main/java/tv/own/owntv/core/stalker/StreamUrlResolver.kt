@@ -23,9 +23,32 @@ class StreamUrlResolver(
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
 ) {
-    /** True when this source needs play-time resolution (so callers can skip the work entirely). */
+    /** True when this source needs play-time resolution (so callers can skip the work entirely).
+     *  Source-only form, kept for the live tune logic whose decisions are about the portal, not
+     *  the item. Playback paths must use the URL-aware overload below. */
     fun needsResolve(source: SourceEntity?): Boolean =
         source?.type == SourceType.STALKER || source?.type == SourceType.NIGHT1
+
+    /**
+     * True when [storedUrl] must go through [resolve] before any engine/external app/downloader
+     * sees it. The URL's own scheme decides first: a `mega://` item needs resolving wherever it
+     * lives — a Night1 block, an M3U duplicate line merged as a reserve source, a twin copied
+     * from another playlist — because grouping moves URLs across source types, so gating on the
+     * row's source type alone handed the raw `mega://` to the player ("protocol unsupported" on
+     * both engines) whenever the representative row belonged to a plain M3U source. A future
+     * scheme resolver registers its scheme here and every playback path picks it up.
+     */
+    fun needsResolve(source: SourceEntity?, storedUrl: String): Boolean =
+        isSchemeUrl(storedUrl) || needsResolve(source)
+
+    /** True for a stored URL that is not playable as-is and carries its own resolver scheme. */
+    fun isSchemeUrl(storedUrl: String): Boolean =
+        storedUrl.startsWith("mega://", ignoreCase = true)
+
+    /** Container extension a scheme URL resolves to (mega:// → mp4), for download file names;
+     *  null when [storedUrl] is a plain URL whose own extension applies. */
+    fun schemeContainerExt(storedUrl: String): String? =
+        if (isSchemeUrl(storedUrl)) "mp4" else null
 
     /**
      * Resolve [storedUrl] to a playable URL. For Stalker this is a fresh `create_link`; for anything
@@ -37,16 +60,22 @@ class StreamUrlResolver(
      * (their embedded token is static); for placeholder-cmd portals it's a brand-new `create_link`.
      */
     suspend fun resolve(
-        source: SourceEntity,
+        /** Null when the row's source is gone: scheme URLs still resolve, plain URLs pass through. */
+        source: SourceEntity?,
         storedUrl: String,
         vod: Boolean = false,
         episode: Int? = null,
         /** A film's portal id: its file is looked up first, as a MAG box does (see [filmFileCmd]). */
         movieId: String? = null,
     ): String {
-        // mega:// (Night1): token fresco resolvido no próprio aparelho.
-        if (megaResolver?.isMega(storedUrl) == true) return megaResolver.resolve(storedUrl)
-        if (source.type != SourceType.STALKER) return storedUrl
+        // mega:// (Night1): token fresco resolvido no próprio aparelho. Scheme first, whatever
+        // source type the row carries (see needsResolve) — and never hand the raw scheme URL
+        // onward if no resolver is wired: that only resurfaces as a player protocol error.
+        if (isSchemeUrl(storedUrl)) {
+            val mega = megaResolver ?: throw java.io.IOException("mega:// sem resolvedor: $storedUrl")
+            return mega.resolve(storedUrl)
+        }
+        if (source == null || source.type != SourceType.STALKER) return storedUrl
         StalkerClient.parseVodEpisodeRef(storedUrl)?.let { return resolveVodEpisode(source, it, episode) }
         // Many portals embed the full playable URL right in the channel cmd — play it as-is. Only a
         // placeholder cmd (localhost / no query) needs create_link (which on the former kind blanks

@@ -1089,7 +1089,9 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CatalogBackfillDao.kt	UPDATE catalog_backfill SET done = 1, nextPage = lastPage + 1 WHERE sourceId = :sourceId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CatalogBackfillDao.kt	UPDATE catalog_backfill SET nextPage = :nextPage WHERE sourceId = :sourceId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	AND NOT EXISTS (SELECT 1 FROM movies WHERE movies.categoryId = categories.id)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	AND NOT EXISTS (SELECT 1 FROM series WHERE series.categoryId = categories.id)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	DELETE FROM categories WHERE sourceId = :sourceId AND mediaType = 'MOVIE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	DELETE FROM categories WHERE sourceId = :sourceId AND mediaType = 'SERIES'
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	DELETE FROM categories WHERE sourceId = :sourceId AND mediaType = :type
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	DELETE FROM categories WHERE sourceId = :sourceId AND mediaType = :type AND remoteId IN (:remoteIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	JOIN sources ON sources.id = categories.sourceId
@@ -1423,9 +1425,11 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	SELECT * FROM metadata_match WHERE localKey IN (:keys)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(SELECT rowid FROM movies_fts WHERE movies_fts MATCH :ftsQuery)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (year = :year OR parsedYear = :year OR (year IS NULL AND parsedYear IS NULL))
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (year = :year OR parsedYear = :year) AND id != :excludeId ORDER BY sourceId ASC, sortOrder ASC LIMIT 8
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND f.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND h.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND id != :excludeId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND id IN (SELECT rowid FROM movies_fts WHERE movies_fts MATCH :ftsQuery) ORDER BY nameKey ASC, name ASC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND id IN (SELECT rowid FROM movies_fts WHERE movies_fts MATCH :query) ORDER BY nameKey ASC, name ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	DELETE FROM favorites WHERE mediaType = 'MOVIE' AND itemId IN (
@@ -1443,6 +1447,7 @@
 9	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY CASE WHEN year = :year OR parsedYear = :year THEN 0 ELSE 1 END, sourceId ASC, sortOrder ASC LIMIT 8
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY sortOrder ASC, name ASC, id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	ORDER BY sortOrder ASC, name ASC, id ASC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE categoryId = :categoryId AND nameKey LIKE '%' || :key || '%' ORDER BY addedAt DESC, sortOrder DESC, id DESC
@@ -1463,6 +1468,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY addedAt DESC, sortOrder DESC, id DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND titleSignature = :signature
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY addedAt DESC, sortOrder DESC, id DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY rating DESC, name ASC
@@ -3205,6 +3211,116 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/M3uParser.kt	url-tvg
 2	protocol	core/src/main/java/tv/own/owntv/core/parser/M3uParser.kt	vod
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/M3uParser.kt	x-tvg-url
+2	empty	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	\0
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	+18
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	18+
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Adulto
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Animação
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Aventura
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Ação
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Biografia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Comédia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Crime
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Documentário
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Drama
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Esporte
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Família
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Fantasia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Faroeste
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Ficção Científica
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Game Show
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Guerra
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	História
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Mistério
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Musical
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Música
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Notícias
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Reality
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Romance
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Sem categoria
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Suspense
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Talk Show
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	Terror
+1	regex	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	\\p{Mn}+
+1	regex	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	\\s+
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	acao
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	action
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	adult
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	adulto
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	adultos
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	adults
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	adventure
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	animacao
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	animation
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	aventura
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	biografia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	biography
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	biopic
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	comedia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	comedy
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	crime
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	desenho
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	desenho animado
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	documentario
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	documentary
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	drama
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	erotic
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	erotica
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	eroticas
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	erotico
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	eroticos
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	esporte
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	esportes
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	familia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	familiar
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	family
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	fantasia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	fantasy
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	faroeste
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	ficcao cientifica
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	game show
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	gameshow
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	guerra
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	historia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	historical
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	historico
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	history
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	horror
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	jornalismo
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	misterio
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	music
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	musica
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	musical
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	mystery
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	news
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	noticia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	noticias
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	policial
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	porn
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	porno
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	pornografia
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	pornography
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	reality
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	reality show
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	reality tv
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	romance
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	sci fi
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	science fiction
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	scifi
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	sex
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	sexo
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	sexy
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	sport
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	sports
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	suspense
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	talk show
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	talkshow
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	terror
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	thriller
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	velho oeste
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	war
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	western
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	xxx
 2	empty	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	\0
 2	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	#
 1	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	%s S%02dE%02d
@@ -5872,13 +5988,16 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	${KEY_SEPARATOR}S${ep.season}E${ep.episode}
 1	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	${show.name.substringAfterLast(',').trim()}$KEY_SEPARATOR$group
 1	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	${show.name}$KEY_SEPARATOR$group
-2	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	${show.name}$KEY_SEPARATOR${show.group.orEmpty()}
+3	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	${show.name}$KEY_SEPARATOR${show.group.orEmpty()}
 1	regex	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	(?i)\\b(\\d{1,2})x(\\d{1,3})\\b
 1	regex	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	(?i)\\bS(\\d{1,4})\\s*[.\\-_ ]?\\s*E(\\d{1,4})\\b
 1	regex	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	(?i)\\bSeason\\s*(\\d{1,4})\\s*[.,:\\-_ ]*\\s*(?:Episode|Ep\\.?)\\s*(\\d{1,4})\\b
 2	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	/
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U categories flush sourceId=${s.id} rows=${pendingCategories.size} ms=${SystemClock.elapsedRealtime() - start}
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U channel flush sourceId=${s.id} rows=${channels.size} dbInserted=${upsert.inserted}
+1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U empty movie categories removed sourceId=${s.id} count=$emptyMovieCategories
+1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U empty series categories removed sourceId=${s.id} count=$emptySeriesCategories
+1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U genre-list rescue: ${rescued.size} row(s) relinked to their single-genre category
 3	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U live
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U movie flush sourceId=${s.id} rows=${movies.size} dbInserted=${upsert.inserted}
 3	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U movies

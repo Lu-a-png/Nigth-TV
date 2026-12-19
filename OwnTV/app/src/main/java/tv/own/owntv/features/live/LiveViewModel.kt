@@ -1826,9 +1826,9 @@ class LiveViewModel(
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, channel.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, channel.categoryId)) return@launch
             val source = withContext(Dispatchers.IO) { sourceDao.getById(channel.sourceId) }
-            val url = if (streamUrlResolver.needsResolve(source)) {
+            val url = if (streamUrlResolver.needsResolve(source, channel.streamUrl)) {
                 withContext(Dispatchers.IO) {
-                    runCatching { streamUrlResolver.resolve(source!!, channel.streamUrl) }
+                    runCatching { streamUrlResolver.resolve(source, channel.streamUrl) }
                         .onFailure { Log.w(TAG, "stalker resolve failed channelId=${channel.id}", it) }
                         .getOrNull()
                 } ?: return@launch

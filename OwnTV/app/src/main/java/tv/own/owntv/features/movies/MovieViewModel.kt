@@ -408,10 +408,7 @@ class MovieViewModel(
                 if (failure == null || player.isLiveContent) return@collect
                 val ref = playingRef ?: return@collect
                 if (ref.movie.id != failoverForId) return@collect
-                val next = failoverCandidates.getOrNull(failoverIndex) ?: return@collect
-                failoverIndex++
-                Log.d(TAG, "movie failover movieId=${ref.movie.id} source ${failoverIndex + 1}/${failoverCandidates.size + 1}")
-                play(next, startPositionMs = player.position.value, failover = true)
+                tryFailover(player.position.value)
             }
         }
         // Resolve the poster fallback for what is on screen. Debounced so a fast scroll issues one
@@ -686,20 +683,34 @@ class MovieViewModel(
 
     /** Stalker movies resolve to a real URL at play time; anything else returns streamUrl as-is.
      *  Null = resolve failed (portal/auth error), already reported — the caller should not start playback. */
-    private suspend fun resolvedUrlOrNull(movie: MovieEntity): String? {
+    private suspend fun resolvedUrlOrNull(movie: MovieEntity, reportFailure: Boolean = true): String? {
         if (tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(movie.streamUrl)) return null
         val source = sourceDao.getById(movie.sourceId)
-        if (!streamUrlResolver.needsResolve(source)) return movie.streamUrl
+        // URL-aware: a mega:// reserve/twin under a plain M3U representative must still resolve.
+        if (!streamUrlResolver.needsResolve(source, movie.streamUrl)) return movie.streamUrl
         return try {
-            streamUrlResolver.resolve(source!!, movie.streamUrl, vod = true, movieId = movie.remoteId)
+            streamUrlResolver.resolve(source, movie.streamUrl, vod = true, movieId = movie.remoteId)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "stalker resolve failed movieId=${movie.id}", e)
-            _openFailed.tryEmit(Unit)
+            Log.w(TAG, "stream resolve failed movieId=${movie.id}", e)
+            if (reportFailure) _openFailed.tryEmit(Unit)
             null
         }
     }
+
+    /** Walk to the next reserve source, if any. Used on terminal player failure AND on resolve
+     *  failure (a mega:// host that will not mint a link never reaches the player, so no player
+     *  error ever fires for it — the reserve has to be tried from here). */
+    private fun tryFailover(startPositionMs: Long): Boolean {
+        val next = failoverCandidates.getOrNull(failoverIndex) ?: return false
+        failoverIndex++
+        Log.d(TAG, "movie failover source ${failoverIndex + 1}/${failoverCandidates.size + 1}")
+        play(next, startPositionMs = startPositionMs, failover = true)
+        return true
+    }
+
+    private fun hasNextFailover(): Boolean = failoverCandidates.getOrNull(failoverIndex) != null
 
     /** Long-press "Play with external player" — always external, regardless of the global toggle. */
     fun playExternal(movie: MovieEntity) {
@@ -740,13 +751,29 @@ class MovieViewModel(
                     )
                 }
                 val year = movie.year ?: movie.parsedYear
+                val twinSources = ctx.value.sourceIds.ifEmpty { listOf(movie.sourceId) }
                 val twins = if (year == null) emptyList() else runCatching {
-                    movieDao.twinsByTitleYear(
-                        tv.own.owntv.core.database.entity.nameKeyOf(movie.name), year,
-                        ctx.value.sourceIds.ifEmpty { listOf(movie.sourceId) }, movie.id,
-                    )
-                }.getOrDefault(emptyList()).map { twin ->
-                    // Play the twin's stream, keep the representative's identity.
+                    // Normalized signature first (the grouping identity); raw nameKey only for
+                    // rows whose signature was never backfilled.
+                    if (movie.titleSignature.isNotBlank()) {
+                        movieDao.twinsBySignature(movie.titleSignature, year, twinSources, movie.id)
+                    } else {
+                        movieDao.twinsByTitleYear(
+                            tv.own.owntv.core.database.entity.nameKeyOf(movie.name), year,
+                            twinSources, movie.id,
+                        )
+                    }
+                }.getOrDefault(emptyList()).flatMap { twin ->
+                    // The twin, then its own reserve sources — a reserve hiding as a twin's
+                    // alternate is still a reserve. Identity stays the representative's.
+                    listOf(twin) + tv.own.owntv.core.content.AlternateSource.decode(twin.alternateSources)
+                        .map { alt ->
+                            twin.copy(
+                                streamUrl = alt.url, httpHeaders = alt.httpHeaders,
+                                drmConfig = alt.drmConfig, manifestType = alt.manifestType,
+                            )
+                        }
+                }.map { twin ->
                     twin.copy(id = movie.id, remoteId = movie.remoteId, alternateSources = null)
                 }
                 failoverCandidates = (alternates + twins).distinctBy { it.streamUrl }
@@ -762,7 +789,8 @@ class MovieViewModel(
             val jellyfin = tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(movie.streamUrl)
             if (!jellyfin && settings.externalPlayerMovies.first() && movie.drmConfig == null) {
                 Log.d(TAG, "play movieId=${movie.id} -> external player")
-                val url = resolvedUrlOrNull(movie) ?: return@launch
+                val url = resolvedUrlOrNull(movie, reportFailure = !hasNextFailover())
+                    ?: run { tryFailover(startPositionMs); return@launch }
                 val source = sourceDao.getById(movie.sourceId)
                 externalPlayerLauncher.launch(
                     url = url,
@@ -782,7 +810,9 @@ class MovieViewModel(
             val sourceUa = source?.userAgent
             // Stalker: mint the playable URL right before playback (create_link, type=vod). The stored
             // streamUrl stays the cmd — it's the item's identity (engine pins, downloads, history).
-            val playUrl = if (jellyfin) movie.streamUrl else resolvedUrlOrNull(movie) ?: return@launch
+            val playUrl = if (jellyfin) movie.streamUrl
+                else resolvedUrlOrNull(movie, reportFailure = !hasNextFailover())
+                    ?: run { tryFailover(startPositionMs); return@launch }
             Log.d(TAG, "play movieId=${movie.id} profile=$pid startPositionMs=$startPositionMs")
             val pinKey = tv.own.owntv.core.player.enginePinKey(movie.sourceId, "MOVIE", movie.remoteId)
             player.play(
@@ -802,9 +832,9 @@ class MovieViewModel(
                 // A Stalker create_link URL dies before a long film ends; give the player a way to
                 // mint a fresh one instead of retrying the expired link. Null for M3U/Xtream, which also
                 // clears any provider the previous item left on the player.
-                reconnectProvider = if (streamUrlResolver.needsResolve(source)) {
+                reconnectProvider = if (streamUrlResolver.needsResolve(source, movie.streamUrl)) {
                     tv.own.owntv.core.stalker.ReconnectUrlProvider {
-                        runCatching { streamUrlResolver.resolve(source!!, movie.streamUrl, vod = true, movieId = movie.remoteId) }
+                        runCatching { streamUrlResolver.resolve(source, movie.streamUrl, vod = true, movieId = movie.remoteId) }
                             .onFailure { Log.w(TAG, "stalker VOD reconnect resolve failed movieId=${movie.id}", it) }
                             .getOrNull()
                     }
@@ -863,7 +893,7 @@ class MovieViewModel(
                 posterUrl = movie.posterUrl,
                 streamUrl = movie.streamUrl,
                 relativeDir = MediaFolders.MOVIES,
-                fileName = "${StorageAccess.sanitize(movie.name)}.${movie.containerExt ?: StorageAccess.extOf(movie.streamUrl)}",
+                fileName = "${StorageAccess.sanitize(movie.name)}.${movie.containerExt ?: streamUrlResolver.schemeContainerExt(movie.streamUrl) ?: StorageAccess.extOf(movie.streamUrl)}",
             )
         }
     }

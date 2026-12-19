@@ -205,6 +205,18 @@ interface MovieDao {
     )
     suspend fun twinsByTitleYear(nameKey: String, year: Int, sourceIds: List<Long>, excludeId: Long): List<MovieEntity>
 
+    /** Twins by normalized title signature — the identity browse grouping/trending already use,
+     *  so "Pateta 2 (2000)" and "Pateta 2 - Dublado" twin where the raw nameKey never matched
+     *  and the reserve source was invisible to failover. A twin with no year at all is allowed
+     *  after exact-year twins (providers often omit it); a different year never twins. */
+    @Query(
+        "SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND titleSignature = :signature " +
+            "AND (year = :year OR parsedYear = :year OR (year IS NULL AND parsedYear IS NULL)) " +
+            "AND id != :excludeId " +
+            "ORDER BY CASE WHEN year = :year OR parsedYear = :year THEN 0 ELSE 1 END, sourceId ASC, sortOrder ASC LIMIT 8",
+    )
+    suspend fun twinsBySignature(signature: String, year: Int, sourceIds: List<Long>, excludeId: Long): List<MovieEntity>
+
     @Query("SELECT * FROM movies WHERE categoryId = :categoryId ORDER BY sortOrder ASC, name ASC")
     fun pagingByCategory(categoryId: Long): PagingSource<Int, MovieEntity>
 

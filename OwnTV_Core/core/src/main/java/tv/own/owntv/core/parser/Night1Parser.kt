@@ -26,6 +26,15 @@ import java.io.InputStream
  * de canais de mesmo nome do app as junta e troca de fonte sozinho), filme
  * entra como `type=movie` com grupo = gênero, e episódio como
  * `type=series` nomeado "Título S01E01".
+ *
+ * O gênero de filme/série é UMA categoria: geradores reais emitem a lista
+ * inteira (`genero: História, Guerra, Thriller`) e usar a string toda como
+ * grupo criava uma categoria por combinação — quase sempre com 1 título só.
+ * Quem escolhe o gênero que vira categoria é [Night1Genero] (prioridade do
+ * dono da lista, Adulto no topo); sem gênero declarado o título cai na pasta
+ * única "Sem categoria". A `categoria:` de canal é nome de pasta e vai
+ * inteira, vírgula incluída; canal sem categoria fica sem grupo (só em
+ * "Todos"), igual a um M3U sem `group-title`.
  */
 object Night1Parser {
 
@@ -186,12 +195,17 @@ object Night1Parser {
         }
     }
 
+    /** Grupo do bloco: canal mantém a categoria inteira; filme/série, a de [Night1Genero]. */
+    private fun grupoDe(b: Bloco): String? =
+        if (b.tipo == Tipo.CANAL) b.grupo?.trim()?.takeIf { it.isNotEmpty() }
+        else Night1Genero.categoria(b.grupo)
+
     private fun entry(nome: String, f: Fonte, b: Bloco, type: String?, tvgId: String?): M3uEntry =
         M3uEntry(
             name = nome,
             streamUrl = f.url,
             logo = b.logo,
-            groupTitle = b.grupo?.takeIf { it.isNotBlank() },
+            groupTitle = grupoDe(b),
             tvgId = tvgId,
             tvgChno = null,
             type = type,

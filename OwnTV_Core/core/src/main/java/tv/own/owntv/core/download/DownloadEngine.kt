@@ -605,10 +605,17 @@ class DownloadEngine(
             if (headers.isEmpty()) throw DownloadFailure(DownloadReason.HTTP_ERROR, 401)
             return Resolved(jellyfin.downloadUrl(source, d.streamUrl), HttpClient.DEFAULT_USER_AGENT, sourceId, 0, headers)
         }
-        if (source == null || !streamUrlResolver.needsResolve(source)) {
+        // URL-aware: a mega:// download resolves even when its row sits under a plain M3U
+        // source (or the source row is gone) — OkHttp cannot fetch the raw scheme.
+        if (!streamUrlResolver.needsResolve(source, d.streamUrl)) {
             return Resolved(d.streamUrl, HttpClient.DEFAULT_USER_AGENT, sourceId, max)
         }
-        val ua = source.userAgent?.takeIf { it.isNotBlank() } ?: StalkerClient.DEFAULT_MAG_USER_AGENT
+        val ua = source?.userAgent?.takeIf { it.isNotBlank() }
+            ?: if (source?.type == tv.own.owntv.core.model.SourceType.STALKER) {
+                StalkerClient.DEFAULT_MAG_USER_AGENT
+            } else {
+                HttpClient.DEFAULT_USER_AGENT
+            }
         val url = withContext(Dispatchers.IO) { streamUrlResolver.resolve(source, d.streamUrl, vod = true, episode = episode, movieId = movieId) }
         return Resolved(url, ua, sourceId, max)
     }

@@ -30,6 +30,7 @@ import tv.own.owntv.core.network.StreamHeaders
 import tv.own.owntv.core.content.AlternateSource
 import tv.own.owntv.core.content.VodGrouping
 import tv.own.owntv.core.parser.M3uParser
+import tv.own.owntv.core.parser.Night1Genero
 
 /**
  * The M3U import flow (split out of SyncManager). M3U playlists carry
@@ -285,7 +286,11 @@ internal class M3uSyncer(
                 val legacyKeys = movieBuffer.map { legacyStableKey(legacyMovieKeyCounters, it.entry.name, it.entry.groupTitle) }
                 val start = SystemClock.elapsedRealtime()
                 val lookup = movieHashLookup()
-                val stored = StoredRows(rescueTruncatedKeys(lookup.byRemoteId, movies.map { it.remoteId!! }.zip(legacyKeys)), lookup.occupied)
+                val movieKeys = movies.map { it.remoteId!! }
+                val stored = StoredRows(
+                    rescueGenreListKeys(rescueTruncatedKeys(lookup.byRemoteId, movieKeys.zip(legacyKeys)), movieKeys),
+                    lookup.occupied,
+                )
                 val upsert = support.upsertStable(movies, CompletableDeferred(stored), movieAdapter)
                 moviesProcessed += movies.size
                 Log.d(
@@ -371,12 +376,16 @@ internal class M3uSyncer(
                 ctx.ensureActive()
                 val start = SystemClock.elapsedRealtime()
                 val shows = seriesAccumulator.values.toList()
-                val existing = rescueTruncatedKeys(
-                    seriesHashLookup().byRemoteId,
-                    shows.map { show ->
-                        val group = show.group.orEmpty()
-                        "${show.name}$KEY_SEPARATOR$group" to "${show.name.substringAfterLast(',').trim()}$KEY_SEPARATOR$group"
-                    },
+                val showKeys = shows.map { show -> "${show.name}$KEY_SEPARATOR${show.group.orEmpty()}" }
+                val existing = rescueGenreListKeys(
+                    rescueTruncatedKeys(
+                        seriesHashLookup().byRemoteId,
+                        shows.map { show ->
+                            val group = show.group.orEmpty()
+                            "${show.name}$KEY_SEPARATOR$group" to "${show.name.substringAfterLast(',').trim()}$KEY_SEPARATOR$group"
+                        },
+                    ),
+                    showKeys,
                 )
                 val inserts = ArrayList<Pair<SeriesEntity, M3uShowAccumulator>>()
                 val changed = ArrayList<Pair<SeriesEntity, M3uShowAccumulator>>() // entity already rekeyed to local id
@@ -584,6 +593,15 @@ internal class M3uSyncer(
                 }
                 movieDao.deleteNullRemoteIds(s.id)
                 support.pruneCategories(s.id, MediaType.MOVIE, seenGroupsByType[MediaType.MOVIE].orEmpty(), "M3U movies", stats)
+                // Folders left holding nothing go too, whatever the shrink guard
+                // decided above: when a list's categories collapse (a Night1
+                // genre list becoming one genre per title), most stored folders
+                // are stale at once, the guard skips the prune, and the empty
+                // combination folders would otherwise linger in the rail forever.
+                val emptyMovieCategories = categoryDao.deleteEmptyMovieCategories(s.id)
+                if (emptyMovieCategories > 0) {
+                    Log.i(TAG, "M3U empty movie categories removed sourceId=${s.id} count=$emptyMovieCategories")
+                }
             }
             if (seriesProcessed > 0) {
                 support.pruneRemoteIds("M3U series", s.id, seenSeriesKeys, stats, { seriesDao.remoteIdsForSource(it) }) { src, ids ->
@@ -591,6 +609,11 @@ internal class M3uSyncer(
                 }
                 seriesDao.deleteNullRemoteIds(s.id) // seasons/episodes cascade
                 support.pruneCategories(s.id, MediaType.SERIES, seenGroupsByType[MediaType.SERIES].orEmpty(), "M3U series", stats)
+                // Same empty-folder cleanup as movies above.
+                val emptySeriesCategories = categoryDao.deleteEmptySeriesCategories(s.id)
+                if (emptySeriesCategories > 0) {
+                    Log.i(TAG, "M3U empty series categories removed sourceId=${s.id} count=$emptySeriesCategories")
+                }
             }
 
             // "Hide new categories on resync" — same behavior as Xtream/Stalker's refreshCategories.
@@ -751,6 +774,71 @@ internal class M3uSyncer(
             val rescued = candidates.filter { (_, was) -> claims[was] == 1 && was !in currentNames }
             if (rescued.isEmpty()) return stored
             Log.i(TAG, "M3U truncated-name rescue: ${rescued.size} row(s) relinked to their full name")
+            return stored + rescued.map { (now, was) -> now to stored.getValue(was) }
+        }
+
+        /**
+         * One-time rescue for VOD rows stored before a Night1 title's category
+         * became a single genre ([Night1Genero]): the group segment of the
+         * stable key used to be the whole declared list (`Drama, Mistério` —
+         * one folder per combination), a synonym (`Thriller`, `Animation`),
+         * or empty when no genre was declared (now the single
+         * "Sem categoria" folder). The corrected group changes the key, so
+         * without this the title would be inserted as a new row and the old
+         * one pruned, taking favourites/history/manual order with it; the
+         * orphan combination categories themselves are dropped by the usual
+         * end-of-sync category prune once no entry carries them.
+         *
+         * A current key the database doesn't know is matched to a stored key
+         * with the same name whose group resolves — through the same
+         * [Night1Genero.categoria] rule — to the current group. Skipped when
+         * the answer would be a guess: more than one stored row fits, two
+         * current titles claim the same stored row, or the stored key is
+         * itself a current key (a real entry still carrying that group).
+         * Movies and series only — a live folder name may legitimately
+         * contain a comma and is never rewritten.
+         */
+        @VisibleForTesting
+        internal fun rescueGenreListKeys(
+            stored: Map<String, StoredRow>,
+            currentKeys: List<String>,
+        ): Map<String, StoredRow> {
+            val current = currentKeys.toHashSet()
+            val candidates = currentKeys.filter { it !in stored }
+            if (candidates.isEmpty()) return stored
+            fun nameAndGroup(key: String): Pair<String, String>? {
+                val parts = key.split(KEY_SEPARATOR)
+                return if (parts.size >= 2) parts[0] to parts[1] else null
+            }
+            val candidateNames = candidates.mapNotNullTo(HashSet()) { nameAndGroup(it)?.first }
+            if (candidateNames.isEmpty()) return stored
+            // Stored rows that could be a candidate under its old group, by name.
+            val storedByName = HashMap<String, MutableList<Pair<String, String>>>()
+            for (key in stored.keys) {
+                if (key in current) continue
+                val (name, group) = nameAndGroup(key) ?: continue
+                if (name in candidateNames) {
+                    storedByName.getOrPut(name) { ArrayList() }.add(key to group)
+                }
+            }
+            if (storedByName.isEmpty()) return stored
+            val claims = ArrayList<Pair<String, String>>() // current key -> stored key
+            for (now in candidates) {
+                val (name, group) = nameAndGroup(now) ?: continue
+                val fits = storedByName[name].orEmpty().filter { (_, wasGroup) ->
+                    wasGroup != group && Night1Genero.categoria(wasGroup) == group
+                }
+                // Reserve-source duplicates of the same title sit under `#n`
+                // suffixes of the same old key; the unsuffixed row is the
+                // representative favourites/history are pinned to.
+                val representative = fits.filter { it.first.split(KEY_SEPARATOR).size == 2 }
+                val chosen = if (fits.size == 1) fits else representative
+                if (chosen.size == 1) claims.add(now to chosen.single().first)
+            }
+            val claimedOnce = claims.groupingBy { it.second }.eachCount()
+            val rescued = claims.filter { (_, was) -> claimedOnce[was] == 1 }
+            if (rescued.isEmpty()) return stored
+            Log.i(TAG, "M3U genre-list rescue: ${rescued.size} row(s) relinked to their single-genre category")
             return stored + rescued.map { (now, was) -> now to stored.getValue(was) }
         }
 

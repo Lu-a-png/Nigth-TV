@@ -31,6 +31,61 @@ class StreamUrlResolverTest {
         assertFalse(r.needsResolve(null))
     }
 
+    // --- scheme URLs resolve wherever the row lives (mega:// under a plain M3U source) ---
+
+    @Test fun needsResolve_urlAware_megaUnderAnySource() {
+        val r = resolver()
+        // The bug: grouping moved a mega:// film under an M3U representative, the source-only
+        // gate said "no resolve", and the raw scheme reached both engines.
+        assertTrue(r.needsResolve(m3uSource, "mega://87271?audio=dub"))
+        assertTrue(r.needsResolve(null, "mega://87271?audio=leg"))
+        assertTrue(r.needsResolve(xtreamSource, "MEGA://87271"))
+        assertFalse(r.needsResolve(m3uSource, "https://cdn.example/filme.m3u8"))
+        assertFalse(r.needsResolve(null, "https://cdn.example/filme.mp4"))
+        assertTrue(r.needsResolve(stalkerSource("anything"), "ffmpeg http://h/play?stream=1"))
+        assertEquals("mp4", r.schemeContainerExt("mega://87271?audio=dub"))
+        assertNull(r.schemeContainerExt("https://cdn.example/filme.mkv"))
+    }
+
+    @Test fun resolve_megaUnderM3uSourceResolvesOnDevice() = runBlocking {
+        // Fake the two HTTP hops (playerData JSON, MixDrop embed) at the OkHttp layer.
+        val http = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            val url = chain.request().url.toString()
+            val body = if (url.contains("playerData")) {
+                """{"servers_dub":"mixdrop=abc123"}"""
+            } else {
+                """eval(function(p,a,c,k,e,d){}('MDCore.wurl="https://cdn.example/v.mp4?e=9999999999"',10,1,'x'.split('|')))"""
+            }
+            okhttp3.Response.Builder()
+                .request(chain.request())
+                .protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(200).message("OK")
+                .body(with(okhttp3.ResponseBody.Companion) { body.toResponseBody(null) })
+                .build()
+        }.build()
+        val mega = tv.own.owntv.core.mega.MegaResolver(tv.own.owntv.core.network.HttpClient(http))
+        val r = resolver(mega = mega)
+        assertEquals(
+            "https://cdn.example/v.mp4?e=9999999999",
+            r.resolve(m3uSource, "mega://87271?audio=dub", vod = true),
+        )
+        assertEquals(
+            "https://cdn.example/v.mp4?e=9999999999",
+            r.resolve(null, "mega://87271?audio=dub", vod = true),
+        )
+    }
+
+    @Test fun resolve_megaWithoutResolverThrowsInsteadOfRawScheme() = runBlocking {
+        val r = resolver() // no MegaResolver wired
+        try {
+            r.resolve(m3uSource, "mega://87271?audio=dub", vod = true)
+            org.junit.Assert.fail("raw mega:// must never be handed onward")
+        } catch (expected: java.io.IOException) {
+            // expected
+        }
+        assertEquals("https://cdn.example/filme.mp4", r.resolve(null, "https://cdn.example/filme.mp4"))
+    }
+
     // --- pass-through (M3U/Xtream are never touched) ---
 
     @Test fun resolve_m3uReturnsStoredUrlUnchanged() = runBlocking {
@@ -429,6 +484,7 @@ class StreamUrlResolverTest {
     private fun resolver(
         client: RecordingClient = RecordingClient(),
         waits: MutableList<Long> = mutableListOf(),
+        mega: tv.own.owntv.core.mega.MegaResolver? = null,
     ): StreamUrlResolver {
         val auth = object : StalkerAuthManager(client) {
             // Bypass the real handshake/profile; just hand the block a session whose apiBase/token the
@@ -445,7 +501,7 @@ class StreamUrlResolverTest {
                 ),
             )
         }
-        return StreamUrlResolver(auth, client, throttleWait = { waits.add(it) })
+        return StreamUrlResolver(auth, client, mega, throttleWait = { waits.add(it) })
     }
 
     /**

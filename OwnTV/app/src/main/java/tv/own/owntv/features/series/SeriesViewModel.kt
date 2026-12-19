@@ -1025,9 +1025,10 @@ class SeriesViewModel(
         if (tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(episode.streamUrl)) return null
         val show = seriesDao.getSeriesById(episode.seriesId)
         val source = show?.let { sourceDao.getById(it.sourceId) }
-        if (!streamUrlResolver.needsResolve(source)) return episode.streamUrl
+        // URL-aware: a mega:// episode/reserve under a plain M3U show must still resolve.
+        if (!streamUrlResolver.needsResolve(source, episode.streamUrl)) return episode.streamUrl
         return try {
-            streamUrlResolver.resolve(source!!, episode.streamUrl, vod = true, episode = episode.episodeNumber)
+            streamUrlResolver.resolve(source, episode.streamUrl, vod = true, episode = episode.episodeNumber)
         } catch (e: Exception) {
             Log.w(TAG, "stalker resolve failed episodeId=${episode.id}", e)
             null
@@ -1131,7 +1132,6 @@ class SeriesViewModel(
             // Stalker (D-2): every queue item resolves its playable URL right before IT loads — the
             // stored streamUrl is the season cmd (shared by the whole season), and the per-episode
             // create_link URL is short-lived, so next/prev/autoplay must each mint a fresh one.
-            val needsResolve = streamUrlResolver.needsResolve(source)
             playingEpisodeRef = pid?.let {
                 PlayingEpisodeRef(
                     episode, it, tv.own.owntv.core.player.enginePinKey(show.sourceId, "EPISODE", episode.remoteId),
@@ -1153,7 +1153,9 @@ class SeriesViewModel(
                             // v44 — audio/subtitle choices are remembered per series.
                             trackKey = showKey,
                         ),
-                        resolveUrl = if (needsResolve && source != null) {
+                        // Per episode, URL-aware: one mega:// episode in an M3U show's queue
+                        // resolves, its plain neighbours load as-is; autoplay reuses this.
+                        resolveUrl = if (streamUrlResolver.needsResolve(source, ep.streamUrl)) {
                             { streamUrlResolver.resolve(source, ep.streamUrl, vod = true, episode = ep.episodeNumber) }
                         } else null,
                         httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(ep.httpHeaders, source),
@@ -1223,7 +1225,7 @@ class SeriesViewModel(
         }
         val show = _openedSeries.value
         val showDir = StorageAccess.sanitize(show?.name ?: "Series")
-        val ext = episode.containerExt ?: StorageAccess.extOf(episode.streamUrl)
+        val ext = episode.containerExt ?: streamUrlResolver.schemeContainerExt(episode.streamUrl) ?: StorageAccess.extOf(episode.streamUrl)
         viewModelScope.launch {
             val pid = currentProfileId() ?: return@launch
             val actualShow = show ?: seriesDao.getSeriesById(episode.seriesId)
@@ -1274,7 +1276,7 @@ class SeriesViewModel(
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, series.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, series.categoryId)) return@launch
             seriesDao.episodesBySeries(series.id).first().filter { season == null || it.seasonNumber == season }.forEach { ep ->
-                val ext = ep.containerExt ?: StorageAccess.extOf(ep.streamUrl)
+                val ext = ep.containerExt ?: streamUrlResolver.schemeContainerExt(ep.streamUrl) ?: StorageAccess.extOf(ep.streamUrl)
                 downloadManager.enqueue(
                     profileId = pid,
                     mediaType = MediaType.EPISODE,

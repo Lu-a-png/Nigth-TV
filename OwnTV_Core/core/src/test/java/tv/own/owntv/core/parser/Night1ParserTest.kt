@@ -161,4 +161,45 @@ class Night1ParserTest {
         assertEquals("https://exemplo.com/lista/", Night1Parser.baseOf("https://exemplo.com/lista/indice.txt"))
         assertEquals("https://exemplo.com/lista/", Night1Parser.baseOf("https://exemplo.com/lista/?v=2#topo"))
     }
+
+    @Test
+    fun `filme e serie com lista de generos caem numa categoria so`() {
+        val entries = parse(
+            """
+            @filme
+            titulo: A Agente Polonesa
+            ano: 2025
+            genero: História, Guerra, Thriller
+            fonte: mega://1?audio=dub | dub
+            @fim
+            @filme
+            titulo: Sem Genero Declarado
+            fonte: mega://2?audio=dub | dub
+            @fim
+            @serie
+            titulo: Serie Misteriosa
+            genero: Drama, Mistério
+            ep: 1x1 | mega://3?audio=dub | dub
+            @fim
+            @serie
+            titulo: Serie Sem Genero
+            ep: 1x1 | mega://4?audio=dub | dub
+            @fim
+            @canal
+            nome: Canal Filmes e Series
+            categoria: Filmes, Séries
+            fonte: https://exemplo.com/live.m3u8
+            @fim
+            """.trimIndent(),
+        )
+        val porNome = entries.associateBy { it.name }
+        // Prioridade, não a combinação: nada de categoria "História, Guerra, Thriller".
+        assertEquals("Guerra", porNome["A Agente Polonesa"]?.groupTitle)
+        assertEquals("Mistério", porNome["Serie Misteriosa S01E01"]?.groupTitle)
+        // Sem gênero: pasta única, nunca categoria derivada de letra/título/ano.
+        assertEquals(Night1Genero.SEM_CATEGORIA, porNome["Sem Genero Declarado"]?.groupTitle)
+        assertEquals(Night1Genero.SEM_CATEGORIA, porNome["Serie Sem Genero S01E01"]?.groupTitle)
+        // Categoria de canal é nome de pasta: vírgula não separa.
+        assertEquals("Filmes, Séries", porNome["Canal Filmes e Series"]?.groupTitle)
+    }
 }

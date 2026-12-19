@@ -147,6 +147,7 @@ class HomeViewModel(
     private val userDataWriter: tv.own.owntv.core.backup.UserDataWriter,
     private val customize: CustomizationStore,
     private val libraryLoading: LibraryLoading,
+    private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -409,8 +410,26 @@ class HomeViewModel(
         val source = withContext(Dispatchers.IO) {
             runCatching { sourceDao.getById(hero.sourceId) }.getOrNull()
         }
+        // A scheme URL (mega://) is not playable raw — resolve it first, whichever source type
+        // the hero row carries. A Stalker portal cmd is not resolved for a muted preview (it
+        // would burn a portal connection just to decorate Home): the poster stays instead of
+        // handing the preview engine a cmd it cannot open.
+        val url = when {
+            streamUrlResolver.isSchemeUrl(hero.streamUrl) -> withContext(Dispatchers.IO) {
+                runCatching {
+                    streamUrlResolver.resolve(
+                        source, hero.streamUrl,
+                        vod = hero !is HeroItem.LiveHero,
+                        episode = (hero as? HeroItem.SeriesHero)?.episode?.episodeNumber,
+                        movieId = (hero as? HeroItem.MovieHero)?.movie?.remoteId,
+                    )
+                }.getOrNull()
+            } ?: return
+            source?.type == tv.own.owntv.core.model.SourceType.STALKER -> return
+            else -> hero.streamUrl
+        }
         heroPreviewEngine.play(
-            hero.streamUrl, hero.seekToMs, source?.userAgent,
+            url, hero.seekToMs, source?.userAgent,
             tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(hero.httpHeaders, source),
         )
     }
