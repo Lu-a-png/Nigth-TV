@@ -50,6 +50,14 @@ jobs:
           mkdir -p ../night-tv-signing
           echo "$KEYSTORE_BASE64" | base64 -d > ../night-tv-signing/nighttv.jks
 
+      # Regra de ouro 7: compilar em etapas — clean, debug, so entao release.
+      # Se o debug falhar, o release nem comeca.
+      - name: Compilar debug (etapa antes do release)
+        working-directory: OwnTV
+        env:
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: ./gradlew clean :app:assembleStandardDebug -Powntv.corePath=../OwnTV_Core
       - name: Compilar APK
         working-directory: OwnTV
         env:
