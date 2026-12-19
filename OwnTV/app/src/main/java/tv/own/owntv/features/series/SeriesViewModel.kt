@@ -459,7 +459,14 @@ class SeriesViewModel(
                 playingEpisodeRef = PlayingEpisodeRef(
                     ep, q.profileId, tv.own.owntv.core.player.enginePinKey(q.show.sourceId, "EPISODE", ep.remoteId),
                 )
-                // The new episode brings its own reserve sources.
+                // The new episode brings its own reserve sources. Same episode again is a
+                // failover restart (the queue entry was swapped for a reserve copy whose
+                // alternateSources are null): keep the walk already in progress instead of
+                // wiping the remaining reserves.
+                if (ep.id == episodeFailoverForId) {
+                    subtitleController.setEpisode(q.profileId, q.show, ep, q.parentTmdbId)
+                    return@collect
+                }
                 episodeFailoverForId = ep.id
                 episodeFailoverIndex = 0
                 episodeFailover = tv.own.owntv.core.content.AlternateSource.decode(ep.alternateSources)
@@ -1072,10 +1079,75 @@ class SeriesViewModel(
         playEpisodeQueue(show, seasonEpisodes, episode, startPositionMs)
     }
 
+    /**
+     * Every playable source of [episode] in failover order: the episode itself, then its
+     * reserve sources (duplicate rows of the same TxE already folded into them by
+     * [tv.own.owntv.core.content.VodGrouping.dedupeEpisodes]) — deduped by URL, each
+     * carrying the label that source declared. This is the list the episode details show.
+     */
+    fun episodeSources(episode: EpisodeEntity): List<EpisodeEntity> =
+        listOf(episode) + tv.own.owntv.core.content.AlternateSource.decode(episode.alternateSources)
+            .filter { it.url != episode.streamUrl }
+            .distinctBy { it.url }
+            .map { alt ->
+                episode.copy(
+                    streamUrl = alt.url, httpHeaders = alt.httpHeaders,
+                    drmConfig = alt.drmConfig, manifestType = alt.manifestType,
+                    sourceLabel = alt.label, alternateSources = null,
+                )
+            }
+
+    /**
+     * Play [episode] through the source the user picked on its details page
+     * ([chosenIndex] into [sources], as [episodeSources] returned them), inside the same
+     * autoplay queue: the picked source plays first, failover continues through the
+     * remaining sources in list order (wrapping), and the next episode still autoplays
+     * with its own sources. Picking the first source is the plain episode tap. Progress
+     * and history stay on the episode's own id.
+     */
+    fun playEpisodeFromSource(
+        show: SeriesEntity,
+        queue: List<EpisodeEntity>,
+        episode: EpisodeEntity,
+        sources: List<EpisodeEntity>,
+        chosenIndex: Int,
+        startPositionMs: Long = 0,
+    ) {
+        val chosen = sources.getOrNull(chosenIndex)
+        if (chosen == null || chosenIndex == 0 || chosen.streamUrl == episode.streamUrl) {
+            playEpisodeQueue(show, queue, episode, startPositionMs)
+            return
+        }
+        val remaining = tv.own.owntv.features.shell.components.vodFailoverOrderAfter(sources.size, chosenIndex)
+            .map { sources[it] }
+        playEpisodeQueue(
+            show, queue,
+            chosen.copy(
+                alternateSources = tv.own.owntv.core.content.AlternateSource.encode(
+                    remaining.map { source ->
+                        tv.own.owntv.core.content.AlternateSource(
+                            url = source.streamUrl, httpHeaders = source.httpHeaders,
+                            drmConfig = source.drmConfig, manifestType = source.manifestType,
+                            label = source.sourceLabel,
+                        )
+                    },
+                ),
+            ),
+            startPositionMs,
+        )
+    }
+
     fun playEpisodeQueue(show: SeriesEntity, rawQueue: List<EpisodeEntity>, episode: EpisodeEntity, startPositionMs: Long = 0, failover: Boolean = false) {
         // Autoplay must advance to the next episode, never replay this one
         // on its reserve source.
-        val queue = tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(rawQueue)
+        val deduped = tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(rawQueue)
+        // A source picked on the episode details arrives as a copy of the episode carrying
+        // that source's URL (and the remaining sources as its reserves): it replaces the
+        // queue entry, so the player loads the picked URL and failover walks the rest.
+        // The other queue entries keep their own URLs/reserves for autoplay.
+        val queue = deduped.map { entry ->
+            if (entry.id == episode.id && entry.streamUrl != episode.streamUrl) episode else entry
+        }
         if (!failover) {
             episodeFailoverForId = episode.id
             episodeFailoverIndex = 0
@@ -1105,7 +1177,18 @@ class SeriesViewModel(
             // Play it here instead, where the licence request can actually be made.
             if (!jellyfin && settings.externalPlayerSeries.first() && episode.drmConfig == null) {
                 Log.d(TAG, "playEpisodeQueue seriesId=${show.id} episodeId=${episode.id} -> external player")
-                val url = resolvedEpisodeUrlOrNull(episode) ?: return@launch
+                // A source that will not even resolve (a mega:// host refusing a link) never
+                // reaches the external app: walk to the next reserve, as the movie path does.
+                val url = resolvedEpisodeUrlOrNull(episode) ?: run {
+                    val next = episodeFailover.getOrNull(episodeFailoverIndex) ?: return@launch
+                    episodeFailoverIndex++
+                    Log.d(TAG, "episode resolve failover episodeId=${episode.id} source ${episodeFailoverIndex + 1}/${episodeFailover.size + 1}")
+                    playEpisodeQueue(
+                        show, queue.map { if (it.id == next.id) next else it }, next,
+                        startPositionMs, failover = true,
+                    )
+                    return@launch
+                }
                 val source = sourceDao.getById(show.sourceId)
                 externalPlayerLauncher.launch(
                     url = url,

@@ -54,6 +54,22 @@ class VodGroupingTest {
     }
 
     @Test
+    fun `alternate source label round trip and legacy json`() {
+        val sources = listOf(
+            AlternateSource("mega://123?audio=dub", label = "dub"),
+            AlternateSource("https://cdn.example/f.mp4", label = "720p · leg"),
+            AlternateSource("https://cdn.example/g.mp4"),
+        )
+        assertEquals(sources, AlternateSource.decode(AlternateSource.encode(sources)))
+        // JSON written before labels existed decodes with a null label.
+        val legacy = """[{"url":"mega://123?audio=dub","headers":null,"drm":null,"manifest":null}]"""
+        assertEquals(listOf(AlternateSource("mega://123?audio=dub")), AlternateSource.decode(legacy))
+        // An explicit JSON null label is also just "no label".
+        val explicitNull = """[{"url":"https://cdn.example/f.mp4","label":null}]"""
+        assertEquals(listOf(AlternateSource("https://cdn.example/f.mp4")), AlternateSource.decode(explicitNull))
+    }
+
+    @Test
     fun `duplicate episodes fold into one with reserves`() {
         fun ep(id: Long, season: Int, episode: Int, url: String) = EpisodeEntity(
             id = id, seriesId = 1, seasonNumber = season, episodeNumber = episode,
@@ -70,5 +86,19 @@ class VodGroupingTest {
         assertEquals("mega://1?audio=dub", deduped[0].streamUrl)
         assertEquals(listOf("https://cdn.example/e1.m3u8"), deduped[0].alternates.map { it.url })
         assertEquals(2, deduped[1].episodeNumber)
+    }
+
+    @Test
+    fun `folded episode keeps its label on the reserve`() {
+        fun ep(id: Long, url: String, label: String?) = EpisodeEntity(
+            id = id, seriesId = 1, seasonNumber = 1, episodeNumber = 1,
+            name = "S1E1", streamUrl = url, sourceLabel = label,
+        )
+        val deduped = VodGrouping.dedupeEpisodes(
+            listOf(ep(1, "mega://1?audio=dub", "dub"), ep(2, "mega://2?audio=leg", "leg")),
+        )
+        assertEquals(1, deduped.size)
+        assertEquals("dub", deduped[0].sourceLabel)
+        assertEquals(listOf("leg"), deduped[0].alternates.map { it.label })
     }
 }

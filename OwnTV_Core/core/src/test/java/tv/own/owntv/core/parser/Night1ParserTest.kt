@@ -113,6 +113,66 @@ class Night1ParserTest {
     }
 
     @Test
+    fun `rotulo da fonte - qualidade audio e extras com chave`() {
+        val entries = parse(
+            """
+            @filme
+            titulo: Filme Rotulado
+            genero: Ação
+            fonte: https://exemplo.com/filme.mp4 | 720p
+            fonte: https://exemplo.com/filme2.mp4 | HD | leg
+            fonte: https://exemplo.com/filme3.mp4 | dub | referer=https://site.com
+            fonte: https://exemplo.com/filme4.mp4
+            @fim
+            @canal
+            nome: Canal Rotulado
+            categoria: Filmes
+            fonte: https://exemplo.com/live.m3u8 | HD
+            @fim
+            @serie
+            titulo: Serie Rotulada
+            genero: Drama
+            ep: 1x1 | https://exemplo.com/s01e01.mp4 | 1080p | dub
+            @fim
+            """.trimIndent(),
+        )
+        val filmes = entries.filter { it.name == "Filme Rotulado" }
+        assertEquals(listOf("720p", "HD · leg", "dub", null), filmes.map { it.sourceLabel })
+        // Extras com chave continuam extras, não viram rótulo.
+        assertEquals("https://site.com", filmes[2].headers["Referer"])
+        assertEquals("HD", entries.first { it.name == "Canal Rotulado" }.sourceLabel)
+        assertEquals("1080p · dub", entries.first { it.isSeries }.sourceLabel)
+    }
+
+    @Test
+    fun `rotulo derivado do audio do mega, sem inventar`() {
+        val entries = parse(
+            """
+            @filme
+            titulo: Filme Mega
+            genero: Ação
+            fonte: mega://123?audio=dub
+            fonte: mega://456?audio=leg
+            fonte: mega://789
+            fonte: mega://101?audio=original
+            fonte: mega://202?audio=leg | 720p
+            fonte: https://exemplo.com/filme.mp4?audio=dub
+            @fim
+            @serie
+            titulo: Serie Mega
+            genero: Drama
+            ep: 1x1 | mega://123?audio=dub
+            @fim
+            """.trimIndent(),
+        )
+        val filmes = entries.filter { it.name == "Filme Mega" }
+        // Declarado no parâmetro vira rótulo; sem parâmetro ou áudio desconhecido, nada.
+        // Rótulo explícito manda: o derivado não entra por cima nem ao lado.
+        assertEquals(listOf("dub", "leg", null, null, "720p", null), filmes.map { it.sourceLabel })
+        assertEquals("dub", entries.first { it.isSeries }.sourceLabel)
+    }
+
+    @Test
     fun `bloco sem nome ou sem fonte e ignorado, chave desconhecida tambem`() {
         val entries = parse(
             """

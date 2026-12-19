@@ -139,19 +139,37 @@ object Night1Parser {
         val episodios = ArrayList<Episodio>()
     }
 
-    private data class Fonte(val url: String, val headers: Map<String, String>, val chave: String?, val manifest: tv.own.owntv.core.player.ManifestType? = null)
+    private data class Fonte(
+        val url: String,
+        val headers: Map<String, String>,
+        val chave: String?,
+        val manifest: tv.own.owntv.core.player.ManifestType? = null,
+        val label: String? = null,
+    )
     private data class Episodio(val temporada: Int, val numero: Int, val fonte: Fonte)
 
-    /** `URL | HD | referer=https://… | agente=… | chave=…` — extras são opcionais. */
+    /**
+     * `URL | HD | referer=https://… | agente=… | chave=…` — extras são opcionais.
+     * Extra sem `=` é o rótulo que a própria fonte declara (qualidade/áudio: `720p`,
+     * `dub`, `HD`…): preservado como declarado, vários unidos com " · ". Sem rótulo,
+     * um `mega://…?audio=dub|leg` ainda declara o áudio na própria URL — é a mesma
+     * declaração, só que no parâmetro; sem parâmetro, nada é inventado.
+     */
     private fun parseFonte(valor: String): Fonte? {
         val partes = valor.split('|').map { it.trim() }
         val url = partes.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
         val headers = LinkedHashMap<String, String>()
+        val rotulos = ArrayList<String>()
         var chave: String? = null
         var manifest: tv.own.owntv.core.player.ManifestType? = null
         partes.drop(1).forEach { extra ->
+            if (extra.isBlank()) return@forEach
             val eq = extra.indexOf('=')
-            if (eq <= 0) return@forEach // qualidade/áudio (HD, dub, leg…): só rótulo
+            if (eq < 0) {
+                rotulos.add(extra)
+                return@forEach
+            }
+            if (eq == 0) return@forEach
             val k = extra.substring(0, eq).trim().lowercase()
             val v = extra.substring(eq + 1).trim()
             if (v.isBlank()) return@forEach
@@ -163,7 +181,27 @@ object Night1Parser {
                 else -> Unit
             }
         }
-        return Fonte(url, headers, chave, manifest ?: tv.own.owntv.core.player.ManifestType.inferFromUrl(url))
+        val label = rotulos.joinToString(" · ").takeIf { it.isNotEmpty() } ?: megaAudioLabel(url)
+        return Fonte(
+            url, headers, chave,
+            manifest ?: tv.own.owntv.core.player.ManifestType.inferFromUrl(url),
+            label,
+        )
+    }
+
+    /** `mega://123?audio=leg` → "leg"; qualquer outro áudio/URL → null (nada inventado). */
+    private fun megaAudioLabel(url: String): String? {
+        if (!url.startsWith("mega://", ignoreCase = true)) return null
+        val query = url.substringAfter('?', "")
+        if (query.isEmpty()) return null
+        val audio = query.replace("&amp;", "&").split('&')
+            .firstNotNullOfOrNull { par ->
+                val eq = par.indexOf('=')
+                if (eq <= 0) null
+                else par.substring(eq + 1).trim().lowercase()
+                    .takeIf { par.substring(0, eq).trim().equals("audio", ignoreCase = true) }
+            }
+        return audio?.takeIf { it == "dub" || it == "leg" }
     }
 
     /** `1x1 | URL | dub` — temporada x episódio, depois igual a uma fonte. */
@@ -219,6 +257,7 @@ object Night1Parser {
             drm = f.chave?.let { clearKey(it) },
             year = b.ano,
             manifestType = f.manifest,
+            sourceLabel = f.label,
         )
 
     /** `chave=<kidHex>:<keyHex>` (ClearKey inline). Malformada = sem DRM, nunca inventa. */

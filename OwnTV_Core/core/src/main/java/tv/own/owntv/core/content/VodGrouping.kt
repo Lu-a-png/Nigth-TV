@@ -64,7 +64,9 @@ object VodGrouping {
             val first = rows.first()
             if (rows.size == 1) return@map first
             val extra = rows.drop(1).flatMap { row ->
-                listOf(AlternateSource(row.streamUrl, row.httpHeaders, row.drmConfig, row.manifestType)) + row.alternates
+                listOf(
+                    AlternateSource(row.streamUrl, row.httpHeaders, row.drmConfig, row.manifestType, row.sourceLabel),
+                ) + row.alternates
             }.filter { it.url != first.streamUrl }
             first.copy(
                 alternateSources = AlternateSource.encode(first.alternates + extra),
@@ -98,6 +100,9 @@ data class AlternateSource(
     val httpHeaders: String? = null,
     val drmConfig: String? = null,
     val manifestType: String? = null,
+    /** Label this reserve declares for itself (Night1 `| 720p | dub`); null when it says
+     *  nothing — including every JSON written before labels existed. */
+    val label: String? = null,
 ) {
     companion object {
         fun encode(sources: List<AlternateSource>): String? {
@@ -105,13 +110,16 @@ data class AlternateSource(
             if (unique.isEmpty()) return null
             val array = JSONArray()
             unique.forEach { source ->
-                array.put(
-                    JSONObject()
-                        .put("url", source.url)
-                        .put("headers", source.httpHeaders ?: JSONObject.NULL)
-                        .put("drm", source.drmConfig ?: JSONObject.NULL)
-                        .put("manifest", source.manifestType ?: JSONObject.NULL),
-                )
+                val item = JSONObject()
+                    .put("url", source.url)
+                    .put("headers", source.httpHeaders ?: JSONObject.NULL)
+                    .put("drm", source.drmConfig ?: JSONObject.NULL)
+                    .put("manifest", source.manifestType ?: JSONObject.NULL)
+                // Label only when declared: writing `"label":null` would change the
+                // stored JSON of every reserve-carrying row and rewrite them all on
+                // the next resync for a field they don't use.
+                if (source.label != null) item.put("label", source.label)
+                array.put(item)
             }
             return array.toString()
         }
@@ -127,6 +135,7 @@ data class AlternateSource(
                         httpHeaders = item.optString("headers").takeIf { it.isNotEmpty() && !item.isNull("headers") },
                         drmConfig = item.optString("drm").takeIf { it.isNotEmpty() && !item.isNull("drm") },
                         manifestType = item.optString("manifest").takeIf { it.isNotEmpty() && !item.isNull("manifest") },
+                        label = item.optString("label").takeIf { it.isNotEmpty() && !item.isNull("label") },
                     )
                 }.filter { it.url.isNotBlank() }
             }.getOrDefault(emptyList())

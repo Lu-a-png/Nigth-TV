@@ -219,17 +219,43 @@ fun MoviesScreen(
     val selectedLabel = selectedItem?.displayLabel(R.string.content_category_all_movies) ?: stringResource(R.string.content_category_all_movies)
 
     // Resume flow: AUTO continues silently, ASK prompts (≥10s saved), NEVER starts from zero.
+    // A source picked on the details page rides along (sources + index), so the resume
+    // answer plays through that source; null is the plain Watch/grid play.
     val scope = rememberCoroutineScope()
-    var resumePrompt by remember { mutableStateOf<Pair<MovieEntity, Long>?>(null) }
-    val startMovie: (MovieEntity) -> Unit = { m ->
+    var resumePrompt by remember {
+        mutableStateOf<Triple<MovieEntity, Pair<List<MovieEntity>, Int>?, Long>?>(null)
+    }
+    val playMovieAt: (MovieEntity, Pair<List<MovieEntity>, Int>?, Long) -> Unit = { m, source, pos ->
+        if (source == null) vm.play(m, pos) else vm.playFromSource(m, source.first, source.second, pos)
+        goFullscreen(m)
+    }
+    val startMovieSource: (MovieEntity, Pair<List<MovieEntity>, Int>?) -> Unit = { m, source ->
         scope.launch {
             val pos = vm.savedPositionMs(m)
             when {
-                resumeMode == SettingsRepository.ResumeMode.ASK && pos >= 10_000 -> resumePrompt = m to pos
-                resumeMode == SettingsRepository.ResumeMode.AUTO && pos > 0 -> { vm.play(m, pos); goFullscreen(m) }
-                else -> { vm.play(m, 0); goFullscreen(m) }
+                resumeMode == SettingsRepository.ResumeMode.ASK && pos >= 10_000 ->
+                    resumePrompt = Triple(m, source, pos)
+                resumeMode == SettingsRepository.ResumeMode.AUTO && pos > 0 -> playMovieAt(m, source, pos)
+                else -> playMovieAt(m, source, 0)
             }
         }
+    }
+    val startMovie: (MovieEntity) -> Unit = { m -> startMovieSource(m, null) }
+
+    // Opening the details (poster tap on the phone, menu on TV) must resolve the title's
+    // TMDB details — synopsis/genres/backdrop — and load its playable sources. The phone
+    // tap never focused the movie, so selectedMovieMeta stayed on whatever the grid last
+    // focused (usually nothing) and the details opened without a synopsis.
+    var detailsSources by remember { mutableStateOf<List<MovieEntity>>(emptyList()) }
+    LaunchedEffect(detailsMovie?.id) {
+        val m = detailsMovie
+        if (m == null) {
+            detailsSources = emptyList()
+            return@LaunchedEffect
+        }
+        vm.onMovieFocused(m)
+        val loaded = runCatching { vm.movieSources(m) }.getOrDefault(listOf(m))
+        if (detailsMovie?.id == m.id) detailsSources = loaded
     }
 
     if (tv.own.owntv.isNightPhonePortrait()) {
@@ -249,13 +275,23 @@ fun MoviesScreen(
                     isFavorite = favoriteIds.contains(m.id),
                     onToggleFavorite = { vm.toggleFavorite(m) },
                     sourceLabel = phoneMarks[m.sourceId]?.text,
+                    sources = detailsSources.map {
+                        tv.own.owntv.features.shell.components.VodSourceOption(
+                            it.sourceLabel, it.streamUrl, it.manifestType,
+                        )
+                    },
+                    onPlaySource = { index ->
+                        val picked = detailsSources to index
+                        detailsMovie = null
+                        startMovieSource(m, picked)
+                    },
                 )
             }
-            resumePrompt?.let { (m, pos) ->
+            resumePrompt?.let { (m, source, pos) ->
                 ResumeDialog(
                     positionMs = pos,
-                    onResume = { resumePrompt = null; vm.play(m, pos); goFullscreen(m) },
-                    onStartOver = { resumePrompt = null; vm.play(m, 0); goFullscreen(m) },
+                    onResume = { resumePrompt = null; playMovieAt(m, source, pos) },
+                    onStartOver = { resumePrompt = null; playMovieAt(m, source, 0) },
                     onDismiss = { resumePrompt = null },
                 )
             }
@@ -904,11 +940,11 @@ fun MoviesScreen(
         )
     }
 
-    resumePrompt?.let { (m, pos) ->
+    resumePrompt?.let { (m, source, pos) ->
         ResumeDialog(
             positionMs = pos,
-            onResume = { resumePrompt = null; vm.play(m, pos); goFullscreen(m) },
-            onStartOver = { resumePrompt = null; vm.play(m, 0); goFullscreen(m) },
+            onResume = { resumePrompt = null; playMovieAt(m, source, pos) },
+            onStartOver = { resumePrompt = null; playMovieAt(m, source, 0) },
             onDismiss = { resumePrompt = null },
         )
     }
@@ -921,7 +957,8 @@ fun MoviesScreen(
     // Long-press (or the remote's Menu key) on a movie → ☰ Title options.
     contextMovie?.let { m ->
         val alreadyDownloaded = downloadStates[m.id] != null
-        // Movie details only when enrichment is on AND a confident match resolved for THIS movie.
+        // TMDB cache for THIS movie when a confident match resolved (trailer); the
+        // details page itself opens regardless — sources/synopsis do not need a match.
         val cacheForM = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
         val watched = selectedProgress?.takeIf { selectedMovie?.id == m.id }?.let { vm.isMovieCompleted(it) } ?: false
         val trailerKey = if (metadataMode.enrich) cacheForM?.trailerKey else null
@@ -969,7 +1006,9 @@ fun MoviesScreen(
             }
             add(MenuAction("hide", stringResource(R.string.common_hide), OwnTVIcon.EYE_OFF, group = VodGroupOrganise) { vm.hideMovie(m); contextMovie = null })
             add(MenuAction("tmdb_details", stringResource(R.string.content_movie_details), OwnTVIcon.INFO, group = VodGroupDetails) {
-                if (cacheForM != null) { contextMovie = null; detailsMovie = m }
+                // No TMDB match still opens: provider synopsis (when any) and the
+                // selectable source list are on this page either way.
+                contextMovie = null; detailsMovie = m
             })
             // Update details and Set TMDB name: only while enrichment is on.
             if (metadataMode.enrich) {
@@ -1002,7 +1041,7 @@ fun MoviesScreen(
             disabled = setOfNotNull(
                 "play_trailer".takeIf { trailerKey == null },
                 "remove_history".takeIf { !inHistory },
-                "tmdb_details".takeIf { !(metadataMode.enrich && cacheForM != null) },
+
                 "delete_subtitles".takeIf { contextMovieSubs.isEmpty() },
             ),
             onDismiss = { contextMovie = null },
@@ -1068,12 +1107,23 @@ fun MoviesScreen(
         }
     }
 
-    // Windowed TMDB details popup — read-only, Back exits.
+    // Windowed details popup — Back exits; Down past the scroll reaches the source
+    // list, OK plays through the picked source (resume flow included).
     detailsMovie?.let { m ->
         val cache = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
         MediaDetailsScreen(
             details = buildMovieDetails(m, cache, metadataMode.tmdbWins),
             onExit = { detailsMovie = null },
+            sources = detailsSources.map {
+                tv.own.owntv.features.shell.components.VodSourceOption(
+                    it.sourceLabel, it.streamUrl, it.manifestType,
+                )
+            },
+            onPlaySource = { index ->
+                val picked = detailsSources to index
+                detailsMovie = null
+                startMovieSource(m, picked)
+            },
         )
     }
 

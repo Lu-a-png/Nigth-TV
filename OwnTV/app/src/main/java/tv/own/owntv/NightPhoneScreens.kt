@@ -571,7 +571,12 @@ internal fun NightPhoneSeries(
     }
 }
 
-/** Episodes in portrait: season chips + tappable episode list. */
+/**
+ * Episodes in portrait: season chips + tappable episode list. A tap plays (autoplay queue
+ * as before); long-press — or the ⓘ on the row — opens the episode details: synopsis
+ * (episode's, else the show's) and the selectable source list.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun NightPhoneEpisodes(
     series: SeriesEntity,
@@ -587,8 +592,43 @@ internal fun NightPhoneEpisodes(
     val seasonEpisodes = episodes.filter { it.seasonNumber == selectedSeason }.sortedBy { it.episodeNumber }
     val accent = Color(0xFFA5B4FC)
     val sep = stringResource(R.string.night_phone_separator)
+    var detailsEpisode by remember {
+        mutableStateOf<tv.own.owntv.core.database.entity.EpisodeEntity?>(null)
+    }
+    val episodeMeta by vm.selectedEpisodeMeta.collectAsStateWithLifecycle()
+    val seriesMeta by vm.selectedSeriesMeta.collectAsStateWithLifecycle()
+    val metadataMode by vm.metadataMode.collectAsStateWithLifecycle()
+    val phoneMarks by vm.playlistMarks.collectAsStateWithLifecycle()
+    // Opening the details resolves the episode's (and show's) TMDB synopsis/artwork.
+    LaunchedEffect(detailsEpisode?.id) {
+        detailsEpisode?.let { ep ->
+            vm.onSeriesFocused(series)
+            vm.onEpisodeFocused(ep)
+        }
+    }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Play from the details (Watch or a picked source), resuming where the episode was
+    // left when a position is saved and the episode was not finished.
+    val playFromDetails: (
+        tv.own.owntv.core.database.entity.EpisodeEntity,
+        Pair<List<tv.own.owntv.core.database.entity.EpisodeEntity>, Int>?,
+    ) -> Unit = { ep, source ->
+        detailsEpisode = null
+        scope.launch {
+            val saved = vm.savedPositionMs(ep)
+            val durationMs = (ep.durationSecs ?: 0) * 1000L
+            val pos = if (saved > 0 && (durationMs <= 0 || saved < durationMs * 95 / 100)) saved else 0
+            if (source == null) {
+                vm.playEpisodeQueue(series, seasonEpisodes, ep, pos)
+            } else {
+                vm.playEpisodeFromSource(series, seasonEpisodes, ep, source.first, source.second, pos)
+            }
+            onFullscreen()
+        }
+    }
 
-    Column(modifier.fillMaxSize().background(PhoneBg)) {
+    Box(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(PhoneBg)) {
         PhoneTitle(series.name, R.drawable.ic_night_series)
         if (seasons.size > 1) {
             LazyRow(
@@ -611,35 +651,102 @@ internal fun NightPhoneEpisodes(
                 modifier = Modifier.weight(1f),
             ) {
                 items(seasonEpisodes, key = { it.id }) { episode ->
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(PhoneCard)
-                            .clickable {
-                                vm.playEpisodeQueue(series, seasonEpisodes, episode)
-                                onFullscreen()
-                            }
-                            .padding(14.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(PhoneCard)
+                            .combinedClickable(
+                                onClick = {
+                                    vm.playEpisodeQueue(series, seasonEpisodes, episode)
+                                    onFullscreen()
+                                },
+                                onLongClick = { detailsEpisode = episode },
+                            )
+                            .padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 6.dp),
                     ) {
-                        androidx.tv.material3.Text(
-                            stringResource(R.string.night_phone_episode, episode.seasonNumber, episode.episodeNumber) + sep + episode.name,
-                            color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        )
-                        episode.plot?.takeIf { it.isNotBlank() }?.let {
-                            Spacer(Modifier.height(4.dp))
-                            androidx.tv.material3.Text(it, color = PhoneMuted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        val progress = episodeProgress[episode.id]?.takeIf { it.durationMs > 0 }?.let { it.positionMs.toFloat() / it.durationMs }
-                        if (progress != null && progress > 0f) {
-                            Spacer(Modifier.height(8.dp))
-                            Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha = 0.15f))) {
-                                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(5.dp).background(accent))
+                        Column(Modifier.weight(1f)) {
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.night_phone_episode, episode.seasonNumber, episode.episodeNumber) + sep + episode.name,
+                                color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            )
+                            episode.plot?.takeIf { it.isNotBlank() }?.let {
+                                Spacer(Modifier.height(4.dp))
+                                androidx.tv.material3.Text(it, color = PhoneMuted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
+                            val progress = episodeProgress[episode.id]?.takeIf { it.durationMs > 0 }?.let { it.positionMs.toFloat() / it.durationMs }
+                            if (progress != null && progress > 0f) {
+                                Spacer(Modifier.height(8.dp))
+                                Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha = 0.15f))) {
+                                    Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(5.dp).background(accent))
+                                }
+                            }
+                        }
+                        // Details + sources, without taking the tap-to-play away.
+                        Box(
+                            Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .clickable { detailsEpisode = episode },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            tv.own.owntv.ui.components.OwnTVIcon(
+                                tv.own.owntv.ui.components.OwnTVIcon.INFO, PhoneMuted, Modifier.size(22.dp),
+                            )
                         }
                     }
                 }
             }
         }
     }
+    // Episode details over the list: synopsis (episode's, else the show's — provider/TMDB
+    // precedence as everywhere), Watch, and the selectable sources. Back returns here.
+    detailsEpisode?.let { ep ->
+        val epCache = episodeMeta?.takeIf { it.episodeId == ep.id }?.cache
+        val showCache = seriesMeta?.takeIf { it.seriesId == series.id }?.cache
+        val tmdbWins = metadataMode.tmdbWins
+        val episodePlot = if (tmdbWins) epCache?.overview ?: ep.plot
+            else ep.plot?.takeIf { it.isNotBlank() } ?: epCache?.overview
+        val showPlot = if (tmdbWins) showCache?.overview ?: series.plot
+            else series.plot?.takeIf { it.isNotBlank() } ?: showCache?.overview
+        val still = tv.own.owntv.core.metadata.MetadataImages.backdrop(
+            epCache?.backdropPath ?: epCache?.posterPath,
+        ) ?: ep.imageUrl?.takeIf { it.isNotBlank() }
+            ?: tv.own.owntv.core.metadata.MetadataImages.backdrop(showCache?.backdropPath)
+            ?: series.backdropUrl?.takeIf { it.isNotBlank() }
+        val episodeSources = remember(ep.id, ep.streamUrl, ep.alternateSources) { vm.episodeSources(ep) }
+        tv.own.owntv.features.shell.components.MediaDetailsScreen(
+            details = tv.own.owntv.features.shell.components.MediaDetailsUi(
+                title = ep.name.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.player_episode_number, ep.episodeNumber),
+                subtitle = stringResource(R.string.night_phone_episode, ep.seasonNumber, ep.episodeNumber) +
+                    sep + series.name,
+                backdropUrl = still,
+                posterUrl = series.posterUrl?.takeIf { it.isNotBlank() }
+                    ?: tv.own.owntv.core.metadata.MetadataImages.poster(showCache?.posterPath),
+                genres = phoneJsonStringList(showCache?.genresJson),
+                plot = episodePlot?.takeIf { it.isNotBlank() } ?: showPlot,
+                cast = tv.own.owntv.core.metadata.MetadataCast.parse(showCache?.castJson),
+            ),
+            onExit = { detailsEpisode = null },
+            modifier = Modifier.fillMaxSize(),
+            onWatch = { playFromDetails(ep, null) },
+            sourceLabel = phoneMarks[series.sourceId]?.text,
+            sources = episodeSources.map {
+                tv.own.owntv.features.shell.components.VodSourceOption(
+                    it.sourceLabel, it.streamUrl, it.manifestType,
+                )
+            },
+            onPlaySource = { index -> playFromDetails(ep, episodeSources to index) },
+        )
+    }
+    }
+}
+
+/** Stored JSON array of strings (TMDB genres) back to a list; empty on null/blank/bad JSON. */
+private fun phoneJsonStringList(json: String?): List<String> {
+    if (json.isNullOrBlank()) return emptyList()
+    return runCatching {
+        val arr = org.json.JSONArray(json)
+        (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
+    }.getOrDefault(emptyList())
 }
 
 private enum class PhoneFavTab { CHANNELS, MOVIES, SERIES }

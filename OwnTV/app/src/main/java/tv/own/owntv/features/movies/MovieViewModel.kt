@@ -736,6 +736,96 @@ class MovieViewModel(
         }
     }
 
+    /**
+     * Every playable source of [movie] in failover order: the representative itself, its own
+     * reserve sources, then twins of the same title+year in other playlists and their
+     * reserves — deduped by URL. Each entry carries the representative's id (history and
+     * progress stay pinned to the one card) and the label that source declared for itself.
+     * This is the list the details page shows and the list [play] fails over through.
+     */
+    suspend fun movieSources(movie: MovieEntity): List<MovieEntity> =
+        listOf(movie) + failoverCandidatesFor(movie)
+
+    /** The reserve sources after [movie] itself — see [movieSources]. */
+    private suspend fun failoverCandidatesFor(movie: MovieEntity): List<MovieEntity> {
+        val alternates = tv.own.owntv.core.content.AlternateSource.decode(movie.alternateSources).map { alt ->
+            movie.copy(
+                streamUrl = alt.url, httpHeaders = alt.httpHeaders,
+                drmConfig = alt.drmConfig, manifestType = alt.manifestType,
+                sourceLabel = alt.label, alternateSources = null,
+            )
+        }
+        val year = movie.year ?: movie.parsedYear
+        val twinSources = ctx.value.sourceIds.ifEmpty { listOf(movie.sourceId) }
+        val twins = if (year == null) emptyList() else runCatching {
+            // Normalized signature first (the grouping identity); raw nameKey only for
+            // rows whose signature was never backfilled.
+            if (movie.titleSignature.isNotBlank()) {
+                movieDao.twinsBySignature(movie.titleSignature, year, twinSources, movie.id)
+            } else {
+                movieDao.twinsByTitleYear(
+                    tv.own.owntv.core.database.entity.nameKeyOf(movie.name), year,
+                    twinSources, movie.id,
+                )
+            }
+        }.getOrDefault(emptyList()).flatMap { twin ->
+            // The twin, then its own reserve sources — a reserve hiding as a twin's
+            // alternate is still a reserve. Identity stays the representative's.
+            listOf(twin) + tv.own.owntv.core.content.AlternateSource.decode(twin.alternateSources)
+                .map { alt ->
+                    twin.copy(
+                        streamUrl = alt.url, httpHeaders = alt.httpHeaders,
+                        drmConfig = alt.drmConfig, manifestType = alt.manifestType,
+                        sourceLabel = alt.label,
+                    )
+                }
+        }.map { twin ->
+            twin.copy(id = movie.id, remoteId = movie.remoteId, alternateSources = null)
+        }
+        return (alternates + twins).distinctBy { it.streamUrl }
+            .filter { it.streamUrl != movie.streamUrl }
+    }
+
+    /**
+     * Play [movie] through the source the user picked on the details page ([chosenIndex]
+     * into [sources], as [movieSources] returned them). The picked source plays first; if
+     * it fails, failover continues through the remaining sources in list order (wrapping
+     * past the end) — they ride along as the picked copy's reserve sources, so [play]'s
+     * own failover walk (player error and resolve failure alike) covers them. Picking the
+     * first source is exactly the plain Watch button. Identity, resume and history stay
+     * on the representative either way.
+     */
+    fun playFromSource(
+        movie: MovieEntity,
+        sources: List<MovieEntity>,
+        chosenIndex: Int,
+        startPositionMs: Long = 0,
+    ) {
+        val chosen = sources.getOrNull(chosenIndex)
+        if (chosen == null || chosenIndex == 0 || chosen.streamUrl == movie.streamUrl) {
+            play(movie, startPositionMs)
+            return
+        }
+        val remaining = tv.own.owntv.features.shell.components.vodFailoverOrderAfter(sources.size, chosenIndex)
+            .map { sources[it] }
+        play(
+            chosen.copy(
+                id = movie.id, remoteId = movie.remoteId,
+                name = movie.name, categoryId = movie.categoryId,
+                alternateSources = tv.own.owntv.core.content.AlternateSource.encode(
+                    remaining.map { source ->
+                        tv.own.owntv.core.content.AlternateSource(
+                            url = source.streamUrl, httpHeaders = source.httpHeaders,
+                            drmConfig = source.drmConfig, manifestType = source.manifestType,
+                            label = source.sourceLabel,
+                        )
+                    },
+                ),
+            ),
+            startPositionMs,
+        )
+    }
+
     fun play(movie: MovieEntity, startPositionMs: Long = 0, failover: Boolean = false) {
         viewModelScope.launch {
             val pid = currentProfileId()
@@ -743,41 +833,7 @@ class MovieViewModel(
             if (!failover) {
                 failoverForId = movie.id
                 failoverIndex = 0
-                val alternates = tv.own.owntv.core.content.AlternateSource.decode(movie.alternateSources).map { alt ->
-                    movie.copy(
-                        streamUrl = alt.url, httpHeaders = alt.httpHeaders,
-                        drmConfig = alt.drmConfig, manifestType = alt.manifestType,
-                        alternateSources = null,
-                    )
-                }
-                val year = movie.year ?: movie.parsedYear
-                val twinSources = ctx.value.sourceIds.ifEmpty { listOf(movie.sourceId) }
-                val twins = if (year == null) emptyList() else runCatching {
-                    // Normalized signature first (the grouping identity); raw nameKey only for
-                    // rows whose signature was never backfilled.
-                    if (movie.titleSignature.isNotBlank()) {
-                        movieDao.twinsBySignature(movie.titleSignature, year, twinSources, movie.id)
-                    } else {
-                        movieDao.twinsByTitleYear(
-                            tv.own.owntv.core.database.entity.nameKeyOf(movie.name), year,
-                            twinSources, movie.id,
-                        )
-                    }
-                }.getOrDefault(emptyList()).flatMap { twin ->
-                    // The twin, then its own reserve sources — a reserve hiding as a twin's
-                    // alternate is still a reserve. Identity stays the representative's.
-                    listOf(twin) + tv.own.owntv.core.content.AlternateSource.decode(twin.alternateSources)
-                        .map { alt ->
-                            twin.copy(
-                                streamUrl = alt.url, httpHeaders = alt.httpHeaders,
-                                drmConfig = alt.drmConfig, manifestType = alt.manifestType,
-                            )
-                        }
-                }.map { twin ->
-                    twin.copy(id = movie.id, remoteId = movie.remoteId, alternateSources = null)
-                }
-                failoverCandidates = (alternates + twins).distinctBy { it.streamUrl }
-                    .filter { it.streamUrl != movie.streamUrl }
+                failoverCandidates = failoverCandidatesFor(movie)
             }
             // External player (global toggle): hand the stream URL to an external app and skip the
             // in-app engine entirely. History is still recorded (recently-watched); resume position

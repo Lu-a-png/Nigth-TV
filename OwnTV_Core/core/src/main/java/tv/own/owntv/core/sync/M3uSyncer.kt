@@ -280,6 +280,7 @@ internal class M3uSyncer(
                         drmConfig = DrmConfig.encode(entry.drm),
                         manifestType = ManifestType.encode(entry.manifestType),
                         alternateSources = AlternateSource.encode(item.alternates),
+                        sourceLabel = entry.sourceLabel,
                     )
                 }
                 movies.forEach { seenMovieKeys.add(it.remoteId!!) }
@@ -356,9 +357,12 @@ internal class M3uSyncer(
                         manifestType = ep.manifestType,
                         alternateSources = AlternateSource.encode(
                             sources.drop(1).filter { it.streamUrl != ep.streamUrl }.map {
-                                AlternateSource(it.streamUrl, it.httpHeaders, it.drmConfig, it.manifestType)
+                                AlternateSource(
+                                    it.streamUrl, it.httpHeaders, it.drmConfig, it.manifestType, it.sourceLabel,
+                                )
                             },
                         ),
+                        sourceLabel = ep.sourceLabel,
                         imageUrl = ep.logo,
                     )
                 }
@@ -505,6 +509,7 @@ internal class M3uSyncer(
                                 drmConfig = DrmConfig.encode(e.drm),
                                 manifestType = ManifestType.encode(e.manifestType),
                                 logo = EpisodeStills.urlOrNull(e.logo),
+                                sourceLabel = e.sourceLabel,
                             ),
                         )
                         pendingEpisodeRows++
@@ -533,6 +538,7 @@ internal class M3uSyncer(
                                         httpHeaders = StreamHeaders.encode(e.headers),
                                         drmConfig = DrmConfig.encode(e.drm),
                                         manifestType = ManifestType.encode(e.manifestType),
+                                        label = e.sourceLabel,
                                     ),
                                 )
                             }
@@ -679,6 +685,8 @@ internal class M3uSyncer(
         val manifestType: String? = null,
         /** The entry's own `tvg-logo`, a candidate for the episode's picture. */
         val logo: String? = null,
+        /** Label this source declares for itself (Night1 `| dub`); null when it says nothing. */
+        val sourceLabel: String? = null,
     )
 
     internal data class ParsedM3uEpisode(val show: String, val season: Int, val episode: Int, val title: String?)
@@ -861,7 +869,10 @@ internal class M3uSyncer(
                 val withHeaders = if (ep.httpHeaders == null) base else Objects.hash(base, ep.httpHeaders)
                 val withDrm = if (ep.drmConfig == null) withHeaders else Objects.hash(withHeaders, ep.drmConfig)
                 val withManifest = if (ep.manifestType == null) withDrm else Objects.hash(withDrm, ep.manifestType)
-                31 * acc + if (ep.logo == null) withManifest else Objects.hash(withManifest, ep.logo)
+                val withLogo = if (ep.logo == null) withManifest else Objects.hash(withManifest, ep.logo)
+                // Same conditional rule for the declared source label (v60): a label change
+                // rewrites the show, a label-less playlist keeps its stored hash.
+                31 * acc + if (ep.sourceLabel == null) withLogo else Objects.hash(withLogo, ep.sourceLabel)
             }
     }
 }

@@ -1411,16 +1411,37 @@ private fun EpisodeView(
     val chNavUpSkip by settingsVm.chNavUpSkip.collectAsStateWithLifecycle()
     val chNavDownSkip by settingsVm.chNavDownSkip.collectAsStateWithLifecycle()
     var epPaneFocused by remember { mutableStateOf(false) }
-    var resumePrompt by remember { mutableStateOf<Pair<EpisodeEntity, Long>?>(null) }
-    val startEpisode: (EpisodeEntity) -> Unit = { ep ->
+    // A source picked on the episode details rides along (sources + index), so the
+    // resume answer plays through it inside the same autoplay queue.
+    var resumePrompt by remember {
+        mutableStateOf<Triple<EpisodeEntity, Pair<List<EpisodeEntity>, Int>?, Long>?>(null)
+    }
+    val playEpisodeAt: (EpisodeEntity, Pair<List<EpisodeEntity>, Int>?, Long) -> Unit = { ep, source, pos ->
+        if (source == null) {
+            vm.playEpisode(ep, pos)
+        } else {
+            val queue = episodes.filter { it.seasonNumber == ep.seasonNumber }
+                .sortedBy { it.episodeNumber }
+            vm.playEpisodeFromSource(series, queue, ep, source.first, source.second, pos)
+        }
+        goFullscreen(ep)
+    }
+    val startEpisodeSource: (EpisodeEntity, Pair<List<EpisodeEntity>, Int>?) -> Unit = { ep, source ->
         scope.launch {
             val pos = vm.savedPositionMs(ep)
             when {
-                resumeMode == SettingsRepository.ResumeMode.ASK && pos >= 10_000 -> resumePrompt = ep to pos
-                resumeMode == SettingsRepository.ResumeMode.AUTO && pos > 0 -> { vm.playEpisode(ep, pos); goFullscreen(ep) }
-                else -> { vm.playEpisode(ep, 0); goFullscreen(ep) }
+                resumeMode == SettingsRepository.ResumeMode.ASK && pos >= 10_000 ->
+                    resumePrompt = Triple(ep, source, pos)
+                resumeMode == SettingsRepository.ResumeMode.AUTO && pos > 0 -> playEpisodeAt(ep, source, pos)
+                else -> playEpisodeAt(ep, source, 0)
             }
         }
+    }
+    val startEpisode: (EpisodeEntity) -> Unit = { ep -> startEpisodeSource(ep, null) }
+    // Opening an episode's details resolves its TMDB still/synopsis even when the tile
+    // was never the focused one (menu opened from a long-press elsewhere).
+    LaunchedEffect(detailsEpisode?.id) {
+        detailsEpisode?.let { vm.onEpisodeFocused(it) }
     }
 
     // Returning from fullscreen: scroll to and focus the episode you were watching.
@@ -1768,7 +1789,6 @@ private fun EpisodeView(
 
     // ☰ Episode options: WATCH, LIBRARY, DETAILS, in the order of Settings › Long-press menus.
     contextEpisode?.takeIf { !showEpisodeDeleteSubs }?.let { ep ->
-        val cacheForEp = selectedEpisodeMeta?.takeIf { it.episodeId == ep.id }?.cache
         val watched = ep.id in completedIds
         val actions = buildList {
             add(MenuAction("play_start", stringResource(R.string.content_play_from_start), OwnTVIcon.PLAY, group = VodGroupWatch) {
@@ -1789,7 +1809,9 @@ private fun EpisodeView(
                 if (watched) vm.markEpisodeUnwatched(ep) else vm.markEpisodeWatched(ep)
             })
             add(MenuAction("tmdb_details", stringResource(R.string.content_episode_details), OwnTVIcon.INFO, group = VodGroupDetails) {
-                if (metadataMode.enrich && cacheForEp != null) { contextEpisode = null; detailsEpisode = ep }
+                // No TMDB match still opens: provider synopsis (when any) and the
+                // selectable source list are on this page either way.
+                contextEpisode = null; detailsEpisode = ep
             })
             // Update details clears this episode's cache AND its show's match, then re-searches.
             if (metadataMode.enrich) {
@@ -1815,7 +1837,6 @@ private fun EpisodeView(
             menu = ContentMenu.EPISODE,
             actions = actions,
             disabled = setOfNotNull(
-                "tmdb_details".takeIf { !(metadataMode.enrich && cacheForEp != null) },
                 "delete_subtitles".takeIf { contextEpisodeSubs.isEmpty() },
             ),
             onDismiss = { contextEpisode = null },
@@ -1947,20 +1968,33 @@ private fun EpisodeView(
         }
     }
 
-    // Fullscreen TMDB details window for the episode — read-only, Back exits.
+    // Fullscreen details window for the episode — Back exits; Down past the scroll
+    // reaches the source list, OK plays through the picked source (resume included,
+    // autoplay to the next episode unchanged).
     detailsEpisode?.let { ep ->
         val cache = selectedEpisodeMeta?.takeIf { it.episodeId == ep.id }?.cache
+        val episodeSources = remember(ep.id, ep.streamUrl, ep.alternateSources) { vm.episodeSources(ep) }
         tv.own.owntv.features.shell.components.MediaDetailsScreen(
             details = buildEpisodeDetails(ep, cache, metadataMode.tmdbWins),
             onExit = { detailsEpisode = null },
+            sources = episodeSources.map {
+                tv.own.owntv.features.shell.components.VodSourceOption(
+                    it.sourceLabel, it.streamUrl, it.manifestType,
+                )
+            },
+            onPlaySource = { index ->
+                val picked = episodeSources to index
+                detailsEpisode = null
+                startEpisodeSource(ep, picked)
+            },
         )
     }
 
-    resumePrompt?.let { (ep, pos) ->
+    resumePrompt?.let { (ep, source, pos) ->
         ResumeDialog(
             positionMs = pos,
-            onResume = { resumePrompt = null; vm.playEpisode(ep, pos); goFullscreen(ep) },
-            onStartOver = { resumePrompt = null; vm.playEpisode(ep, 0); goFullscreen(ep) },
+            onResume = { resumePrompt = null; playEpisodeAt(ep, source, pos) },
+            onStartOver = { resumePrompt = null; playEpisodeAt(ep, source, 0) },
             onDismiss = { resumePrompt = null },
         )
     }

@@ -239,4 +239,23 @@
     <string name="night_phone_source">Fonte: %1$s</string>
     <string name="night_phone_seasons_episodes">Temporadas e episódios</string>
     <string name="night_phone_history_hint">Segure um item para remover ele.</string>
+    <string name="night_vod_sources">Fontes</string>
+    <string name="night_vod_source_number">Fonte %1$d</string>
+    <string name="night_vod_source_dubbed">Dublado</string>
+    <string name="night_vod_source_subtitled">Legendado</string>
+    <string name="night_vod_source_on_device">Resolvido no aparelho</string>
+    <string name="night_vod_sources_hint_tv">Para baixo escolhe a fonte, OK reproduz</string>
+    <string name="night_vod_source_kind_hls">HLS</string>
+    <string name="night_vod_source_kind_dash">DASH</string>
+    <string name="night_vod_source_kind_mp4">MP4</string>
+    <string name="night_vod_source_kind_mkv">MKV</string>
+    <string name="night_vod_source_kind_webm">WEBM</string>
+    <string name="night_vod_source_kind_avi">AVI</string>
+    <string name="night_vod_source_kind_mov">MOV</string>
+    <string name="night_vod_source_kind_ts">TS</string>
+    <string name="night_vod_quality_4k">4K</string>
+    <string name="night_vod_quality_uhd">UHD</string>
+    <string name="night_vod_quality_fhd">FHD</string>
+    <string name="night_vod_quality_hd">HD</string>
+    <string name="night_vod_quality_sd">SD</string>
 </resources>

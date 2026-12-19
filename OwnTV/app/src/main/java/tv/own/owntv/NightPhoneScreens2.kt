@@ -1560,6 +1560,8 @@ internal fun NightPhoneMediaDetails(
     isFavorite: Boolean?,
     onToggleFavorite: (() -> Unit)?,
     sourceLabel: String?,
+    sources: List<tv.own.owntv.features.shell.components.VodSourceOption> = emptyList(),
+    onPlaySource: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     BackHandler { onExit() }
@@ -1639,6 +1641,49 @@ internal fun NightPhoneMediaDetails(
                             stringResource(if (isFavorite) R.string.content_favorited else R.string.content_favorite),
                             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                         )
+                    }
+                }
+            }
+        }
+        if (sources.isNotEmpty() && onPlaySource != null) {
+            // Playable sources in failover order: tapping one plays through it (Watch
+            // above stays the default); if it fails, playback continues through the rest.
+            Spacer(Modifier.height(18.dp))
+            Column(
+                Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.night_vod_sources),
+                    color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                )
+                sources.forEachIndexed { index, source ->
+                    val detail = tv.own.owntv.features.shell.components.vodSourceDetail(source)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(P2Card).clickable { onPlaySource(index) }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        tv.own.owntv.ui.components.OwnTVIcon(
+                            tv.own.owntv.ui.components.OwnTVIcon.PLAY, P2Accent,
+                            Modifier.size(20.dp), filled = true,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            androidx.tv.material3.Text(
+                                tv.own.owntv.features.shell.components.vodSourceTitle(index),
+                                color = Color.White, fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (detail != null) {
+                                androidx.tv.material3.Text(
+                                    detail, color = P2Muted, fontSize = 13.sp, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
             }

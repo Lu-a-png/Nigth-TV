@@ -581,6 +581,7 @@
 3	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	drm
 1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	e|${episode.seasonNumber}x${episode.episodeNumber}
 3	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	headers
+3	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	label
 3	json	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	manifest
 1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	m|$title|$year
 1	protocol	core/src/main/java/tv/own/owntv/core/content/VodGrouping.kt	m|$title|s$sourceId|c${categoryId ?: -1}
@@ -705,6 +706,8 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/Migration57To58.kt	CREATE TABLE IF NOT EXISTS `local_file_progress` ( `profileId` INTEGER NOT NULL, `path` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, `positionMs` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`profileId`, `path`), FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
 1	sql	core/src/main/java/tv/own/owntv/core/database/Migration58To59.kt	ALTER TABLE `episodes` ADD COLUMN `alternateSources` TEXT
 1	sql	core/src/main/java/tv/own/owntv/core/database/Migration58To59.kt	ALTER TABLE `movies` ADD COLUMN `alternateSources` TEXT
+1	sql	core/src/main/java/tv/own/owntv/core/database/Migration59To60.kt	ALTER TABLE `episodes` ADD COLUMN `sourceLabel` TEXT
+1	sql	core/src/main/java/tv/own/owntv/core/database/Migration59To60.kt	ALTER TABLE `movies` ADD COLUMN `sourceLabel` TEXT
 18	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	?
@@ -3321,9 +3324,11 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	war
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	western
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Genero.kt	xxx
-2	empty	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	\0
+3	empty	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	\0
 2	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	#
 1	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	%s S%02dE%02d
+1	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	&
+1	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	&amp;
 1	regex	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	(\\d+)\\s*[xX]\\s*(\\d+)
 1	file-path	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	/
 2	file-path	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	/indice.txt
@@ -3339,26 +3344,31 @@
 1	regex	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	[0-9a-f]{32}
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	agente
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	ano
+1	uri	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	audio
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	canais
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	capa
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	categoria
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	chave
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	dub
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	ep
 2	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	epg
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	filmes
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	fonte
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	formato
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	genero
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	leg
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	live
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	logo
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	manifest
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	manifesto
+1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	mega://
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	movie
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	nome
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	referer
 2	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	series
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	titulo
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	versao
+1	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	·
 1	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	﻿
 1	technical	core/src/main/java/tv/own/owntv/core/parser/ProgressiveVideoUrl.kt	://
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/ProgressiveVideoUrl.kt	avi

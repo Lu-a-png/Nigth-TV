@@ -223,6 +223,10 @@ data class MovieEntity(
      *  `fonte:` lines and in-list duplicates land here instead of becoming
      *  duplicate cards; playback fails over to them in order. */
     val alternateSources: String? = null,
+    /** Label the representative source declares for itself (v60, Night1
+     *  `fonte: URL | 720p | dub`); reserves carry theirs inside
+     *  [alternateSources]. Null when the list declares none. */
+    val sourceLabel: String? = null,
 ) {
     /** [name] folded for A–Z and search — see [nameKeyOf] (v56). Recomputed by every `copy(name = …)`. */
     @ColumnInfo(defaultValue = "''")
@@ -345,6 +349,8 @@ data class EpisodeEntity(
      */
     /** Reserve sources of this same episode (v59) — see [MovieEntity.alternateSources]. */
     val alternateSources: String? = null,
+    /** Label the representative source declares for itself (v60) — see [MovieEntity.sourceLabel]. */
+    val sourceLabel: String? = null,
     val airDateMs: Long? = null,
     /**
      * The provider's own picture of this episode, or null (v57). Only a picture that belongs to this
@@ -393,19 +399,23 @@ fun ChannelEntity.computeContentHash(): Int {
     return if (providerName == null) withV49 else Objects.hash(withV49, providerName)
 }
 
-/** [httpHeaders], [MovieEntity.drmConfig] and [MovieEntity.manifestType] are folded in only when the
- *  movie actually carries them — same reasoning as [ChannelEntity.computeContentHash]: no full-catalog
- *  rewrite for the 99% that don't. */
+/** [httpHeaders], [MovieEntity.drmConfig], [MovieEntity.manifestType] and
+ *  [MovieEntity.sourceLabel] are folded in only when the movie actually carries them — same
+ *  reasoning as [ChannelEntity.computeContentHash]: no full-catalog rewrite for the 99% that
+ *  don't. Reserve labels ride inside [MovieEntity.alternateSources], already folded. */
 fun MovieEntity.computeContentHash(): Int {
     val base = Objects.hash(
         sourceId, categoryId, name, posterUrl, backdropUrl,
         year, rating, durationSecs, plot, streamUrl, containerExt, remoteId, addedAt,
     )
-    if (httpHeaders == null && drmConfig == null && manifestType == null && alternateSources == null) return base
+    if (httpHeaders == null && drmConfig == null && manifestType == null && alternateSources == null &&
+        sourceLabel == null
+    ) return base
     val withHeaders = Objects.hash(base, httpHeaders)
     val withDrm = if (drmConfig == null) withHeaders else Objects.hash(withHeaders, drmConfig)
     val withManifest = if (manifestType == null) withDrm else Objects.hash(withDrm, manifestType)
-    return if (alternateSources == null) withManifest else Objects.hash(withManifest, alternateSources)
+    val withAlternates = if (alternateSources == null) withManifest else Objects.hash(withManifest, alternateSources)
+    return if (sourceLabel == null) withAlternates else Objects.hash(withAlternates, sourceLabel)
 }
 
 fun SeriesEntity.computeContentHash(): Int = Objects.hash(

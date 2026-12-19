@@ -23,19 +23,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.tv.material3.Text
@@ -76,6 +80,12 @@ data class MediaDetailsUi(
  * fading into the page, then the eyebrow (episode line), the title 64/800, the meta line, genres as
  * tags, the overview and the cast. Purely for reading: **Up/Down scroll, Back exits, nothing is
  * selectable** — the page owns focus and turns Up/Down into a scroll, so the D-pad cannot leak behind.
+ *
+ * With [sources] + [onPlaySource] (movie/episode details) a selectable source list joins the
+ * page below the cast: Down scrolls as before, and at the bottom of the scroll Down steps
+ * onto the first source; Up/Down then move between sources, OK plays the focused one, Up
+ * from the first source returns to the page scroll, and Back still exits from anywhere.
+ * Without sources the page is exactly the read-only one (Home, series).
  */
 @Composable
 fun MediaDetailsScreen(
@@ -88,28 +98,51 @@ fun MediaDetailsScreen(
     isFavorite: Boolean? = null,
     onToggleFavorite: (() -> Unit)? = null,
     sourceLabel: String? = null,
+    /** Playable sources in failover order; empty (or no [onPlaySource]) = no source list. */
+    sources: List<VodSourceOption> = emptyList(),
+    /** Play through source index (into [sources]). */
+    onPlaySource: ((Int) -> Unit)? = null,
 ) {
     // Estilo celular portrait: touch details with Watch/favourite/source; TV body untouched.
     if (tv.own.owntv.isNightPhonePortrait()) {
         tv.own.owntv.NightPhoneMediaDetails(
-            details, onExit, onWatch, watchLabelRes, isFavorite, onToggleFavorite, sourceLabel, modifier,
+            details, onExit, onWatch, watchLabelRes, isFavorite, onToggleFavorite, sourceLabel,
+            sources, onPlaySource, modifier,
         )
         return
     }
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
+    val firstSourceFocus = remember { FocusRequester() }
+    // True while a source row holds focus: the page must not eat Up/Down then — focus
+    // search moves between the rows (and the first row's Up hands focus back to the page).
+    var focusedSource by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val step = 260f
+    val hasSources = sources.isNotEmpty() && onPlaySource != null
     val onKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = onKey@{ e ->
         // Back is taken here: on the page's own focus node it would otherwise be spent as a focus exit,
         // which the trap cancels, and the window would never close. Closed on release.
+        // It also bubbles up from a focused source row, so Back exits from there too.
         if (e.key == Key.Back) {
             if (e.type == KeyEventType.KeyUp) onExit()
             return@onKey true
         }
+        if (focusedSource != null) return@onKey false
         if (e.type != KeyEventType.KeyDown) return@onKey false
         when (e.key) {
-            Key.DirectionDown -> { scope.launch { scroll.animateScrollBy(step) }; true }
+            Key.DirectionDown -> {
+                // At (or within one step of) the bottom, Down steps onto the sources
+                // instead of scrolling nowhere; focus brings the row into view.
+                if (hasSources && scroll.maxValue != Int.MAX_VALUE &&
+                    scroll.value >= scroll.maxValue - step
+                ) {
+                    runCatching { firstSourceFocus.requestFocus() }
+                } else {
+                    scope.launch { scroll.animateScrollBy(step) }
+                }
+                true
+            }
             Key.DirectionUp -> { scope.launch { scroll.animateScrollBy(-step) }; true }
             else -> false
         }
@@ -161,6 +194,50 @@ fun MediaDetailsScreen(
                 if (details.cast.isNotEmpty()) {
                     DetailsLabel(stringResource(R.string.content_media_cast))
                     CastGrid(details.cast)
+                }
+                if (hasSources) {
+                    DetailsLabel(stringResource(R.string.night_vod_sources))
+                    Text(
+                        stringResource(R.string.night_vod_sources_hint_tv),
+                        style = stageText(16, 600), color = StageColors.Dim,
+                        modifier = Modifier.padding(bottom = 16.mpx),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(12.mpx)) {
+                        sources.forEachIndexed { index, source ->
+                            val detail = vodSourceDetail(source)
+                            tv.own.owntv.ui.stage.StageButton(
+                                text = vodSourceTitle(index),
+                                trailing = detail,
+                                onClick = { onPlaySource?.invoke(index) },
+                                height = 60.mpx,
+                                textSize = 20,
+                                modifier = Modifier.widthIn(min = 560.mpx)
+                                    .then(
+                                        if (index == 0) Modifier.focusRequester(firstSourceFocus)
+                                        else Modifier,
+                                    )
+                                    .onFocusChanged {
+                                        // By index: losing focus to the next row must not
+                                        // clear the state the next row just set.
+                                        if (it.isFocused) focusedSource = index
+                                        else if (focusedSource == index) focusedSource = null
+                                    }
+                                    .onPreviewKeyEvent { e ->
+                                        // Up from the first source returns to the page scroll;
+                                        // every other direction is plain focus search.
+                                        if (index == 0 && e.key == Key.DirectionUp &&
+                                            e.type == KeyEventType.KeyDown
+                                        ) {
+                                            focusedSource = null
+                                            runCatching { focus.requestFocus() }
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    },
+                            )
+                        }
+                    }
                 }
                 Text(stringResource(R.string.content_media_press_back), style = stageText(16, 600), color = StageColors.Dim, modifier = Modifier.padding(top = 40.mpx))
             }
