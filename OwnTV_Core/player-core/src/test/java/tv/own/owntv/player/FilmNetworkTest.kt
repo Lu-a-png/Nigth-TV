@@ -5,16 +5,21 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import tv.own.owntv.core.player.PlayerBudget
 
-/** Films' buffer, timeout and reconnects; every Auto must be what the engines did before. */
+/** Films' buffer, timeout and reconnects. Auto buffer/reconnects are what the engines
+ *  always did; the Auto network timeouts are deliberately shorter than mpv's/the shared
+ *  client's, so a silent film server verdicts instead of spinning (see FilmNetwork). */
 class FilmNetworkTest {
 
     private val lowSpec = PlayerBudget("48MiB", "16MiB", readaheadSecs = "10", cacheSecs = "30", lowSpec = true)
 
     @Test
-    fun `Auto keeps the device tier and mpv's own timeout`() {
+    fun `Auto keeps the device tier and bounds the silent-server wait`() {
         assertEquals(30, FilmNetwork.bufferSecs(0, lowSpec))
         assertEquals("10", FilmNetwork.readaheadSecs(0, lowSpec))
-        assertEquals(60, FilmNetwork.mpvTimeoutSecs(0))
+        assertEquals(20, FilmNetwork.mpvTimeoutSecs(0))
+        assertEquals(10, FilmNetwork.EXO_AUTO_CONNECT_SECS)
+        assertEquals(15, FilmNetwork.EXO_AUTO_READ_SECS)
+        assertEquals(1, FilmNetwork.EXO_LOAD_RETRIES)
     }
 
     @Test

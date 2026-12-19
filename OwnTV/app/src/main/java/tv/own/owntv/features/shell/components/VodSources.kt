@@ -60,9 +60,11 @@ private val QUALITY_REGEX = Regex(
     "(?i)\\b(2160p|1440p|1080p|720p|576p|480p|360p|240p|4k|uhd|fhd|full\\s+hd|hd|sd)\\b",
 )
 
-/** `mega://<id>?audio=dub|leg` → "dub"/"leg"; any other URL/audio → null. */
+/** `mega://<id>?audio=dub|leg` → "dub"/"leg"; any other URL/audio → null.
+ *  gold:// and pobreflix://|seriesflix:// declare audio in the same parameter. */
 private fun megaAudioLabel(url: String): String? {
-    if (!url.startsWith("mega://", ignoreCase = true)) return null
+    val audioSchemes = listOf("mega://", "gold://", "pobreflix://", "seriesflix://")
+    if (audioSchemes.none { url.startsWith(it, ignoreCase = true) }) return null
     val query = url.substringAfter('?', "")
     return query.split('&').firstNotNullOfOrNull { pair ->
         val (key, value) = pair.split('=', limit = 2).let { it[0] to it.getOrNull(1) }
@@ -75,6 +77,19 @@ private fun megaAudioLabel(url: String): String? {
  * it first, then wrap to the ones before it — every other source stays reachable, in the
  * list's own order, and the picked one is never retried.
  */
+/**
+ * Sources automatic failover may walk through in one play, the picked one included.
+ * Candidates were unbounded (every twin in every playlist), and each dead one costs a
+ * resolve + an open verdict, so a title with many dead reserves spun for many minutes
+ * before the honest error. Four bounds that walk; the full list stays pickable by hand
+ * on the details page / in the player, and a manual pick starts a fresh walk.
+ */
+const val MAX_AUTO_FAILOVER_SOURCES = 4
+
+/** True while automatic failover may still take another reserve: [reservesTaken] so far. */
+fun vodAutoFailoverAllowed(reservesTaken: Int): Boolean =
+    reservesTaken < MAX_AUTO_FAILOVER_SOURCES - 1
+
 fun vodFailoverOrderAfter(count: Int, chosenIndex: Int): List<Int> {
     if (count <= 1 || chosenIndex !in 0 until count) return emptyList()
     return (chosenIndex + 1 until count) + (0 until chosenIndex)

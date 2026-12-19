@@ -2874,7 +2874,7 @@
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$base$codigo
 2	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$dominio/
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$dominio/index.php?app=videobox&module=video&controller=view&do=playerData&id=$id
-1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.esquema}:${parsed.id}:${parsed.audio}
+1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.id}:${parsed.audio}
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.esquema}://${parsed.id} (${parsed.audio}) não resolveu em nenhum domínio/host
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	&
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	&amp;
@@ -7758,7 +7758,6 @@
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	48000
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	4:3
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	5.1
-1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	60
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	7.1
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	8MiB
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	://

@@ -1030,7 +1030,7 @@
     <!-- Translators: Setting (Settings › Player › Streaming). How long a film waits on a server that sends nothing. -->
     <string name="settings_vod_network_timeout">Network timeout</string>
     <!-- Translators: Description of settings_vod_network_timeout. mpv and ExoPlayer are the two player engines; keep the names. -->
-    <string name="settings_vod_network_timeout_description">How long films, episodes and catch-up wait on a silent server before the connection counts as lost. Auto keeps each player’s own wait: 60 seconds on mpv, 20 on ExoPlayer.</string>
+    <string name="settings_vod_network_timeout_description">How long films, episodes and catch-up wait on a silent server before the connection counts as lost. Auto waits 20 seconds on mpv, 15 on ExoPlayer.</string>
     <!-- Translators: Setting (Settings › Player › Streaming). How often a film that lost its connection is reopened. -->
     <string name="settings_vod_reconnects">Reconnect attempts</string>
     <!-- Translators: Description of settings_vod_reconnects. -->

@@ -191,9 +191,11 @@ object Night1Parser {
         )
     }
 
-    /** `mega://123?audio=leg` → "leg"; qualquer outro áudio/URL → null (nada inventado). */
+    /** `mega://123?audio=leg` → "leg"; qualquer outro áudio/URL → null (nada inventado).
+     *  gold:// e pobreflix://|seriesflix:// declaram o áudio no mesmo parâmetro. */
     private fun megaAudioLabel(url: String): String? {
-        if (!url.startsWith("mega://", ignoreCase = true)) return null
+        val esquemaComAudio = listOf("mega://", "gold://", "pobreflix://", "seriesflix://")
+        if (esquemaComAudio.none { url.startsWith(it, ignoreCase = true) }) return null
         val query = url.substringAfter('?', "")
         if (query.isEmpty()) return null
         val audio = query.replace("&amp;", "&").split('&')

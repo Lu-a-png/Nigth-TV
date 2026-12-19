@@ -7,6 +7,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.text.Normalizer
 import java.util.Locale
 import java.util.Objects
 import tv.own.owntv.core.model.MediaType
@@ -129,6 +130,37 @@ data class ChannelEntity(
  */
 fun nameKeyOf(text: String): String = text.lowercase(Locale.ROOT)
 
+/**
+ * [text] folded to its VOD grouping identity (v61): accents, case and punctuation
+ * removed, so "9 Canções" and the year-less "9 Cancoes" block of the same list are
+ * the same title — see [tv.own.owntv.core.content.VodGrouping]. Runs for every
+ * movie/series row a sync writes (the stored `titleKey`), so the common
+ * already-folded shape returns untouched and the general path is one scan, no
+ * regex — on a TV every regex call is a trip into ICU through JNI.
+ */
+fun titleKeyOf(text: String): String {
+    if (text.isNotEmpty() && text.all { it in 'a'..'z' || it in '0'..'9' || it == ' ' } &&
+        !text.startsWith(' ') && !text.endsWith(' ') && "  " !in text
+    ) {
+        return text
+    }
+    val decomposed = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
+    val out = StringBuilder(decomposed.length)
+    var pendingSpace = false
+    for (c in decomposed) {
+        when {
+            Character.getType(c) == Character.NON_SPACING_MARK.toInt() -> Unit
+            c in 'a'..'z' || c in '0'..'9' -> {
+                if (pendingSpace && out.isNotEmpty()) out.append(' ')
+                pendingSpace = false
+                out.append(c)
+            }
+            else -> pendingSpace = true
+        }
+    }
+    return out.toString()
+}
+
 /** The name guide matching compares: the provider's own, not the cleaned display name. */
 val ChannelEntity.matchName: String get() = providerName ?: name
 
@@ -183,6 +215,10 @@ fun resolveStreamUrl(url: String, source: SourceEntity?): String {
         Index(value = ["sourceId", "addedAt", "sortOrder"]),
         Index(value = ["categoryId", "addedAt", "sortOrder"]),
         Index(value = ["sourceId", "titleSignature", "parsedYear"]),
+        // VOD grouping identity (v61): the census/count/twin queries group and seek by
+        // titleKey within a source or a folder — see VodGrouping.
+        Index(value = ["sourceId", "titleKey", "parsedYear"]),
+        Index(value = ["categoryId", "titleKey", "parsedYear"]),
     ],
 )
 @Immutable
@@ -231,6 +267,10 @@ data class MovieEntity(
     /** [name] folded for A–Z and search — see [nameKeyOf] (v56). Recomputed by every `copy(name = …)`. */
     @ColumnInfo(defaultValue = "''")
     var nameKey: String = nameKeyOf(name)
+
+    /** [name] folded to the VOD grouping identity — see [titleKeyOf] (v61). Recomputed by every `copy(name = …)`. */
+    @ColumnInfo(defaultValue = "''")
+    var titleKey: String = titleKeyOf(name)
 }
 
 @Entity(
@@ -256,6 +296,10 @@ data class MovieEntity(
         Index(value = ["sourceId", "addedAt", "sortOrder"]),
         Index(value = ["categoryId", "addedAt", "sortOrder"]),
         Index(value = ["sourceId", "titleSignature", "parsedYear"]),
+        // VOD grouping identity (v61): the census/count/twin queries group and seek by
+        // titleKey within a source or a folder — see VodGrouping.
+        Index(value = ["sourceId", "titleKey", "parsedYear"]),
+        Index(value = ["categoryId", "titleKey", "parsedYear"]),
     ],
 )
 @Immutable
@@ -291,6 +335,10 @@ data class SeriesEntity(
     /** [name] folded for A–Z and search — see [nameKeyOf] (v56). Recomputed by every `copy(name = …)`. */
     @ColumnInfo(defaultValue = "''")
     var nameKey: String = nameKeyOf(name)
+
+    /** [name] folded to the VOD grouping identity — see [titleKeyOf] (v61). Recomputed by every `copy(name = …)`. */
+    @ColumnInfo(defaultValue = "''")
+    var titleKey: String = titleKeyOf(name)
 }
 
 @Entity(

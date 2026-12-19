@@ -3,43 +3,95 @@ package tv.own.owntv.core.content
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.own.owntv.core.database.entity.EpisodeEntity
 
 class VodGroupingTest {
 
+    private fun keys(vararg items: Pair<String, Int?>) =
+        VodGrouping.resolvedKeys(items.map { (name, year) -> VodGrouping.normalizeTitle(name) to year })
+
     @Test
-    fun `same title and year group across playlists`() {
-        assertEquals(
-            VodGrouping.movieKey("Ação Total", 2020, sourceId = 1, categoryId = null),
-            VodGrouping.movieKey("acao total", 2020, sourceId = 2, categoryId = 9),
-        )
+    fun `same title and year group across playlists, accents ignored`() {
+        val resolved = keys("Ação Total" to 2020, "acao total" to 2020)
+        assertEquals(resolved[0], resolved[1])
     }
 
     @Test
     fun `remake with another year never groups`() {
-        assertNotEquals(
-            VodGrouping.movieKey("Duna", 1984, sourceId = 1, categoryId = null),
-            VodGrouping.movieKey("Duna", 2021, sourceId = 1, categoryId = null),
-        )
+        val resolved = keys("Duna" to 1984, "Duna" to 2021)
+        assertNotEquals(resolved[0], resolved[1])
     }
 
     @Test
-    fun `no year only groups exact duplicates inside one list`() {
-        assertEquals(
-            VodGrouping.movieKey("Filme", null, sourceId = 1, categoryId = 3),
-            VodGrouping.movieKey("Filme", null, sourceId = 1, categoryId = 3),
-        )
-        assertNotEquals(
-            VodGrouping.movieKey("Filme", null, sourceId = 1, categoryId = 3),
-            VodGrouping.movieKey("Filme", null, sourceId = 2, categoryId = 3),
-        )
+    fun `year-less duplicate folds into the one-year card`() {
+        // The Night1 shape: Mega block without ano/capa, Cineflix block with both.
+        val resolved = keys("9 Cancoes" to null, "9 Canções" to 2004)
+        assertEquals(resolved[0], resolved[1])
+        assertEquals("9 cancoes|2004", resolved[0])
+    }
+
+    @Test
+    fun `year-less duplicate of a remake pair stays its own card`() {
+        val resolved = keys("A Cor Purpura" to null, "A Cor Púrpura" to 2023, "A Cor Púrpura" to 1985)
+        assertNull(resolved[0])
+        assertNotEquals(resolved[1], resolved[2])
+    }
+
+    @Test
+    fun `year-less duplicates merge when no year exists at all`() {
+        val resolved = keys("Filme Sem Ano" to null, "filme sem ano" to null)
+        assertEquals(resolved[0], resolved[1])
     }
 
     @Test
     fun `short titles do not group`() {
-        assertNull(VodGrouping.movieKey("E", 2009, sourceId = 1, categoryId = null))
+        assertNull(keys("E" to 2009)[0])
+        assertNull(keys("E" to null, "E" to 2009)[0])
+    }
+
+    @Test
+    fun `normalizeTitle folds accents case and punctuation`() {
+        assertEquals("9 cancoes", VodGrouping.normalizeTitle("9 Canções"))
+        assertEquals("a beira do colapso", VodGrouping.normalizeTitle("À Beira do Colapso"))
+        assertEquals("o morro dos ventos uivantes", VodGrouping.normalizeTitle("\u201CO Morro dos Ventos Uivantes\u201D"))
+        assertEquals("60 minutos", VodGrouping.normalizeTitle("  60   Minutos "))
+        assertEquals("", VodGrouping.normalizeTitle("!!!"))
+    }
+
+    @Test
+    fun `grouper drops the year-less row even when it arrives first`() {
+        val census = VodGrouping.censusOf(
+            listOf("9 cancoes" to null, "9 cancoes" to 2004),
+        )
+        val grouper = VodGrouping.Grouper(census)
+        // Playlist/A-Z order puts the unaccented year-less block first; the card
+        // with the year and poster must still be the representative.
+        assertEquals(false, grouper.accept("9 cancoes", null))
+        assertEquals(true, grouper.accept("9 cancoes", 2004))
+        assertEquals(false, grouper.accept("9 cancoes", 2004))
+    }
+
+    @Test
+    fun `grouper keeps ambiguous year-less rows and both remakes`() {
+        val census = VodGrouping.censusOf(
+            listOf("duna" to null, "duna" to 1984, "duna" to 2021, "duna" to null),
+        )
+        val grouper = VodGrouping.Grouper(census)
+        assertEquals(true, grouper.accept("duna", null))
+        assertEquals(true, grouper.accept("duna", 1984))
+        assertEquals(true, grouper.accept("duna", 2021))
+        // Ambiguous year-less rows do not fold into each other either.
+        assertEquals(true, grouper.accept("duna", null))
+        assertEquals(false, grouper.accept("duna", 2021))
+    }
+
+    @Test
+    fun `grouper merges year-less duplicates when the census has no year`() {
+        val grouper = VodGrouping.Grouper(emptyMap())
+        assertEquals(true, grouper.accept("filme sem ano", null))
+        assertEquals(false, grouper.accept("filme sem ano", null))
+        assertEquals(true, grouper.accept("outro filme", null))
     }
 
     @Test

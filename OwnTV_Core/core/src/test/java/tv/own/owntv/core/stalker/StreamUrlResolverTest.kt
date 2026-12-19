@@ -75,6 +75,69 @@ class StreamUrlResolverTest {
         )
     }
 
+    @Test fun needsResolve_urlAware_allNight1Schemes() {
+        val r = resolver()
+        for (url in listOf(
+            "mega://87271?audio=dub",
+            "gold://93224?audio=dub",
+            "filmeflix://movie/5775?nume=1",
+            "megafilmeshd1://filme/lilo-stitch-2025",
+            "pobreflix://filme/cara-de-barro?audio=dub",
+            "seriesflix://serie/x/1/1?audio=leg",
+        )) {
+            assertTrue(url, r.needsResolve(m3uSource, url))
+            assertTrue(url, r.needsResolve(null, url))
+            assertTrue(url, r.isSchemeUrl(url))
+        }
+        assertEquals("mp4", r.schemeContainerExt("gold://93224?audio=dub"))
+        assertEquals("mp4", r.schemeContainerExt("megafilmeshd1://filme/x"))
+        assertEquals("m3u8", r.schemeContainerExt("filmeflix://movie/5775?nume=1"))
+        assertNull(r.schemeContainerExt("pobreflix://filme/x?audio=dub"))
+    }
+
+    @Test fun resolve_schemeChainOverBudgetFailsAsIoSoFailoverCanAct() = runBlocking {
+        // A host that answers, but far too slowly: the whole chain is capped, and the
+        // expiry is an IOException (failover), never a cancellation (dead play coroutine).
+        val http = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            Thread.sleep(2_000)
+            okhttp3.Response.Builder()
+                .request(chain.request())
+                .protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(200).message("OK")
+                .body(with(okhttp3.ResponseBody.Companion) { "{}".toResponseBody(null) })
+                .build()
+        }.build()
+        val mega = tv.own.owntv.core.mega.MegaResolver(tv.own.owntv.core.network.HttpClient(http))
+        val r = resolver(mega = mega, schemeBudgetMs = 150)
+        val started = System.currentTimeMillis()
+        try {
+            r.resolve(m3uSource, "mega://87271?audio=dub", vod = true)
+            org.junit.Assert.fail("over-budget resolve must throw")
+        } catch (expected: java.io.IOException) {
+            // expected: the caller walks to the next source on this
+        }
+        assertTrue("budget must cut the chain, took ${System.currentTimeMillis() - started}ms",
+            System.currentTimeMillis() - started < 10_000)
+    }
+
+    @Test fun resolve_schemeWithoutResolverThrowsInsteadOfRawScheme() = runBlocking {
+        val r = resolver() // no scheme resolvers wired
+        for (url in listOf(
+            "gold://93224?audio=dub",
+            "filmeflix://movie/5775?nume=1",
+            "megafilmeshd1://filme/x",
+            "pobreflix://filme/x?audio=dub",
+            "seriesflix://serie/x/1/1?audio=dub",
+        )) {
+            try {
+                r.resolve(m3uSource, url, vod = true)
+                org.junit.Assert.fail("raw scheme must never be handed onward: $url")
+            } catch (expected: java.io.IOException) {
+                // expected
+            }
+        }
+    }
+
     @Test fun resolve_megaWithoutResolverThrowsInsteadOfRawScheme() = runBlocking {
         val r = resolver() // no MegaResolver wired
         try {
@@ -485,6 +548,7 @@ class StreamUrlResolverTest {
         client: RecordingClient = RecordingClient(),
         waits: MutableList<Long> = mutableListOf(),
         mega: tv.own.owntv.core.mega.MegaResolver? = null,
+        schemeBudgetMs: Long = SCHEME_RESOLVE_BUDGET_MS,
     ): StreamUrlResolver {
         val auth = object : StalkerAuthManager(client) {
             // Bypass the real handshake/profile; just hand the block a session whose apiBase/token the
@@ -501,7 +565,7 @@ class StreamUrlResolverTest {
                 ),
             )
         }
-        return StreamUrlResolver(auth, client, mega, throttleWait = { waits.add(it) })
+        return StreamUrlResolver(auth, client, mega, throttleWait = { waits.add(it) }, schemeBudgetMs = schemeBudgetMs)
     }
 
     /**

@@ -3,6 +3,9 @@ package tv.own.owntv.core.stalker
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.model.SourceType
 
+/** Total budget for one scheme resolve chain; see [StreamUrlResolver.resolveScheme]. */
+internal const val SCHEME_RESOLVE_BUDGET_MS = 20_000L
+
 /**
  * Turns a stored item URL into a playable URL at play time. M3U/Xtream already store a
  * final URL, so they pass through unchanged. Stalker stores the portal `cmd` (not playable) — this
@@ -18,10 +21,20 @@ import tv.own.owntv.core.model.SourceType
 class StreamUrlResolver(
     private val stalkerAuth: StalkerAuthManager,
     private val stalkerClient: StalkerClient,
-    /** mega:// resolvido no aparelho (Night1); null em testes antigos. */
+    /** mega://|gold:// resolvido no aparelho (Night1); null em testes antigos. */
     private val megaResolver: tv.own.owntv.core.mega.MegaResolver? = null,
+    /** filmeflix:// (DooPlay→Vidmoly); null em testes antigos. */
+    private val filmeFlixResolver: tv.own.owntv.core.resolvers.FilmeFlixResolver? = null,
+    /** megafilmeshd1:// (domeflix→embedplayer); null em testes antigos. */
+    private val megaFilmesHd1Resolver: tv.own.owntv.core.resolvers.MegaFilmesHd1Resolver? = null,
+    /** pobreflix:// (plenoflu dub / embedplayer leg); null em testes antigos. */
+    private val pobreflixResolver: tv.own.owntv.core.resolvers.PobreflixResolver? = null,
+    /** seriesflix:// — mesmo desenho do pobreflix, domínio irmão. */
+    private val seriesflixResolver: tv.own.owntv.core.resolvers.PobreflixResolver? = null,
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
+    /** Whole-chain ceiling for one scheme resolve ([resolveScheme]); a test passes its own. */
+    private val schemeBudgetMs: Long = SCHEME_RESOLVE_BUDGET_MS,
 ) {
     /** True when this source needs play-time resolution (so callers can skip the work entirely).
      *  Source-only form, kept for the live tune logic whose decisions are about the portal, not
@@ -41,14 +54,23 @@ class StreamUrlResolver(
     fun needsResolve(source: SourceEntity?, storedUrl: String): Boolean =
         isSchemeUrl(storedUrl) || needsResolve(source)
 
-    /** True for a stored URL that is not playable as-is and carries its own resolver scheme. */
+    /** True for a stored URL that is not playable as-is and carries its own resolver scheme.
+     *  Every Night1 scheme registers here so film/episode/autoplay/failover/download/preview
+     *  all resolve before any engine sees the raw scheme. */
     fun isSchemeUrl(storedUrl: String): Boolean =
-        storedUrl.startsWith("mega://", ignoreCase = true)
+        SCHEMES.any { storedUrl.startsWith(it, ignoreCase = true) }
 
-    /** Container extension a scheme URL resolves to (mega:// → mp4), for download file names;
-     *  null when [storedUrl] is a plain URL whose own extension applies. */
-    fun schemeContainerExt(storedUrl: String): String? =
-        if (isSchemeUrl(storedUrl)) "mp4" else null
+    /** Container extension a scheme URL resolves to, for download file names; null when
+     *  [storedUrl] is a plain URL (or a scheme whose container varies by embed: pobreflix
+     *  dub is whatever the embed serves, leg is HLS — no single honest extension). */
+    fun schemeContainerExt(storedUrl: String): String? = when {
+        storedUrl.startsWith("mega://", ignoreCase = true) ||
+            storedUrl.startsWith("gold://", ignoreCase = true) ||
+            // domeflix mp4 is the primary path; embedplayer HLS is only the fallback.
+            storedUrl.startsWith("megafilmeshd1://", ignoreCase = true) -> "mp4"
+        storedUrl.startsWith("filmeflix://", ignoreCase = true) -> "m3u8"
+        else -> null
+    }
 
     /**
      * Resolve [storedUrl] to a playable URL. For Stalker this is a fresh `create_link`; for anything
@@ -72,8 +94,7 @@ class StreamUrlResolver(
         // source type the row carries (see needsResolve) — and never hand the raw scheme URL
         // onward if no resolver is wired: that only resurfaces as a player protocol error.
         if (isSchemeUrl(storedUrl)) {
-            val mega = megaResolver ?: throw java.io.IOException("mega:// sem resolvedor: $storedUrl")
-            return mega.resolve(storedUrl)
+            return resolveScheme(storedUrl)
         }
         if (source == null || source.type != SourceType.STALKER) return storedUrl
         StalkerClient.parseVodEpisodeRef(storedUrl)?.let { return resolveVodEpisode(source, it, episode) }
@@ -95,6 +116,47 @@ class StreamUrlResolver(
                 )
             }
         }
+    }
+
+    /**
+     * Dispatch a scheme URL to its on-device resolver; never hand the raw scheme onward.
+     *
+     * The whole chain gets [schemeBudgetMs]: each hop already has its own call ceiling, but a
+     * chain is several hops (playerData + embed, page + /stream + getVideo retries, …) and
+     * some walk candidates, so without a total a dead/slow source held the spinner for
+     * minutes before failover to the next source could even start. A budget expiry is an
+     * ordinary [java.io.IOException] — the caller fails over — never a cancellation, which
+     * would kill the play coroutine and strand the spinner. 20 s still covers the slowest
+     * proven healthy chain (filmeflix ajax+embed measured 14–18 s).
+     */
+    private suspend fun resolveScheme(storedUrl: String): String =
+        kotlinx.coroutines.withTimeoutOrNull(schemeBudgetMs) { resolveSchemeUnbounded(storedUrl) }
+            ?: throw java.io.IOException(
+                "resolução estourou ${schemeBudgetMs}ms: ${storedUrl.substringBefore('?')}",
+            )
+
+    private suspend fun resolveSchemeUnbounded(storedUrl: String): String = when {
+        storedUrl.startsWith("mega://", ignoreCase = true) ||
+            storedUrl.startsWith("gold://", ignoreCase = true) ->
+            (megaResolver ?: throw java.io.IOException("mega:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("filmeflix://", ignoreCase = true) ->
+            (filmeFlixResolver
+                ?: throw java.io.IOException("filmeflix:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("megafilmeshd1://", ignoreCase = true) ->
+            (megaFilmesHd1Resolver
+                ?: throw java.io.IOException("megafilmeshd1:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("pobreflix://", ignoreCase = true) ->
+            (pobreflixResolver
+                ?: throw java.io.IOException("pobreflix:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("seriesflix://", ignoreCase = true) ->
+            (seriesflixResolver
+                ?: throw java.io.IOException("seriesflix:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        else -> throw java.io.IOException("esquema sem resolvedor: $storedUrl")
     }
 
     /**
@@ -280,6 +342,12 @@ class StreamUrlResolver(
 
     private companion object {
         const val TAG = "StreamUrlResolver"
+
+        /** Night1 resolver schemes; [isSchemeUrl] is the single gate every play path checks. */
+        val SCHEMES = listOf(
+            "mega://", "gold://", "filmeflix://", "megafilmeshd1://",
+            "pobreflix://", "seriesflix://",
+        )
 
         /** A day of guide is a handful of pages; the cap only stops a portal that miscounts its totals. */
         const val MAX_GUIDE_PAGES = 12

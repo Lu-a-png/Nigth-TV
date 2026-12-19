@@ -610,6 +610,25 @@ class ExoSubtitleEngine(
     @Volatile var manifestType: tv.own.owntv.core.player.ManifestType? = null
     private var httpFactory: OkHttpDataSource.Factory? = null
 
+    /**
+     * A film's load-error ladder: [FilmNetwork.EXO_LOAD_RETRIES] repeat, at most 1 s later.
+     * Media3's stock policy (3 retries, backoff to 5 s) re-asks a server that already
+     * answered with silence or a refusal, and every repeat is paid again per reserve source
+     * in failover. One repeat still covers a transient blip; after it the error surfaces
+     * and the next source (or the other engine) gets its turn.
+     */
+    private val filmLoadErrorPolicy =
+        object : androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy() {
+            override fun getMinimumLoadableRetryCount(dataType: Int): Int = FilmNetwork.EXO_LOAD_RETRIES
+
+            override fun getRetryDelayMsFor(
+                loadErrorInfo: androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo,
+            ): Long {
+                val stock = super.getRetryDelayMsFor(loadErrorInfo)
+                return if (stock == androidx.media3.common.C.TIME_UNSET) stock else minOf(stock, 1_000L)
+            }
+        }
+
     private fun applyRequestHeaders() {
         val factory = httpFactory ?: return
         val perChannelUa = StreamHeaders.userAgentOf(httpHeaders)
@@ -683,14 +702,19 @@ class ExoSubtitleEngine(
         // can't open them, and Media3 swallows a side-loaded subtitle's load failure silently (the
         // track lists but never produces cues). The TransferListener stays on the inner OkHttp factory
         // so local subtitle-file bytes don't inflate the measured network bitrate.
-        // A chosen timeout replaces the shared client's (connect 15 s, read 20 s) for films only;
-        // newBuilder() keeps its pool, proxy, DNS and interceptors.
-        val client = filmTimeoutSecs.takeIf { it > 0 }?.let { secs ->
-            streamingHttp.client.newBuilder()
-                .connectTimeout(secs.toLong(), java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(secs.toLong(), java.util.concurrent.TimeUnit.SECONDS)
-                .build()
-        } ?: streamingHttp.client
+        // A chosen timeout replaces the Auto one for films only; newBuilder() keeps its pool,
+        // proxy, DNS and interceptors. Auto is no longer the shared client's 15/20: stacked
+        // under Media3's stock retries a silent film server took ~80 s to verdict, per source.
+        val client = streamingHttp.client.newBuilder()
+            .connectTimeout(
+                (filmTimeoutSecs.takeIf { it > 0 } ?: FilmNetwork.EXO_AUTO_CONNECT_SECS).toLong(),
+                java.util.concurrent.TimeUnit.SECONDS,
+            )
+            .readTimeout(
+                (filmTimeoutSecs.takeIf { it > 0 } ?: FilmNetwork.EXO_AUTO_READ_SECS).toLong(),
+                java.util.concurrent.TimeUnit.SECONDS,
+            )
+            .build()
         val http = OkHttpDataSource.Factory(client)
             .setUserAgent(HttpClient.DEFAULT_USER_AGENT)
             .setTransferListener(throughputTracker)
@@ -754,7 +778,7 @@ class ExoSubtitleEngine(
                     DefaultMediaSourceFactory(dataSource, extractors),
                     androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dataSource)
                         .setPlaylistParserFactory(SdrVariants.ParserFactory { true }),
-                ) { preferSdr }.setDrmSessionManagerProvider(
+                ) { preferSdr }.setLoadErrorHandlingPolicy(filmLoadErrorPolicy).setDrmSessionManagerProvider(
                     tv.own.owntv.core.drm.InlineClearKeyDrmProvider(
                         OkHttpDataSource.Factory(client).setUserAgent(HttpClient.DEFAULT_USER_AGENT),
                     ),

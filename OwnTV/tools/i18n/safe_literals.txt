@@ -36,8 +36,6 @@
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onNewIntent deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profile-id-loaded
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profiles-loaded
-1	protocol	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	[^a-z0-9]+
-1	protocol	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	\\p{Mn}+
 1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	badAt_$channelId
 1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	badAt_${channel.id}
 1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	bad_$channelId
@@ -48,6 +46,9 @@
 1	protocol	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	night_source_health
 1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	ok_$channelId
 2	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	ok_${channel.id}
+1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	single-${movie.id}
+1	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	single-${show.id}
+2	technical	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	|
 1	file-path	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	/sys/class/thermal/thermal_zone0/temp
 1	compiler	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	DEPRECATION
 1	protocol	app/src/main/java/tv/own/owntv/NightLauncherActivity.kt	android.software.leanback
@@ -103,7 +104,6 @@
 1	technical	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	m${movie.id}
 1	technical	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	p${programme.id}-${channel.id}
 1	technical	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	s${series.id}
-2	technical	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	single-${it.id}
 2	technical	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	–
 1	technical	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	– : –
 3	empty	app/src/main/java/tv/own/owntv/NightPhoneScreens3.kt	\0
@@ -350,7 +350,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	DEV
 2	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	Developer
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	▶
-5	empty	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	\0
+6	empty	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	${StorageAccess.sanitize(movie.name)}.${movie.containerExt ?: streamUrlResolver.schemeContainerExt(movie.streamUrl) ?: StorageAccess.extOf(movie.streamUrl)}
 1	file-path	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	.m3u8
 1	file-path	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	.mpd
@@ -437,7 +437,7 @@
 1	url	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	w780
 6	technical	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	·
 1	technical	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	◀
-3	empty	app/src/main/java/tv/own/owntv/features/series/SeriesViewModel.kt	\0
+4	empty	app/src/main/java/tv/own/owntv/features/series/SeriesViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/series/SeriesViewModel.kt	${StorageAccess.sanitize(ep.name.ifBlank { "episode-${ep.episodeNumber}" })}.$ext
 1	technical	app/src/main/java/tv/own/owntv/features/series/SeriesViewModel.kt	${StorageAccess.sanitize(episode.name.ifBlank { "episode-${episode.episodeNumber}" })}.$ext
 1	file-path	app/src/main/java/tv/own/owntv/features/series/SeriesViewModel.kt	.m3u8

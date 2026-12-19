@@ -31,8 +31,15 @@ class HttpClient(private val client: OkHttpClient) {
         onProgress: ((Long, Long?) -> Unit)? = null,
         maxAttempts: Int = 1,
         headers: Map<String, String> = emptyMap(),
+        /** Whole-call ceiling in ms (connect + TLS + headers + body); 0 = the shared client's
+         *  connect/read timeouts only. Play-time scheme resolvers pass one: connect/read are
+         *  inactivity timeouts, so a server dripping a byte every few seconds held a resolve
+         *  (and the spinner) indefinitely. A call timeout surfaces as a plain IOException, so
+         *  the resolver moves on to its next host/domain instead of aborting the whole play. */
+        timeoutMs: Long = 0,
         block: suspend (InputStream) -> T,
     ): T = withContext(Dispatchers.IO) {
+        val effectiveClient = clientWithTimeout(timeoutMs)
         val ua = userAgent?.takeIf { it.isNotBlank() } ?: DEFAULT_USER_AGENT
         val request = Request.Builder()
             .url(url)
@@ -49,7 +56,7 @@ class HttpClient(private val client: OkHttpClient) {
         var attempt = 1
         while (attempt <= attempts) {
             coroutineContext.ensureActive()
-            val call = client.newCall(request)
+            val call = effectiveClient.newCall(request)
             val cancellationHook = coroutineContext[Job]?.invokeOnCompletion { cause ->
                 if (cause is CancellationException) call.cancel()
             }
@@ -114,7 +121,54 @@ class HttpClient(private val client: OkHttpClient) {
         url: String,
         userAgent: String? = null,
         headers: Map<String, String> = emptyMap(),
-    ): String = get(url, userAgent, headers = headers) { it.readBytes().decodeToString() }
+        timeoutMs: Long = 0,
+    ): String = get(url, userAgent, headers = headers, timeoutMs = timeoutMs) { it.readBytes().decodeToString() }
+
+    /** [client] with a whole-call ceiling; newBuilder shares the pool/dispatcher/proxy/DNS. */
+    private fun clientWithTimeout(timeoutMs: Long): OkHttpClient =
+        if (timeoutMs <= 0) client else client.newBuilder()
+            .callTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .build()
+
+    /**
+     * POST an `application/x-www-form-urlencoded` body and return the response text — the shape the
+     * Night1 scheme resolvers' ajax endpoints take (DooPlay, plenoflu, embedplayer). Same contract as
+     * [get]: non-2xx throws [HttpStatusException] before the body is read, cancellation cancels the
+     * call, and the logged URL is redacted (form values are never logged).
+     */
+    suspend fun postForm(
+        url: String,
+        form: Map<String, String>,
+        userAgent: String? = null,
+        headers: Map<String, String> = emptyMap(),
+        timeoutMs: Long = 0,
+    ): String = withContext(Dispatchers.IO) {
+        val ua = userAgent?.takeIf { it.isNotBlank() } ?: DEFAULT_USER_AGENT
+        val body = okhttp3.FormBody.Builder()
+            .apply { form.forEach { (name, value) -> add(name, value) } }
+            .build()
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", ua)
+            .apply { headers.forEach { (name, value) -> if (value.isNotBlank()) header(name, value) } }
+            .post(body)
+            .build()
+        val coroutineContext = currentCoroutineContext()
+        val call = clientWithTimeout(timeoutMs).newCall(request)
+        val cancellationHook = coroutineContext[Job]?.invokeOnCompletion { cause ->
+            if (cause is CancellationException) call.cancel()
+        }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw HttpStatusException(response.code, "HTTP ${response.code} for ${redactUrl(url)}")
+                }
+                response.body?.string().orEmpty()
+            }
+        } finally {
+            cancellationHook?.dispose()
+        }
+    }
 
     companion object {
         private const val TAG = "HttpClient"

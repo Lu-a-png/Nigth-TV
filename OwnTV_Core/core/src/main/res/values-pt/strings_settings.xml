@@ -483,7 +483,7 @@
     <string name="settings_vod_buffer">Buffer de filmes</string>
     <string name="settings_vod_buffer_description">Quanto de filmes, episódios e catch-up é carregado com antecedência. Automático usa o que convém a este dispositivo. Um buffer maior aguenta melhor uma conexão ruim; a memória do dispositivo continua sendo o limite, então um filme de bitrate alto pode guardar menos do que o escolhido.</string>
     <string name="settings_vod_network_timeout">Tempo limite de rede</string>
-    <string name="settings_vod_network_timeout_description">Quanto tempo filmes, episódios e catch-up esperam por um servidor que não responde antes de considerar a conexão perdida. Automático mantém a espera de cada player: 60 segundos no mpv, 20 no ExoPlayer.</string>
+    <string name="settings_vod_network_timeout_description">Quanto tempo filmes, episódios e catch-up esperam por um servidor que não responde antes de considerar a conexão perdida. Automático espera 20 segundos no mpv, 15 no ExoPlayer.</string>
     <string name="settings_vod_reconnects">Tentativas de reconexão</string>
     <string name="settings_vod_reconnects_description">Quantas vezes um filme ou episódio que perde a conexão é reaberto de onde parou antes de mostrar um erro. Um minuto de reprodução estável devolve as tentativas.</string>
     <string name="settings_vod_network_auto">Automático</string>

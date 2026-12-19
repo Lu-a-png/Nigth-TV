@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
@@ -446,6 +447,9 @@ class SeriesViewModel(
                 if (failure == null || player.isLiveContent) return@collect
                 val ref = playingEpisodeRef ?: return@collect
                 if (ref.episode.id != episodeFailoverForId) return@collect
+                // Bounded walk (see MAX_AUTO_FAILOVER_SOURCES): past the cap the error on
+                // screen is the honest end, not another silent reserve.
+                if (!tv.own.owntv.features.shell.components.vodAutoFailoverAllowed(episodeFailoverIndex)) return@collect
                 val next = episodeFailover.getOrNull(episodeFailoverIndex) ?: return@collect
                 episodeFailoverIndex++
                 playingSourceEpisodes.indexOfFirst { it.streamUrl == next.streamUrl }
@@ -537,9 +541,7 @@ class SeriesViewModel(
         val q = playingQueue ?: return
         val finished = playingEpisodeRef?.episode ?: return
         viewModelScope.launch {
-            val all = tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(
-                seriesDao.episodesBySeries(q.show.id).first(),
-            )
+            val all = foldedEpisodes(q.show)
             val nextSeason = tv.own.owntv.core.content.EpisodeOrder.seasonAfter(all.map { it.seasonNumber }, finished.seasonNumber)
                 ?: return@launch // no next season — series finished
             val nextEpisode = all
@@ -627,10 +629,12 @@ class SeriesViewModel(
         _selected, ctx, _search.map { it.trim() }.debounce(300).distinctUntilChanged(), sortMode, _listRefresh,
     ) { key, c, query, sort, _ -> Args(key, c, query, sort) }
         .combine(custResolved.filterNotNull()) { args, cs -> args to cs }
+        // The grouping census of this list's scope, as in Movies (see VodGrouping).
+        .flatMapLatest { (args, cs) -> censusFlow(args, cs).map { census -> Triple(args, cs, census) } }
         // Rebuild the pager when a folder gains/loses manual order: the fast-path plain
         // PagingSource doesn't observe content_order, so the switch must recreate it.
         .combine(orderedContexts) { p, _ -> p }
-        .flatMapLatest { (args, cs) ->
+        .flatMapLatest { (args, cs, census) ->
             // Hidden items/categories are filtered on each fresh PagingData inside the pager chain —
             // a customization change re-creates the pager (same pattern as Live TV).
             Pager(PagingConfig(pageSize = 60, prefetchDistance = 30, initialLoadSize = 90, maxSize = 300)) {
@@ -639,8 +643,9 @@ class SeriesViewModel(
                 val cust = cs.cust
                 val movedFrom = cust.movedFromOrigin
                 // Reserve-source grouping, as in Movies: the same show in
-                // another playlist shows once. Custom categories keep all.
-                val grouper = tv.own.owntv.core.content.VodGrouping.Grouper()
+                // another playlist shows once, a year-less duplicate folding
+                // into the one-year card. Custom categories keep all.
+                val grouper = tv.own.owntv.core.content.VodGrouping.Grouper(census)
                 paging.filter { s ->
                     CustomizeKeys.series(s) !in cust.hiddenItems && !cust.seals(args.key) && !cust.sealsItemIn(s.categoryId) &&
                         (s.categoryId == null || s.categoryId !in cs.hiddenCats) &&
@@ -648,7 +653,7 @@ class SeriesViewModel(
                         (movedFrom[CustomizeKeys.series(s)]?.let { origin ->
                             args.key !is LiveKey.Folder || origin != folderContextKeys.value[args.key.id]
                         } ?: true) &&
-                        (args.key is LiveKey.Custom || grouper.accept(tv.own.owntv.core.content.VodGrouping.seriesKey(s)))
+                        (args.key is LiveKey.Custom || grouper.accept(s))
                 }.map { s ->
                     // Bulk-renamed titles (Customize items screen) show here like Live TV does.
                     cust.itemNames[CustomizeKeys.series(s)]?.let { s.copy(name = it) } ?: s
@@ -703,7 +708,15 @@ class SeriesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val episodes: StateFlow<List<EpisodeEntity>> = _openedSeries
-        .flatMapLatest { s -> if (s == null) flowOf(emptyList()) else seriesDao.episodesBySeries(s.id) }
+        .flatMapLatest { s ->
+            if (s == null) flowOf(emptyList())
+            else flow {
+                // The show's grouping twins ride along: their episodes are this
+                // show's reserve sources, folded TxE by TxE below.
+                val shows = twinShows(s)
+                emitAll(seriesDao.episodesBySeriesIds(s.id, shows.map { it.id }))
+            }
+        }
         // One entry per TxE — reserve sources fold into the representative.
         .map { tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -715,7 +728,10 @@ class SeriesViewModel(
         combine(ctx, _openedSeries) { c, s -> c to s }
             .flatMapLatest { (c, s) ->
                 if (c.profileId < 0 || s == null) flowOf(emptyList())
-                else progressDao.observeSeriesEpisodeProgress(c.profileId, s.id)
+                else flow {
+                    val shows = twinShows(s)
+                    emitAll(progressDao.observeSeriesEpisodeProgress(c.profileId, shows.map { it.id }))
+                }
             }
             .map { list -> list.associateBy { it.itemId } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -1003,11 +1019,18 @@ class SeriesViewModel(
             _episodesLoading.value = true
             _episodesFailure.value = null
             _episodesFailure.value = (seriesRepository.loadEpisodes(s) as? EpisodeLoad.Failed)?.reason
+            // Grouping twins carry reserve episodes; a lazily-loaded twin (Xtream)
+            // fetches its hierarchy too, best-effort — the opened show's failure is
+            // the one the screen reports.
+            val shows = twinShows(s)
+            shows.drop(1).forEach { twin -> runCatching { seriesRepository.loadEpisodes(twin) } }
             // Jump to where you left off: seed the last-watched episode (and its season) from saved progress
             // BEFORE clearing loading, so the screen's focus effect lands on it instead of episode 1.
-            val eps = seriesDao.episodesBySeries(s.id).first()
-            val lastEp = progressDao.lastWatchedEpisodeId(ctx.value.profileId, s.id)
-                ?.let { id -> eps.firstOrNull { it.id == id } }
+            val eps = seriesDao.episodesBySeriesIds(s.id, shows.map { it.id }).first()
+            val lastEp = shows.firstNotNullOfOrNull { show ->
+                progressDao.lastWatchedEpisodeId(ctx.value.profileId, show.id)
+                    ?.let { id -> eps.firstOrNull { it.id == id } }
+            }
             if (lastEp != null) {
                 _selectedSeason.value = lastEp.seasonNumber
                 _lastPlayedEpisodeId.value = lastEp.id
@@ -1031,7 +1054,7 @@ class SeriesViewModel(
         val pid = currentProfileId() ?: return false
         if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, show.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, show.categoryId)) return false
         seriesRepository.loadEpisodes(show)
-        val queue = tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(seriesDao.episodesBySeries(show.id).first())
+        val queue = foldedEpisodes(show)
             .sortedWith(tv.own.owntv.core.content.EpisodeOrder.episodes)
         if (queue.isEmpty()) return false
         playEpisodeQueue(show, queue, episode, startPositionMs)
@@ -1218,6 +1241,7 @@ class SeriesViewModel(
                 // A source that will not even resolve (a mega:// host refusing a link) never
                 // reaches the external app: walk to the next reserve, as the movie path does.
                 val url = resolvedEpisodeUrlOrNull(episode) ?: run {
+                    if (!tv.own.owntv.features.shell.components.vodAutoFailoverAllowed(episodeFailoverIndex)) return@launch
                     val next = episodeFailover.getOrNull(episodeFailoverIndex) ?: return@launch
                     episodeFailoverIndex++
                     Log.d(TAG, "episode resolve failover episodeId=${episode.id} source ${episodeFailoverIndex + 1}/${episodeFailover.size + 1}")
@@ -1380,7 +1404,7 @@ class SeriesViewModel(
      */
     fun askBulkDownload(series: SeriesEntity, season: Int?) {
         viewModelScope.launch {
-            val episodes = seriesDao.episodesBySeries(series.id).first().count { season == null || it.seasonNumber == season }
+            val episodes = foldedEpisodes(series).count { season == null || it.seasonNumber == season }
             if (episodes > 0) _bulkDownloadAsk.value = BulkDownloadAsk(series, season, episodes)
         }
     }
@@ -1396,7 +1420,7 @@ class SeriesViewModel(
         viewModelScope.launch {
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, series.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, series.categoryId)) return@launch
-            seriesDao.episodesBySeries(series.id).first().filter { season == null || it.seasonNumber == season }.forEach { ep ->
+            foldedEpisodes(series).filter { season == null || it.seasonNumber == season }.forEach { ep ->
                 val ext = ep.containerExt ?: streamUrlResolver.schemeContainerExt(ep.streamUrl) ?: StorageAccess.extOf(ep.streamUrl)
                 downloadManager.enqueue(
                     profileId = pid,
@@ -1599,6 +1623,63 @@ class SeriesViewModel(
 
     private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> =
         seriesCountFlow(key, c.profileId, c.sourceIds, hiddenCats, seriesDao, customCategoryDao, sealedCats)
+
+    /** The grouping census for the list [args] selects — the Movies twin, see there. */
+    private fun censusFlow(
+        args: Args,
+        cs: CustState,
+    ): Flow<Map<String, tv.own.owntv.core.content.TitleCensusRow>> {
+        val ids = args.ctx.sourceIds.ifEmpty { listOf(-1L) }
+        val queryKey = if (args.query.isBlank()) "" else nameKeyOf(args.query)
+        val excluded = (cs.hiddenCats + cs.cust.sealedCategoryIds).toList().ifEmpty { listOf(-1L) }
+        val rows = when (val key = args.key) {
+            is LiveKey.Custom -> flowOf(emptyList())
+            LiveKey.Favorites -> seriesDao.titleCensusFavorites(args.ctx.profileId, ids, queryKey, excluded)
+            LiveKey.History -> seriesDao.titleCensusHistory(args.ctx.profileId, ids, queryKey, excluded)
+            is LiveKey.Folder -> seriesDao.titleCensus(ids, key.id, queryKey, excluded)
+            else -> seriesDao.titleCensus(ids, null, queryKey, excluded)
+        }
+        return rows.map { list -> list.associateBy { it.titleKey } }
+            .distinctUntilChanged()
+            .throttleLatest()
+    }
+
+    /**
+     * [show] plus its grouping twins: the same normalized title resolved to the
+     * same identity (a year-less duplicate folds into the one-year show; an
+     * ambiguous year-less show twins with nothing). The opened show stays first,
+     * so its episode ids — and the progress pinned to them — win the fold.
+     */
+    private suspend fun twinShows(show: SeriesEntity): List<SeriesEntity> {
+        if (show.titleKey.length < 2) return listOf(show)
+        val grouping = tv.own.owntv.core.content.VodGrouping
+        val sources = ctx.value.sourceIds.ifEmpty { listOf(show.sourceId) }
+        return runCatching {
+            val census = seriesDao.titleCensusFor(sources, show.titleKey)
+            val year = grouping.effectiveYear(show.year, show.parsedYear)
+            val twins = when {
+                year != null -> seriesDao.twinsByTitleKey(
+                    show.titleKey, year, census.yearCount == 1, sources, show.id,
+                )
+                census.yearCount == 1 -> seriesDao.twinsByTitleKey(
+                    show.titleKey, census.soleYear, true, sources, show.id,
+                )
+                census.yearCount == 0 -> seriesDao.twinsByTitleKey(
+                    show.titleKey, null, true, sources, show.id,
+                )
+                else -> emptyList()
+            }
+            listOf(show) + twins
+        }.getOrDefault(listOf(show))
+    }
+
+    /** Every episode of [show] and its twins, one row per TxE with reserves folded in. */
+    private suspend fun foldedEpisodes(show: SeriesEntity): List<EpisodeEntity> {
+        val shows = twinShows(show)
+        return tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(
+            seriesDao.episodesBySeriesIds(show.id, shows.map { it.id }).first(),
+        )
+    }
 
     // "Remember last category — Series" (Settings → Browsing & lists, on by default), each profile its own.
     // Only a category the user picks is saved; the restore runs at start and again after each profile or

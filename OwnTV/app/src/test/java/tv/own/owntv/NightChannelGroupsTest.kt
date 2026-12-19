@@ -77,10 +77,42 @@ class NightChannelGroupsTest {
         assertEquals(2, groups.first { it[0].name.startsWith("SBT") && it.size == 2 }.size)
     }
 
+    private fun movie(id: Long, name: String, year: Int?, poster: String? = null) =
+        tv.own.owntv.core.database.entity.MovieEntity(
+            id = id, sourceId = 1, name = name, year = year, posterUrl = poster,
+            streamUrl = "mega://$id",
+        )
+
     @Test
-    fun `vod grouping needs same title and year, accents ignored`() {
-        assertEquals(NightSearchGroups.vodKey("Ação Total", 2020), NightSearchGroups.vodKey("acao total", 2020))
-        assertNotEquals(NightSearchGroups.vodKey("Ação Total", 2020), NightSearchGroups.vodKey("Ação Total", 2021))
-        assertNull(NightSearchGroups.vodKey("Ação Total", null))
+    fun `search folds year-less movie into the one-year card, representative first`() {
+        val groups = NightSearchGroups.movieGroups(
+            listOf(
+                movie(1, "9 Cancoes", null),
+                movie(2, "9 Canções", 2004, poster = "https://img/9.jpg"),
+                movie(3, "Duna", 1984),
+                movie(4, "Duna", 2021),
+                movie(5, "Duna", null),
+            ),
+        )
+        assertEquals(4, groups.size)
+        val folded = groups.first { it.size == 2 }
+        assertEquals(listOf(2L, 1L), folded.map { it.id })
+        // Remakes stay apart and the ambiguous year-less Duna is its own row.
+        assertEquals(listOf(3L, 4L, 5L), groups.filter { it.size == 1 }.map { it[0].id })
+    }
+
+    @Test
+    fun `search series group only with known equal season and episode counts`() {
+        fun series(id: Long, name: String, year: Int?) =
+            tv.own.owntv.core.database.entity.SeriesEntity(
+                id = id, sourceId = 1, name = name, year = year,
+                posterUrl = if (year == null) null else "https://img/$id.jpg",
+            )
+        val shows = listOf(series(1, "Cilada", null), series(2, "Cilada", 2024), series(3, "Outra", 2020))
+        val equal = NightSearchGroups.seriesGroups(shows, mapOf(1L to (1 to 10), 2L to (1 to 10), 3L to (2 to 8)))
+        assertEquals(2, equal.size)
+        assertEquals(listOf(2L, 1L), equal.first { it.size == 2 }.map { it.id })
+        val unequal = NightSearchGroups.seriesGroups(shows, mapOf(1L to (1 to 6), 2L to (1 to 10), 3L to (2 to 8)))
+        assertEquals(3, unequal.size)
     }
 }

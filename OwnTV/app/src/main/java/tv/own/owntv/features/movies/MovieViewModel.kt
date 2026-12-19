@@ -499,10 +499,14 @@ class MovieViewModel(
         _selected, ctx, _search.map { it.trim() }.debounce(300).distinctUntilChanged(), sortMode, _listRefresh,
     ) { key, c, query, sort, _ -> Args(key, c, query, sort) }
         .combine(custResolved.filterNotNull()) { args, cs -> args to cs }
+        // The grouping census of this list's scope: which titles carry a year-less
+        // duplicate beside exactly one year (fold it into that card) or beside two
+        // or more (ambiguous — it stays its own card). See VodGrouping.
+        .flatMapLatest { (args, cs) -> censusFlow(args, cs).map { census -> Triple(args, cs, census) } }
         // Rebuild the pager when a folder gains/loses manual order: the fast-path plain
         // PagingSource doesn't observe content_order, so the switch must recreate it.
         .combine(orderedContexts) { p, _ -> p }
-        .flatMapLatest { (args, cs) ->
+        .flatMapLatest { (args, cs, census) ->
             // Hidden items/categories are filtered on each fresh PagingData inside the pager chain —
             // a customization change re-creates the pager (same pattern as Live TV).
             Pager(PagingConfig(pageSize = 60, prefetchDistance = 30, initialLoadSize = 90, maxSize = 300)) {
@@ -512,9 +516,11 @@ class MovieViewModel(
                 val movedFrom = cust.movedFromOrigin
                 // Reserve-source grouping: the same film in another playlist
                 // (or a duplicate the sync could not merge) shows once; its
-                // twins are failover sources at play time. Custom categories
-                // keep every row — the user put each one there deliberately.
-                val grouper = tv.own.owntv.core.content.VodGrouping.Grouper()
+                // twins are failover sources at play time. A year-less duplicate
+                // folds into the card with the year and poster when the census
+                // holds exactly one year for the title. Custom categories keep
+                // every row — the user put each one there deliberately.
+                val grouper = tv.own.owntv.core.content.VodGrouping.Grouper(census)
                 paging.filter { m ->
                     CustomizeKeys.movie(m) !in cust.hiddenItems && !cust.seals(args.key) && !cust.sealsItemIn(m.categoryId) &&
                         (m.categoryId == null || m.categoryId !in cs.hiddenCats) &&
@@ -522,7 +528,7 @@ class MovieViewModel(
                         (movedFrom[CustomizeKeys.movie(m)]?.let { origin ->
                             args.key !is LiveKey.Folder || origin != folderContextKeys.value[args.key.id]
                         } ?: true) &&
-                        (args.key is LiveKey.Custom || grouper.accept(tv.own.owntv.core.content.VodGrouping.movieKey(m)))
+                        (args.key is LiveKey.Custom || grouper.accept(m))
                 }.map { m ->
                     // Bulk-renamed titles (Customize items screen) show here like Live TV does.
                     cust.itemNames[CustomizeKeys.movie(m)]?.let { m.copy(name = it) } ?: m
@@ -735,6 +741,9 @@ class MovieViewModel(
      *  failure (a mega:// host that will not mint a link never reaches the player, so no player
      *  error ever fires for it — the reserve has to be tried from here). */
     private fun tryFailover(startPositionMs: Long): Boolean {
+        // Bounded walk (see MAX_AUTO_FAILOVER_SOURCES): past the cap the error the user
+        // already sees is the honest end, not another silent reserve.
+        if (!tv.own.owntv.features.shell.components.vodAutoFailoverAllowed(failoverIndex)) return false
         val next = failoverCandidates.getOrNull(failoverIndex) ?: return false
         failoverIndex++
         // Keep the player's source list honest about which source took over.
@@ -745,7 +754,9 @@ class MovieViewModel(
         return true
     }
 
-    private fun hasNextFailover(): Boolean = failoverCandidates.getOrNull(failoverIndex) != null
+    private fun hasNextFailover(): Boolean =
+        tv.own.owntv.features.shell.components.vodAutoFailoverAllowed(failoverIndex) &&
+            failoverCandidates.getOrNull(failoverIndex) != null
 
     /** Long-press "Play with external player" — always external, regardless of the global toggle. */
     fun playExternal(movie: MovieEntity) {
@@ -773,7 +784,7 @@ class MovieViewModel(
 
     /**
      * Every playable source of [movie] in failover order: the representative itself, its own
-     * reserve sources, then twins of the same title+year in other playlists and their
+     * reserve sources, then twins of the same resolved title identity in other playlists and their
      * reserves — deduped by URL. Each entry carries the representative's id (history and
      * progress stay pinned to the one card) and the label that source declared for itself.
      * This is the list the details page shows and the list [play] fails over through.
@@ -790,19 +801,47 @@ class MovieViewModel(
                 sourceLabel = alt.label, alternateSources = null,
             )
         }
-        val year = movie.year ?: movie.parsedYear
+        val grouping = tv.own.owntv.core.content.VodGrouping
+        val year = grouping.effectiveYear(movie.year, movie.parsedYear)
         val twinSources = ctx.value.sourceIds.ifEmpty { listOf(movie.sourceId) }
-        val twins = if (year == null) emptyList() else runCatching {
-            // Normalized signature first (the grouping identity); raw nameKey only for
-            // rows whose signature was never backfilled.
-            if (movie.titleSignature.isNotBlank()) {
-                movieDao.twinsBySignature(movie.titleSignature, year, twinSources, movie.id)
-            } else {
-                movieDao.twinsByTitleYear(
-                    tv.own.owntv.core.database.entity.nameKeyOf(movie.name), year,
-                    twinSources, movie.id,
-                )
+        val twins = runCatching {
+            // Grouping identity first (titleKey + resolved year): the year-less
+            // duplicate is a reserve of the one-year card, and the one-year card is
+            // a reserve of the year-less one opened from Favorites/search. An
+            // ambiguous year-less title (two or more years) twins with nothing.
+            val byTitle = if (movie.titleKey.length < 2) emptyList() else {
+                val census = movieDao.titleCensusFor(twinSources, movie.titleKey)
+                when {
+                    year != null -> movieDao.twinsByTitleKey(
+                        movie.titleKey, year, census.yearCount == 1, twinSources, movie.id,
+                    )
+                    census.yearCount == 1 -> movieDao.twinsByTitleKey(
+                        movie.titleKey, census.soleYear, true, twinSources, movie.id,
+                    )
+                    census.yearCount == 0 -> movieDao.twinsByTitleKey(
+                        movie.titleKey, null, true, twinSources, movie.id,
+                    )
+                    else -> emptyList()
+                }
             }
+            // The broader signature identity on top ("Pateta 2 (2000)" twins with
+            // "Pateta 2 - Dublado"), under the same rule: a different year never
+            // twins, a year-less row only when one distinct year is in play.
+            val bySignature = if (movie.titleSignature.isBlank()) emptyList() else {
+                val candidates = movieDao.sameSignature(movie.titleSignature, twinSources, movie.id)
+                val years = (candidates.mapNotNull { grouping.effectiveYear(it.year, it.parsedYear) } +
+                    listOfNotNull(year)).toSet()
+                val sole = years.singleOrNull()
+                candidates.filter { candidate ->
+                    val candidateYear = grouping.effectiveYear(candidate.year, candidate.parsedYear)
+                    when {
+                        years.size >= 2 -> candidateYear != null && candidateYear == year
+                        sole != null -> candidateYear == null || candidateYear == sole
+                        else -> candidateYear == null
+                    }
+                }
+            }
+            (byTitle + bySignature).distinctBy { it.id }
         }.getOrDefault(emptyList()).flatMap { twin ->
             // The twin, then its own reserve sources — a reserve hiding as a twin's
             // alternate is still a reserve. Identity stays the representative's.
@@ -1253,6 +1292,32 @@ class MovieViewModel(
 
     private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> =
         movieCountFlow(key, c.profileId, c.sourceIds, hiddenCats, movieDao, customCategoryDao, sealedCats)
+
+    /**
+     * The grouping census for the list [args] selects, in that list's own scope
+     * (folder, favorites, history, inline search text, hidden/locked folders
+     * excluded) so the grid folds exactly what the count beside it counts.
+     * Custom categories group nothing, so they need no census. Throttled like the
+     * counts: a bulk sync must not rebuild the pager per committed batch.
+     */
+    private fun censusFlow(
+        args: Args,
+        cs: CustState,
+    ): Flow<Map<String, tv.own.owntv.core.content.TitleCensusRow>> {
+        val ids = args.ctx.sourceIds.ifEmpty { listOf(-1L) }
+        val queryKey = if (args.query.isBlank()) "" else nameKeyOf(args.query)
+        val excluded = (cs.hiddenCats + cs.cust.sealedCategoryIds).toList().ifEmpty { listOf(-1L) }
+        val rows = when (val key = args.key) {
+            is LiveKey.Custom -> flowOf(emptyList())
+            LiveKey.Favorites -> movieDao.titleCensusFavorites(args.ctx.profileId, ids, queryKey, excluded)
+            LiveKey.History -> movieDao.titleCensusHistory(args.ctx.profileId, ids, queryKey, excluded)
+            is LiveKey.Folder -> movieDao.titleCensus(ids, key.id, queryKey, excluded)
+            else -> movieDao.titleCensus(ids, null, queryKey, excluded)
+        }
+        return rows.map { list -> list.associateBy { it.titleKey } }
+            .distinctUntilChanged()
+            .throttleLatest()
+    }
 
     // "Remember last category — Movies" (Settings → Browsing & lists, on by default), each profile its own.
     // Only a category the user picks is saved; the restore runs at start and again after each profile or

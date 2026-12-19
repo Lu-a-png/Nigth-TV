@@ -52,6 +52,9 @@ internal class FilmWatchdog {
         LOADED_NO_METADATA,
         /** Stage 3: loaded, but no frame. */
         NO_FRAME,
+        /** Opened, but buffering with the clock stuck before playback ever proved itself:
+         *  the source delivers below bitrate (or nothing) — verdict, so failover can act. */
+        STALLED_BUFFERING,
     }
 
     /** Where the picture opened; -1 until it has. */
@@ -64,9 +67,24 @@ internal class FilmWatchdog {
 
     private var stillSince = 0L
 
+    /** Clock position at the last progress, and since when it has not moved while buffering. */
+    private var lastProgressPos = -1L
+    private var bufferingStuckSince = 0L
+
     companion object {
-        /** Measured on a real panel, a healthy file or archive opens in 1.5–2.1 s. */
-        const val OPEN_TIMEOUT_MS = 10_000L
+        /** Measured on a real panel, a healthy file or archive opens in 1.5–2.1 s. 8 s is
+         *  ~4× that; the old 10 s was paid twice (reset + reload) per dead source before
+         *  ExoPlayer, then again per reserve source in failover. */
+        const val OPEN_TIMEOUT_MS = 8_000L
+
+        /**
+         * Buffering with no clock progress for this long, before playback ever moved past
+         * the first frame, is a source that cannot feed the film — not a slow start. It
+         * used to wait forever (buffering restarted the frozen count), which is the endless
+         * spinner: the file opened, so no error ever fired and failover never ran. 25 s
+         * matches the ExoPlayer software-archive first-frame budget.
+         */
+        const val STALLED_BUFFERING_MS = 25_000L
 
         /**
          * A catch-up asked for as HLS: the timeshift server builds the whole playlist before answering —
@@ -84,6 +102,19 @@ internal class FilmWatchdog {
             // reported.
             if (openedAtPos < 0) openedAtPos = t.positionMs
             if (t.positionMs > openedAtPos + OwnTVPlayer.FROZEN_START_PROOF_MS) return Step.PLAYING
+            // Opened but starved: buffering with a stuck clock. Paused-by-user does not count
+            // (playing=false); any clock movement restarts the count.
+            if (t.buffering && t.playing) {
+                if (t.positionMs != lastProgressPos) {
+                    lastProgressPos = t.positionMs
+                    bufferingStuckSince = t.now
+                } else if (bufferingStuckSince != 0L && t.now - bufferingStuckSince >= STALLED_BUFFERING_MS) {
+                    return Step.STALLED_BUFFERING
+                }
+            } else {
+                bufferingStuckSince = 0L
+                lastProgressPos = t.positionMs
+            }
             if (!t.playing || t.buffering) { stillSince = 0L; return Step.WAIT }
             if (stillSince == 0L) stillSince = t.now
             stillForMs = t.now - stillSince

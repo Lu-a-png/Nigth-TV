@@ -4,8 +4,6 @@
 # Entries go as literals are translated or classified; the file may only ever shrink.
 # Format: <count>\t<relative path>\t<content with \t/\n escaped>
 
-2	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	\0
-1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	$normalized|$year
 3	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	bad_$channelId
 3	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	ok_$channelId
 1	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	quarLevel_$channelId
@@ -38,7 +36,6 @@
 1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	g-
 1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	gm-
 1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	gs-
-2	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	single-${it.id}
 8	app/src/main/java/tv/own/owntv/features/settings/DnsSettingsScreen.kt	\0
 1	app/src/main/java/tv/own/owntv/features/settings/DnsSettingsScreen.kt	${cfg.host}$p
 1	app/src/main/java/tv/own/owntv/features/settings/DnsSettingsScreen.kt	:${cfg.port}

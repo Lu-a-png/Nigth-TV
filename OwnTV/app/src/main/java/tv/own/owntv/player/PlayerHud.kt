@@ -1024,6 +1024,24 @@ fun PlayerHud(
             // why nothing is happening yet, so nobody reaches for Retry (or thinks the channel is dead).
             buffering -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 OwnTVSpinner(sizeDp = 56)
+                // Which source this attempt is on (Dublado / Reserva | …), when the title has
+                // reserves: automatic failover changes it under the same spinner, and without
+                // the line a source walk looks like one endless load. Same audio-only label
+                // the Sources list shows; nothing technical, no URL.
+                vodSources?.let { sources ->
+                    val options = sources.options()
+                    val current = options.getOrNull(sources.playingIndex())
+                    if (options.size > 1 && current != null) {
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            tv.own.owntv.features.shell.components.vodSourceLabel(current),
+                            style = tv.own.owntv.ui.theme.stageText(25, 400),
+                            color = Color.White.copy(alpha = 0.85f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(0.7f),
+                        )
+                    }
+                }
                 val stalledSince = stalledSinceMs
                 if (providerBackOff == null && stalledSince != null) {
                     val showNotice by produceState(false, stalledSince) {

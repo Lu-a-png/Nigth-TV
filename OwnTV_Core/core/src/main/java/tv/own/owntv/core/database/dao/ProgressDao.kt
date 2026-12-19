@@ -144,6 +144,13 @@ interface ProgressDao {
     )
     fun observeSeriesEpisodeProgress(profileId: Long, seriesId: Long): Flow<List<PlaybackProgressEntity>>
 
+    /** [observeSeriesEpisodeProgress] for a show and its grouping twins together. */
+    @Query(
+        "SELECT * FROM playback_progress WHERE profileId = :profileId AND mediaType = 'EPISODE' " +
+            "AND itemId IN (SELECT id FROM episodes WHERE seriesId IN (:seriesIds))",
+    )
+    fun observeSeriesEpisodeProgress(profileId: Long, seriesIds: List<Long>): Flow<List<PlaybackProgressEntity>>
+
     /** All movie resume positions for this profile, reactively — drives the Movies grid/list
      *  per-item watched (✓) and in-progress bar indicators. Progress rows exist only for movies the
      *  user has actually started/finished, so this set is small (not the full catalogue). */

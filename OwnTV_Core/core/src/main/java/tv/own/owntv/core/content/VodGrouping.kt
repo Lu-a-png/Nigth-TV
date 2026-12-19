@@ -1,6 +1,5 @@
 package tv.own.owntv.core.content
 
-import java.text.Normalizer
 import org.json.JSONArray
 import org.json.JSONObject
 import tv.own.owntv.core.database.entity.EpisodeEntity
@@ -13,38 +12,73 @@ import tv.own.owntv.core.database.entity.SeriesEntity
  * title in two playlists) is ONE card whose extra rows are reserve sources,
  * exactly as grouped channels already behave.
  *
- * The key is the normalized title plus the year when one is known — a remake
- * (same title, different year) is a different title and never merges. With no
- * year the key falls back to title + source + category, which only merges the
- * exact duplicates a single list carries (reserve lines share name and group)
- * and never guesses across playlists.
+ * The identity is the normalized title ([normalizeTitle], stored on the row as
+ * `titleKey`) plus the year when one is known — a remake (same title, different
+ * year) is a different title and never merges. A row with NO year (the Mega
+ * block of a Night1 list: no `ano:`, no `capa:`) folds into the card that has
+ * the year and the poster, but only when the title carries exactly ONE distinct
+ * year in the scope being shown: with two or more years the year-less row could
+ * belong to either remake, so it stays its own card rather than guessing. When
+ * no row of the title has a year, the year-less duplicates merge with each
+ * other. Which case a title is in cannot be decided from one row, so every
+ * surface resolves it against a census of its scope ([TitleCensusRow] from the
+ * DAOs for the grid and the counts, the result list itself for search, the
+ * same-title rows for the details/sources): grid, search, counts and
+ * failover all apply the one rule above.
  */
 object VodGrouping {
 
-    fun normalizeTitle(name: String): String =
-        Normalizer.normalize(name.lowercase(), Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-            .replace(Regex("[^a-z0-9]+"), " ")
-            .trim()
+    /** Accent/case/punctuation-folded title — see [tv.own.owntv.core.database.entity.titleKeyOf]. */
+    fun normalizeTitle(name: String): String = tv.own.owntv.core.database.entity.titleKeyOf(name)
 
-    /** Group key, or null when the title is too short to group safely. */
-    fun movieKey(name: String, year: Int?, sourceId: Long, categoryId: Long?): String? {
-        val title = normalizeTitle(name)
-        if (title.length < 2) return null
-        return if (year != null) "m|$title|$year" else "m|$title|s$sourceId|c${categoryId ?: -1}"
+    /** The year a row is grouped by: the declared one, else the one its title carried. */
+    fun effectiveYear(year: Int?, parsedYear: Int?): Int? = year ?: parsedYear
+
+    /**
+     * The resolved identity of one row given its title's census in the scope, or
+     * null when the row never groups (title too short, or a year-less row of an
+     * ambiguous title — two or more distinct years, so it is its own card).
+     * [census] is null when the scope holds no year for the title at all.
+     */
+    fun identityKey(titleKey: String, year: Int?, census: TitleCensusRow?): String? {
+        if (titleKey.length < 2) return null
+        return when {
+            year != null -> "$titleKey|$year"
+            census == null -> "$titleKey|"
+            census.yearCount == 1 -> "$titleKey|${census.soleYear}"
+            else -> null
+        }
     }
 
-    fun movieKey(movie: MovieEntity): String? =
-        movieKey(movie.name, movie.year ?: movie.parsedYear, movie.sourceId, movie.categoryId)
-
-    fun seriesKey(name: String, year: Int?, sourceId: Long, categoryId: Long?): String? {
-        val title = normalizeTitle(name)
-        if (title.length < 2) return null
-        return if (year != null) "s|$title|$year" else "s|$title|s$sourceId|c${categoryId ?: -1}"
+    /**
+     * Resolved identity per item of a list already in hand (search results, the
+     * same-title rows behind a details page): the census is the list itself.
+     * Null = never groups, see [identityKey].
+     */
+    fun resolvedKeys(items: List<Pair<String, Int?>>): List<String?> {
+        val census = censusOf(items)
+        return items.map { (titleKey, year) -> identityKey(titleKey, year, census[titleKey]) }
     }
 
-    fun seriesKey(series: SeriesEntity): String? =
-        seriesKey(series.name, series.year ?: series.parsedYear, series.sourceId, series.categoryId)
+    /**
+     * The census of [items] (titleKey to effective year): one entry per title
+     * that has both a year-less row and at least one distinct year — the only
+     * titles whose year-less rows need a decision. A title absent here has no
+     * year in scope, so its year-less rows merge with each other.
+     */
+    fun censusOf(items: List<Pair<String, Int?>>): Map<String, TitleCensusRow> {
+        val years = HashMap<String, MutableSet<Int>>()
+        val yearless = HashSet<String>()
+        for ((titleKey, year) in items) {
+            if (titleKey.length < 2) continue
+            if (year == null) yearless.add(titleKey)
+            else years.getOrPut(titleKey) { HashSet() }.add(year)
+        }
+        return yearless.mapNotNull { titleKey ->
+            val distinct = years[titleKey]?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            titleKey to TitleCensusRow(titleKey, distinct.size, distinct.max())
+        }.toMap()
+    }
 
     /** One entry per season×episode, however many reserve sources it carries. */
     fun episodeKey(episode: EpisodeEntity): String = "e|${episode.seasonNumber}x${episode.episodeNumber}"
@@ -75,19 +109,46 @@ object VodGrouping {
     }
 
     /**
-     * Stateful dedupe for a list being built in order (the VOD twin of the
-     * channel Grouper): [accept] returns true for the first row of each title.
-     * Rows whose identity cannot be keyed always pass.
+     * Stateful dedupe for a paged list being built in order (the VOD twin of the
+     * channel Grouper): [accept] returns true for the first row of each resolved
+     * identity. The [census] of the list's scope is what lets a year-less row be
+     * dropped even when it sorts BEFORE the card with the year and poster (the
+     * unaccented Mega block precedes the accented Cineflix one in playlist and
+     * A–Z order alike): with exactly one year in scope the year-less row is a
+     * reserve of that card wherever it sits, and with two or more it is
+     * ambiguous and always shows. Rows whose identity cannot be keyed always pass.
      */
-    class Grouper {
+    class Grouper(private val census: Map<String, TitleCensusRow> = emptyMap()) {
         private val seen = HashSet<String>()
 
-        fun accept(key: String?): Boolean {
-            if (key == null) return true
+        fun accept(titleKey: String, year: Int?): Boolean {
+            val key = identityKey(titleKey, year, census[titleKey]) ?: return true
+            // A year-less row resolved into the year's card is never the card
+            // itself, even when it arrives first: the row carrying the year (and
+            // the poster) is the representative, this one is its reserve source.
+            if (year == null && census[titleKey]?.yearCount == 1) return false
             return seen.add(key)
         }
+
+        fun accept(movie: MovieEntity): Boolean =
+            accept(movie.titleKey, effectiveYear(movie.year, movie.parsedYear))
+
+        fun accept(series: SeriesEntity): Boolean =
+            accept(series.titleKey, effectiveYear(series.year, series.parsedYear))
     }
 }
+
+/**
+ * One title's year census in a scope: how many distinct years its rows carry
+ * and the largest of them (the only one, when [yearCount] is 1). The DAOs
+ * return these for titles that have both a year-less row and a year; see
+ * [VodGrouping.censusOf] for the same shape built from a list in hand.
+ */
+data class TitleCensusRow(
+    val titleKey: String,
+    val yearCount: Int,
+    val soleYear: Int?,
+)
 
 /**
  * One reserve source of a movie or episode: everything playback needs to open

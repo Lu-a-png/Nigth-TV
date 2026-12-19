@@ -393,7 +393,7 @@ class OwnTVPlayer(
         // A master playlist that lists HDR and SDR variants is a few kilobytes; this is far past any real one.
         private const val PLAYLIST_MAX_BYTES = 256 * 1024L
         private const val USER_AGENT_HEADER = "User-Agent"
-        // mpv's `network-timeout` for live (FFmpeg's connect and read wait). Films keep mpv's 60 s or
+        // mpv's `network-timeout` for live (FFmpeg's connect and read wait). Films use FilmNetwork's Auto or
         // their own setting; on live one hung HLS segment held the picture that long, where 10 s lets FFmpeg
         // skip it — the same bound the open timeout and the stall watchdog already put on a channel.
         const val LIVE_NETWORK_TIMEOUT_SECS = 10
@@ -3031,7 +3031,7 @@ class OwnTVPlayer(
                 setOptionString("fbo-format", "rgba8") // 4K rgba16f intermediates are ~64MB each
                 setOptionString("tone-mapping", "clip") // cheapest HDR→SDR
             }
-            setOptionString("network-timeout", "60")
+            setOptionString("network-timeout", FilmNetwork.MPV_AUTO_TIMEOUT_SECS.toString()) // per-load value follows in MpvLoadOptions
             // Strict IPTV panels briefly answer 5xx (e.g. 509 connection-limit right after a channel
             // switch, while the old session still counts). Let FFmpeg retry those itself instead of
             // EOF-ing the stream — the demuxer cache rides over the gap with no visible interruption.
@@ -3861,7 +3861,7 @@ class OwnTVPlayer(
         // (which recovers at the next keyframe) and only then surface a clear error. Live is excluded:
         // it recovers on its own, and audio-only radio channels are legitimate.
         // Three stages, each measured from load.loadStartTime and each with its own recovery:
-        //   Stage 1 (no FILE_LOADED after 10s) — the demuxer never opened the file, likely a malformed
+        //   Stage 1 (no FILE_LOADED after 8s) — the demuxer never opened the file, likely a malformed
         //           MP4 where avformat_find_stream_info hangs.
         //   Stage 2 (loaded, no height and no bitrate after 6s) — moov-at-end: FILE_LOADED fired but the
         //           metadata that follows it never arrived.
@@ -4037,6 +4037,17 @@ class OwnTVPlayer(
                             _error.value = vodErrorMessage(PlaybackFailure.NotStreaming)
                             load.expectingPlayback = false; _buffering.value = false
                             videoCheckJob?.cancel()
+                            return@launch
+                        }
+                        FilmWatchdog.Step.STALLED_BUFFERING -> {
+                            // Opened, then starved before playback ever proved itself: this
+                            // source cannot feed the film. Surface the lost-connection error
+                            // instead of spinning forever — the ViewModels' failover walks to
+                            // the next reserve source on it, exactly as on a terminal error.
+                            android.util.Log.w(TAG, "watchdog T_STALL — buffering with a stuck clock for ${FilmWatchdog.STALLED_BUFFERING_MS}ms, surfacing error for failover")
+                            load.expectingPlayback = false; _buffering.value = false
+                            _error.value = vodErrorMessage(PlaybackFailure.LostConnection)
+                            _errorInfo.value = ErrorInfo(null, mediaSpec(), null)
                             return@launch
                         }
                         FilmWatchdog.Step.NO_FRAME -> {

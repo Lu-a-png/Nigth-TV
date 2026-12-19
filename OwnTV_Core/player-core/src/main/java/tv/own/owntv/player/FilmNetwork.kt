@@ -19,8 +19,25 @@ import tv.own.owntv.core.player.PlayerBudget
  */
 internal object FilmNetwork {
 
-    /** mpv's own wait on a silent server, which Auto keeps. ExoPlayer's is its HTTP client's. */
-    const val MPV_AUTO_TIMEOUT_SECS = 60
+    /**
+     * mpv's wait on a silent server under Auto. Was mpv's own 60 s: a film whose CDN went
+     * silent (or dripped below bitrate) sat on the spinner for a full minute before END_FILE
+     * let the reconnect/failover ladder act — the "loading loop" a dead reserve source
+     * produced. 20 s is still far past a healthy open (1.5–2.1 s measured; the film watchdog
+     * bounds the open itself at 8 s) and past any ordinary re-buffer. A user-chosen timeout
+     * in Settings still replaces it exactly.
+     */
+    const val MPV_AUTO_TIMEOUT_SECS = 20
+
+    /** ExoPlayer film client under Auto (connect/read seconds). Was the shared client's
+     *  15/20, stacked under Media3's stock load retries: a silent server took ~80 s to
+     *  declare dead. With [EXO_LOAD_RETRIES] one silent open now verdicts in ~2×15 s. */
+    const val EXO_AUTO_CONNECT_SECS = 10
+    const val EXO_AUTO_READ_SECS = 15
+
+    /** Media3 load retries for a film (stock is 3). One repeat covers a blip; more only
+     *  re-asks a server that already answered with silence/refusal, delaying failover. */
+    const val EXO_LOAD_RETRIES = 1
 
     /** Playback since the last reopen that gives the reconnect budget back — live's rule too. */
     const val HEALTHY_MS = 60_000L

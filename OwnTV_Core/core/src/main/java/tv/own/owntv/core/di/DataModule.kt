@@ -122,7 +122,40 @@ val dataModule = module {
     single { tv.own.owntv.core.stalker.StalkerClient(get()) }
     single { tv.own.owntv.core.stalker.StalkerAuthManager(get()) }
     single { tv.own.owntv.core.mega.MegaResolver(get()) }
-    single { tv.own.owntv.core.stalker.StreamUrlResolver(get(), get(), get()) }
+    // Night1 scheme resolvers: resolved on the device at play time (short, IP-bound tokens).
+    // Slug→id caches persist in filesDir; resolved URLs never leave memory.
+    single { tv.own.owntv.core.resolvers.EmbedPlayerResolver(get()) }
+    single { tv.own.owntv.core.resolvers.FilmeFlixResolver(get()) }
+    single {
+        tv.own.owntv.core.resolvers.MegaFilmesHd1Resolver(
+            get(), get(),
+            java.io.File(androidContext().filesDir, "megafilmeshd1-ids.cache"),
+        )
+    }
+    single {
+        tv.own.owntv.core.resolvers.PobreflixResolver(
+            get(), embedPlayer = get(),
+            caminhoCacheFile = java.io.File(androidContext().filesDir, "pobreflix-caminho.cache"),
+        )
+    }
+    // seriesflixtube.net: same plenoflu design, sister domain (own scheme + cache file).
+    single(
+        org.koin.core.qualifier.named("seriesflix"),
+    ) {
+        tv.own.owntv.core.resolvers.PobreflixResolver(
+            get(),
+            scheme = "seriesflix",
+            siteBase = "https://seriesflixtube.net",
+            embedPlayer = get(),
+            caminhoCacheFile = java.io.File(androidContext().filesDir, "seriesflix-caminho.cache"),
+        )
+    }
+    single {
+        tv.own.owntv.core.stalker.StreamUrlResolver(
+            get(), get(), get(), get(), get(), get(),
+            get(org.koin.core.qualifier.named("seriesflix")),
+        )
+    }
     // The portal's own guide — the only EPG a Stalker portal that publishes no XMLTV has.
     single { tv.own.owntv.core.stalker.StalkerEpgLoader(get(), get()) }
     // http, xtreamClient, stalkerAuth — the Test button behind each saved playlist row.

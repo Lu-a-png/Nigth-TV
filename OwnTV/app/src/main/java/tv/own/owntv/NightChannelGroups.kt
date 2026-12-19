@@ -88,11 +88,61 @@ object NightSearchGroups {
         return order.map { k -> groups[k] ?: singles.first { NightChannelGroups.groupKey(it[0]) == null && "single-${it[0].id}" == k } }
     }
 
-    fun vodKey(name: String, year: Int?): String? {
-        if (year == null) return null
-        val normalized = java.text.Normalizer.normalize(name.lowercase(), java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]+"), " ").trim()
-        return if (normalized.length < 2) null else "$normalized|$year"
+    /**
+     * Movie results grouped by resolved identity (VodGrouping over the result
+     * list itself): a year-less duplicate folds into the one-year card, an
+     * ambiguous year-less title stays its own row, remakes never merge. Each
+     * group is ordered representative-first — the row with the year and poster
+     * leads, year-less reserves follow — and groups keep first-appearance order.
+     */
+    fun movieGroups(movies: List<tv.own.owntv.core.database.entity.MovieEntity>): List<List<tv.own.owntv.core.database.entity.MovieEntity>> {
+        val grouping = tv.own.owntv.core.content.VodGrouping
+        val keys = grouping.resolvedKeys(movies.map { it.titleKey to grouping.effectiveYear(it.year, it.parsedYear) })
+        val groups = LinkedHashMap<String, MutableList<tv.own.owntv.core.database.entity.MovieEntity>>()
+        movies.forEachIndexed { index, movie ->
+            groups.getOrPut(keys[index] ?: "single-${movie.id}") { ArrayList() }.add(movie)
+        }
+        return groups.values.map { group ->
+            group.sortedWith(
+                compareBy(
+                    { grouping.effectiveYear(it.year, it.parsedYear) == null },
+                    { it.posterUrl == null },
+                ),
+            )
+        }
+    }
+
+    /**
+     * Series results grouped like [movieGroups], with the standing search rule on
+     * top: shows only group when their season AND episode counts are known and
+     * equal ([counts] by series id), so a partial copy never hides behind a
+     * complete one in search.
+     */
+    fun seriesGroups(
+        series: List<tv.own.owntv.core.database.entity.SeriesEntity>,
+        counts: Map<Long, Pair<Int, Int>>,
+    ): List<List<tv.own.owntv.core.database.entity.SeriesEntity>> {
+        val grouping = tv.own.owntv.core.content.VodGrouping
+        val keys = grouping.resolvedKeys(series.map { it.titleKey to grouping.effectiveYear(it.year, it.parsedYear) })
+        val groups = LinkedHashMap<String, MutableList<tv.own.owntv.core.database.entity.SeriesEntity>>()
+        series.forEachIndexed { index, show ->
+            val countsForShow = counts[show.id]
+            val base = keys[index]
+            val key = if (base == null || countsForShow == null || countsForShow.first == 0 || countsForShow.second == 0) {
+                "single-${show.id}"
+            } else {
+                base + "|" + countsForShow.first + "|" + countsForShow.second
+            }
+            groups.getOrPut(key) { ArrayList() }.add(show)
+        }
+        return groups.values.map { group ->
+            group.sortedWith(
+                compareBy(
+                    { grouping.effectiveYear(it.year, it.parsedYear) == null },
+                    { it.posterUrl == null },
+                ),
+            )
+        }
     }
 }
 

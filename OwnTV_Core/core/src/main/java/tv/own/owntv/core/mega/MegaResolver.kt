@@ -24,6 +24,13 @@ import java.net.URLDecoder
  * Só MixDrop está provado. Os outros hosts ficam como estrutura pronta
  * ([hosts]) sem extrator inventado: código presente mas sem extrator é
  * ignorado, e se nenhum host resolver, o erro sobe para a tela.
+ *
+ * gold:// é o mesmo banco em outro domínio (pobreflixtv.gold, provado
+ * 2026-12-19: mesmo espaço de ids, playerData byte a byte equivalente).
+ * O esquema escolhe o domínio primário e o outro vira reserva automática:
+ * mega:// tenta megafilmeshd.city → pobreflixtv.gold, gold:// o inverso,
+ * sem duplicar fonte na lista. A base do embed vem do players[] do JSON
+ * (não hardcodada), pra sobreviver a troca de domínio dos hosts.
  */
 class MegaResolver(private val http: HttpClient) {
 
@@ -31,44 +38,82 @@ class MegaResolver(private val http: HttpClient) {
 
     private val cache = HashMap<String, CacheEntry>()
 
-    /** Extrator de um host de embed: código → URL direta do vídeo. */
+    /** Extrator de um host de embed: (base do embed, código, domínio que respondeu) → URL direta. */
     private fun interface Extrator {
-        suspend fun extrair(codigo: String): String
+        suspend fun extrair(base: String, codigo: String, dominio: String): String
     }
 
     /** Ordem de tentativa. Só MixDrop tem extrator (provado); os demais
-     *  entram aqui quando forem testados de verdade. */
-    private val hosts: List<Pair<String, Extrator?>> = listOf(
-        "mixdrop" to Extrator { codigo -> extrairMixDrop(codigo) },
-        "byse" to null,
-        "doodstream" to null,
-        "streamtape" to null,
+     *  entram aqui quando forem testados de verdade. A base padrão só entra
+     *  se o players[] do JSON não trouxer o host. */
+    private data class Host(val nome: String, val basePadrao: String, val extrator: Extrator?)
+
+    private val hosts: List<Host> = listOf(
+        Host("mixdrop", "https://mxdrop.st/e/") { base, codigo, dominio ->
+            extrairMixDrop(base, codigo, dominio)
+        },
+        Host("byse", "https://bysebuho.com/e/", null),
+        Host("doodstream", "https://my3cloud.com/e/", null),
+        Host("streamtape", "https://streamtape.com/e/", null),
     )
 
-    fun isMega(url: String): Boolean = url.startsWith("mega://", ignoreCase = true)
+    /** Esquema (mega|gold) + id + áudio de uma URL videobox. */
+    data class Parsed(val esquema: String, val id: String, val audio: String)
 
-    /** mega://<id>?audio=dub|leg → mp4 direto com token fresco. */
+    fun isMega(url: String): Boolean =
+        url.startsWith("mega://", ignoreCase = true) ||
+            url.startsWith("gold://", ignoreCase = true)
+
+    /** mega://|gold://<id>?audio=dub|leg → mp4 direto com token fresco. */
     suspend fun resolve(megaUrl: String): String {
-        val (id, audio) = parse(megaUrl) ?: throw IOException("mega:// inválido: $megaUrl")
-        val chave = "$id:$audio"
+        val parsed = parseEsquema(megaUrl)
+            ?: throw IOException("mega:// inválido: $megaUrl")
+        // mega:// and gold:// are the same bank/id (see class doc): one cache entry for both,
+        // so failing over from a mega:// source to its gold:// twin (or a reconnect) reuses
+        // the URL already minted instead of resolving the same title again.
+        val chave = "${parsed.id}:${parsed.audio}"
         val agora = System.currentTimeMillis() / 1000
         synchronized(cache) {
             cache[chave]?.let { if (it.expiraEpochSec - agora > 600) return it.url }
         }
-        val destino = resolverSemCache(id, audio)
-        val expira = EXPIRACAO.find(destino)?.groupValues?.get(1)?.toLongOrNull() ?: (agora + 3600)
+        val destino = resolverSemCache(parsed)
+        val expira = EXPIRACAO.find(destino)?.groupValues?.get(1)?.toLongOrNull() ?: (agora + 1800)
         synchronized(cache) { cache[chave] = CacheEntry(destino, expira) }
         return destino
     }
 
-    private suspend fun resolverSemCache(id: String, audio: String): String {
-        val ep = "$BASE/index.php?app=videobox&module=video&controller=view&do=playerData&id=$id"
+    /** Primário pelo esquema, reserva no outro domínio (mesmo id, banco provado igual). */
+    private suspend fun resolverSemCache(parsed: Parsed): String {
+        val dominios = if (parsed.esquema == "gold") {
+            listOf(BASE_GOLD, BASE)
+        } else {
+            listOf(BASE, BASE_GOLD)
+        }
+        var ultimoErro: Exception? = null
+        for (dominio in dominios) {
+            try {
+                return resolverNoDominio(dominio, parsed.id, parsed.audio)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ultimoErro = e
+            }
+        }
+        throw IOException(
+            "${parsed.esquema}://${parsed.id} (${parsed.audio}) não resolveu em nenhum domínio/host",
+            ultimoErro,
+        )
+    }
+
+    private suspend fun resolverNoDominio(dominio: String, id: String, audio: String): String {
+        val ep = "$dominio/index.php?app=videobox&module=video&controller=view&do=playerData&id=$id"
         val json = JSONObject(
             http.getText(
                 ep,
                 userAgent = UA,
+                timeoutMs = HTTP_TIMEOUT_MS,
                 headers = mapOf(
-                    "Referer" to "$BASE/",
+                    "Referer" to "$dominio/",
                     "X-Requested-With" to "XMLHttpRequest",
                     "Accept" to "application/json",
                 ),
@@ -76,24 +121,28 @@ class MegaResolver(private val http: HttpClient) {
         )
         val campo = if (audio == "leg") "servers_leg" else "servers_dub"
         val codigos = parseCodigos(json.optString(campo))
+        val bases = basesDosPlayers(json)
         var ultimoErro: Exception? = null
-        for ((host, extrator) in hosts) {
-            val codigo = codigos[host]?.takeIf { it.isNotBlank() && it != "hide" } ?: continue
-            if (extrator == null) continue // host conhecido, extrator ainda não provado
+        for (host in hosts) {
+            val codigo = codigos[host.nome]?.takeIf { it.isNotBlank() && it != "hide" } ?: continue
+            val extrator = host.extrator ?: continue // host conhecido, extrator ainda não provado
             try {
-                return extrator.extrair(codigo)
+                return extrator.extrair(bases[host.nome] ?: host.basePadrao, codigo, dominio)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 ultimoErro = e
             }
         }
-        throw IOException("mega://$id ($audio) não resolveu em nenhum host", ultimoErro)
+        throw IOException("videobox $dominio id $id ($audio) sem host resolvível", ultimoErro)
     }
 
-    private suspend fun extrairMixDrop(codigo: String): String {
+    private suspend fun extrairMixDrop(base: String, codigo: String, dominio: String): String {
         val html = http.getText(
-            "https://mxdrop.st/e/$codigo",
+            "$base$codigo",
             userAgent = UA,
-            headers = mapOf("Referer" to "$BASE/"),
+            timeoutMs = HTTP_TIMEOUT_MS,
+            headers = mapOf("Referer" to "$dominio/"),
         )
         val js = desempacotar(html)
         val m = WURL.find(js) ?: throw IOException("MDCore.wurl não encontrado no embed MixDrop")
@@ -102,19 +151,43 @@ class MegaResolver(private val http: HttpClient) {
     }
 
     companion object {
+        /** Whole-call ceiling per hop (playerData / MixDrop embed); see HttpClient.get. */
+        private const val HTTP_TIMEOUT_MS = 10_000L
         private const val BASE = "https://www.megafilmeshd.city"
+        private const val BASE_GOLD = "https://www.pobreflixtv.gold"
         private const val UA = "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
         private val WURL = Regex("""MDCore\.wurl="([^"]+)"""")
         private val EXPIRACAO = Regex("""[?&]e=(\d+)""")
-        private val MEGA = Regex("""(?i)^mega://(\d+)(?:\?(.*))?$""")
+        private val MEGA = Regex("""(?i)^(mega|gold)://(\d+)(?:\?(.*))?$""")
+
+        /** mega://|gold://87271?audio=leg → Parsed; áudio ausente = "dub". */
+        fun parseEsquema(url: String): Parsed? {
+            val m = MEGA.matchEntire(url.trim()) ?: return null
+            val params = parseCodigos(m.groupValues[3])
+            return Parsed(
+                m.groupValues[1].lowercase(),
+                m.groupValues[2],
+                if (params["audio"] == "leg") "leg" else "dub",
+            )
+        }
+
+        /** players[] do playerData: label → base do embed (mixdrop → https://mxdrop.st/e/). */
+        fun basesDosPlayers(json: JSONObject): Map<String, String> {
+            val players = json.optJSONArray("players") ?: return emptyMap()
+            return buildMap {
+                for (i in 0 until players.length()) {
+                    val player = players.optJSONObject(i) ?: continue
+                    val label = player.optString("label").lowercase()
+                    val base = player.optString("url")
+                    if (label.isNotBlank() && base.isNotBlank()) put(label, base)
+                }
+            }
+        }
 
         /** mega://87271?audio=leg → ("87271", "leg"); áudio ausente = "dub". */
-        fun parse(megaUrl: String): Pair<String, String>? {
-            val m = MEGA.matchEntire(megaUrl.trim()) ?: return null
-            val params = parseCodigos(m.groupValues[2])
-            return m.groupValues[1] to if (params["audio"] == "leg") "leg" else "dub"
-        }
+        fun parse(megaUrl: String): Pair<String, String>? =
+            parseEsquema(megaUrl)?.let { it.id to it.audio }
 
         /** "mixdrop=abc&byse=def" (com &amp; escapado) → mapa. */
         fun parseCodigos(texto: String): Map<String, String> =

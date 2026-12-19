@@ -139,6 +139,84 @@ interface SeriesDao {
     @Query("SELECT * FROM episodes WHERE seriesId = :seriesId AND seasonNumber = :season AND episodeNumber = :episode LIMIT 1")
     suspend fun findEpisodeByNumber(seriesId: Long, season: Int, episode: Int): EpisodeEntity?
 
+    /**
+     * Twins of a show by grouping identity (titleKey) — the series twin of
+     * [MovieDao.twinsByTitleKey]: same normalized title carrying [year], plus the
+     * year-less rows only when [includeYearless] (the title's census holds exactly
+     * one distinct year, or none), so an ambiguous year-less show never folds into
+     * a remake. Their episodes fold into the opened show's, TxE by TxE.
+     */
+    @Query(
+        "SELECT * FROM series WHERE sourceId IN (:sourceIds) AND titleKey = :titleKey AND id != :excludeId " +
+            "AND ((:year IS NOT NULL AND COALESCE(year, parsedYear) = :year) " +
+            "OR (:includeYearless AND COALESCE(year, parsedYear) IS NULL)) " +
+            "ORDER BY COALESCE(year, parsedYear) IS NULL, posterUrl IS NULL, sourceId ASC, sortOrder ASC LIMIT 8",
+    )
+    suspend fun twinsByTitleKey(
+        titleKey: String,
+        year: Int?,
+        includeYearless: Boolean,
+        sourceIds: List<Long>,
+        excludeId: Long,
+    ): List<SeriesEntity>
+
+    /**
+     * The grouping census of one browse scope (see VodGrouping): titles carrying both
+     * a year-less row and at least one year, with how many distinct years they carry.
+     * [categoryId] scopes to one folder (null = every folder of [sourceIds]);
+     * [queryKey] is the inline search text already folded with nameKeyOf ("" = no
+     * search); [excludedCategoryIds] are the hidden/locked folders the list filters
+     * out, so a year twin the user cannot see never swallows the year-less card.
+     */
+    @Query(
+        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series WHERE sourceId IN (:sourceIds) " +
+            "AND (:categoryId IS NULL OR categoryId = :categoryId) " +
+            "AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%') " +
+            "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2",
+    )
+    fun titleCensus(
+        sourceIds: List<Long>,
+        categoryId: Long?,
+        queryKey: String,
+        excludedCategoryIds: List<Long>,
+    ): Flow<List<tv.own.owntv.core.content.TitleCensusRow>>
+
+    /** [titleCensus] over the profile's favorites — the Favorites list's own scope. */
+    @Query(
+        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN favorites f ON f.itemId = id AND f.mediaType = 'SERIES' " +
+            "WHERE f.profileId = :profileId AND sourceId IN (:sourceIds) " +
+            "AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%') " +
+            "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2",
+    )
+    fun titleCensusFavorites(
+        profileId: Long,
+        sourceIds: List<Long>,
+        queryKey: String,
+        excludedCategoryIds: List<Long>,
+    ): Flow<List<tv.own.owntv.core.content.TitleCensusRow>>
+
+    /** [titleCensus] over the profile's watch history — the History list's own scope. */
+    @Query(
+        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN watch_history h ON h.itemId = id AND h.mediaType = 'SERIES' " +
+            "WHERE h.profileId = :profileId AND sourceId IN (:sourceIds) " +
+            "AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%') " +
+            "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2",
+    )
+    fun titleCensusHistory(
+        profileId: Long,
+        sourceIds: List<Long>,
+        queryKey: String,
+        excludedCategoryIds: List<Long>,
+    ): Flow<List<tv.own.owntv.core.content.TitleCensusRow>>
+
+    /** The year census of ONE title across [sourceIds] — the details page's scope. */
+    @Query(
+        "SELECT :titleKey AS titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, " +
+            "MAX(COALESCE(year, parsedYear)) AS soleYear FROM series " +
+            "WHERE sourceId IN (:sourceIds) AND titleKey = :titleKey",
+    )
+    suspend fun titleCensusFor(sourceIds: List<Long>, titleKey: String): tv.own.owntv.core.content.TitleCensusRow
+
     @Query("SELECT * FROM series WHERE categoryId = :categoryId ORDER BY sortOrder ASC, name ASC")
     fun pagingByCategory(categoryId: Long): PagingSource<Int, SeriesEntity>
 
@@ -219,23 +297,59 @@ interface SeriesDao {
     )
     suspend fun snapshotFavoritesManual(profileId: Long, contextKey: String, sourceIds: List<Long>, limit: Int): List<SeriesEntity>
 
-    @Query("SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM series WHERE categoryId = :categoryId")
+    // --- VOD grouping census + counts (v61) ---
+    // One card per resolved identity (VodGrouping): titleKey + year, a year-less row
+    // folding into the title's only year, an ambiguous year-less row (two or more
+    // distinct years) counting as its own card, year-less duplicates of a title with
+    // no year at all counting once. The census subquery is the scope's own — the same
+    // scope the grid list shows — so count and grid agree folder by folder.
+    @Query(
+        "SELECT COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, s.parsedYear) IS NOT NULL THEN " +
+            "s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN " +
+            "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
+            "ELSE 'row|' || s.id END) FROM series s LEFT JOIN (SELECT titleKey, COUNT(DISTINCT COALESCE(year, " +
+            "parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series WHERE categoryId = " +
+            ":categoryId GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 " +
+            "AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE s.categoryId = :categoryId",
+    )
     fun countByCategory(categoryId: Long): Flow<Int>
 
-    /** [countByCategory] for every category of [sourceIds] at once — the counts beside each Series category. */
+    /** [countByCategory] for every category of [sourceIds] at once — the counts beside each category. */
     @Query(
-        "SELECT categoryId, COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) AS itemCount FROM series " +
-            "WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY categoryId",
+        "SELECT s.categoryId AS categoryId, COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, " +
+            "s.parsedYear) IS NOT NULL THEN s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) " +
+            ">= 2 AND c.yearCount = 1 THEN s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount " +
+            "IS NULL THEN s.titleKey || '|' ELSE 'row|' || s.id END) AS itemCount FROM series s LEFT JOIN (SELECT " +
+            "categoryId, titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, " +
+            "parsedYear)) AS soleYear FROM series WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY " +
+            "categoryId, titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND " +
+            "yearCount >= 1) c ON c.categoryId = s.categoryId AND c.titleKey = s.titleKey WHERE s.sourceId IN " +
+            "(:sourceIds) AND s.categoryId IS NOT NULL GROUP BY s.categoryId",
     )
     fun observeCountsByCategory(sourceIds: List<Long>): Flow<List<CategoryItemCount>>
 
-    @Query("SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM series WHERE sourceId IN (:sourceIds)")
+    @Query(
+        "SELECT COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, s.parsedYear) IS NOT NULL THEN " +
+            "s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN " +
+            "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
+            "ELSE 'row|' || s.id END) FROM series s LEFT JOIN (SELECT titleKey, COUNT(DISTINCT COALESCE(year, " +
+            "parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series WHERE sourceId IN " +
+            "(:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > " +
+            "0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE s.sourceId IN (:sourceIds)",
+    )
     fun countAll(sourceIds: List<Long>): Flow<Int>
 
-    /** "All Series" count with hidden categories excluded (matches the filtered ALL list). */
+    /** "All" count with hidden categories excluded (matches the filtered ALL list). */
     @Query(
-        "SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM series WHERE sourceId IN (:sourceIds) " +
-            "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))",
+        "SELECT COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, s.parsedYear) IS NOT NULL THEN " +
+            "s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN " +
+            "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
+            "ELSE 'row|' || s.id END) FROM series s LEFT JOIN (SELECT titleKey, COUNT(DISTINCT COALESCE(year, " +
+            "parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series WHERE sourceId IN " +
+            "(:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING " +
+            "SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey " +
+            "= s.titleKey WHERE s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN " +
+            "(:excludedCategoryIds))",
     )
     fun countAllExcluding(sourceIds: List<Long>, excludedCategoryIds: List<Long>): Flow<Int>
 
@@ -303,29 +417,58 @@ interface SeriesDao {
     fun pagingFavorites(profileId: Long): PagingSource<Int, SeriesEntity>
 
     @Query(
-        "SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId " +
-            "WHERE f.profileId = :profileId AND f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)",
+        "SELECT COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, s.parsedYear) IS NOT NULL THEN " +
+            "s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN " +
+            "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
+            "ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId LEFT JOIN (SELECT titleKey, " +
+            "COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM " +
+            "series INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId " +
+            "AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN " +
+            "1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE f.profileId = :profileId AND " +
+            "f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)",
     )
     fun countFavorites(profileId: Long, sourceIds: List<Long>): Flow<Int>
 
-    /** History rail count, joined to series so it can honor the active-playlist filter. */
     @Query(
-        "SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId " +
-            "WHERE h.profileId = :profileId AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)",
+        "SELECT COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, s.parsedYear) IS NOT NULL THEN " +
+            "s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN " +
+            "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
+            "ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId LEFT JOIN (SELECT " +
+            "titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS " +
+            "soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'SERIES' WHERE " +
+            "h2.profileId = :profileId AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, " +
+            "parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE " +
+            "h.profileId = :profileId AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)",
     )
     fun countHistory(profileId: Long, sourceIds: List<Long>): Flow<Int>
 
-    /** [countFavorites] without the shows filed under [excluded] (locked categories). */
+    /** [countFavorites] without the titles filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId WHERE f.profileId = :profileId " +
-            "AND f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))",
+        "SELECT COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, s.parsedYear) IS NOT NULL THEN " +
+            "s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN " +
+            "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
+            "ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId LEFT JOIN (SELECT titleKey, " +
+            "COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM " +
+            "series INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId " +
+            "AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) GROUP BY titleKey " +
+            "HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON " +
+            "c.titleKey = s.titleKey WHERE f.profileId = :profileId AND f.mediaType = 'SERIES' AND s.sourceId IN " +
+            "(:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))",
     )
     fun countFavoritesExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>
 
-    /** [countHistory] without the shows filed under [excluded] (locked categories). */
+    /** [countHistory] without the titles filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId WHERE h.profileId = :profileId " +
-            "AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))",
+        "SELECT COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year, s.parsedYear) IS NOT NULL THEN " +
+            "s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN " +
+            "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
+            "ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId LEFT JOIN (SELECT " +
+            "titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS " +
+            "soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'SERIES' WHERE " +
+            "h2.profileId = :profileId AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN " +
+            "(:excluded)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > " +
+            "0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE h.profileId = :profileId AND h.mediaType = 'SERIES' " +
+            "AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))",
     )
     fun countHistoryExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>
 
@@ -376,6 +519,17 @@ interface SeriesDao {
 
     @Query("SELECT * FROM episodes WHERE seriesId = :seriesId ORDER BY seasonNumber ASC, episodeNumber ASC")
     fun episodesBySeries(seriesId: Long): Flow<List<EpisodeEntity>>
+
+    /**
+     * Episodes of a show and its grouping twins together, the opened show's rows
+     * first so dedupeEpisodes keeps its episode ids (progress/history stay pinned)
+     * and folds the twins' copies in as reserve sources.
+     */
+    @Query(
+        "SELECT * FROM episodes WHERE seriesId IN (:seriesIds) " +
+            "ORDER BY CASE WHEN seriesId = :firstSeriesId THEN 0 ELSE 1 END, seasonNumber ASC, episodeNumber ASC, id ASC",
+    )
+    fun episodesBySeriesIds(firstSeriesId: Long, seriesIds: List<Long>): Flow<List<EpisodeEntity>>
 
     @Query("SELECT COUNT(*) FROM episodes WHERE seriesId = :seriesId")
     suspend fun episodeCount(seriesId: Long): Int

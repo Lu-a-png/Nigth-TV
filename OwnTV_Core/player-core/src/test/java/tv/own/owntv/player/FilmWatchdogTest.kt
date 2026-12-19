@@ -70,12 +70,47 @@ class FilmWatchdogTest {
     }
 
     @Test
-    fun `stage 1 - never opened after ten seconds`() = runBlocking {
-        assertEquals(Step.WAIT, FilmWatchdog().step(tick(elapsedMs = 10_000), noBitrate))
-        assertEquals(Step.OPEN_RESET, FilmWatchdog().step(tick(elapsedMs = 10_001), noBitrate))
-        assertEquals(Step.OPEN_AGAIN, FilmWatchdog().step(tick(elapsedMs = 10_001, triedOpenReset = true), noBitrate))
+    fun `stage 1 - never opened after the open timeout`() = runBlocking {
+        val open = FilmWatchdog.OPEN_TIMEOUT_MS
+        assertEquals(Step.WAIT, FilmWatchdog().step(tick(elapsedMs = open), noBitrate))
+        assertEquals(Step.OPEN_RESET, FilmWatchdog().step(tick(elapsedMs = open + 1), noBitrate))
+        assertEquals(Step.OPEN_AGAIN, FilmWatchdog().step(tick(elapsedMs = open + 1, triedOpenReset = true), noBitrate))
         // A refused session already ended through END_FILE.
-        assertEquals(Step.SESSION_REFUSED, FilmWatchdog().step(tick(elapsedMs = 10_001, sessionRefused = true), noBitrate))
+        assertEquals(Step.SESSION_REFUSED, FilmWatchdog().step(tick(elapsedMs = open + 1, sessionRefused = true), noBitrate))
+    }
+
+    @Test
+    fun `opened but buffering with a stuck clock verdicts instead of spinning forever`() = runBlocking {
+        val w = FilmWatchdog()
+        val t0 = 100_000L
+        assertEquals(Step.WAIT, w.step(tick(now = t0, heightPx = 720, positionMs = 5_000, buffering = true), bitrate))
+        assertEquals(
+            Step.WAIT,
+            w.step(tick(now = t0 + FilmWatchdog.STALLED_BUFFERING_MS - 1, heightPx = 720, positionMs = 5_000, buffering = true), bitrate),
+        )
+        assertEquals(
+            Step.STALLED_BUFFERING,
+            w.step(tick(now = t0 + FilmWatchdog.STALLED_BUFFERING_MS, heightPx = 720, positionMs = 5_000, buffering = true), bitrate),
+        )
+    }
+
+    @Test
+    fun `buffering that still moves the clock, or a user pause, never verdicts`() = runBlocking {
+        val w = FilmWatchdog()
+        // Clock creeps while buffering: each move restarts the stuck count.
+        for (i in 0..4) {
+            assertEquals(
+                Step.WAIT,
+                w.step(tick(now = i * 20_000L, heightPx = 720, positionMs = 5_000L + i * 500, buffering = true), bitrate),
+            )
+        }
+        // Paused by the user while buffering: not a stall, however long it sits.
+        val paused = FilmWatchdog()
+        assertEquals(Step.WAIT, paused.step(tick(now = 0, heightPx = 720, buffering = true, playing = false), bitrate))
+        assertEquals(
+            Step.WAIT,
+            paused.step(tick(now = FilmWatchdog.STALLED_BUFFERING_MS * 4, heightPx = 720, buffering = true, playing = false), bitrate),
+        )
     }
 
     @Test
@@ -108,6 +143,6 @@ class FilmWatchdogTest {
         val long = FilmWatchdog.ARCHIVE_HLS_OPEN_TIMEOUT_MS
         assertEquals(Step.WAIT, FilmWatchdog().step(tick(elapsedMs = 22_000, archive = true, openTimeoutMs = long), bitrate))
         assertEquals(Step.OPEN_RESET, FilmWatchdog().step(tick(elapsedMs = long + 1, archive = true, openTimeoutMs = long), bitrate))
-        assertEquals(Step.OPEN_RESET, FilmWatchdog().step(tick(elapsedMs = 10_001, archive = true), bitrate))
+        assertEquals(Step.OPEN_RESET, FilmWatchdog().step(tick(elapsedMs = FilmWatchdog.OPEN_TIMEOUT_MS + 1, archive = true), bitrate))
     }
 }
