@@ -147,10 +147,15 @@ internal class JellyfinSyncer(
                 val detail = details[item.id] ?: continue
                 val row = map(detail, categories.idsByRemoteId[library.id])
                 changedRows += row
+                // Only a real provider id is a match: writing tmdb=null at
+                // confidence 1.0 would erase a resolved/user-corrected match
+                // with a confident negative.
                 val tmdb = detail.tmdbId
-                val key = matchKey(row)
-                matches += MetadataMatchEntity(key, matchType, tmdb, 1.0, now)
-                matches += MetadataMatchEntity(MetadataRepository.maturityMatchKey(key, false), matchType, tmdb, 1.0, now)
+                if (tmdb != null) {
+                    val key = matchKey(row)
+                    matches += MetadataMatchEntity(key, matchType, tmdb, 1.0, now)
+                    matches += MetadataMatchEntity(MetadataRepository.maturityMatchKey(key, false), matchType, tmdb, 1.0, now)
+                }
             }
         }
         changedRows.chunked(200).forEach { SyncSupport.upsertStable(it, stored, adapter) }

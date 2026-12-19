@@ -218,6 +218,11 @@ data class MovieEntity(
     val providerLanguage: String? = null,
     @ColumnInfo(defaultValue = "0") val qualityRank: Int = 0,
     val advertisedCapabilities: String? = null,
+    /** Reserve sources of this same film (v59), JSON — see
+     *  [tv.own.owntv.core.content.AlternateSource]. A Night1 block's extra
+     *  `fonte:` lines and in-list duplicates land here instead of becoming
+     *  duplicate cards; playback fails over to them in order. */
+    val alternateSources: String? = null,
 ) {
     /** [name] folded for A–Z and search — see [nameKeyOf] (v56). Recomputed by every `copy(name = …)`. */
     @ColumnInfo(defaultValue = "''")
@@ -338,6 +343,8 @@ data class EpisodeEntity(
      * where a list of titles gives no way to tell which one is which — the number alone stops helping
      * long before episode nine hundred.
      */
+    /** Reserve sources of this same episode (v59) — see [MovieEntity.alternateSources]. */
+    val alternateSources: String? = null,
     val airDateMs: Long? = null,
     /**
      * The provider's own picture of this episode, or null (v57). Only a picture that belongs to this
@@ -394,10 +401,11 @@ fun MovieEntity.computeContentHash(): Int {
         sourceId, categoryId, name, posterUrl, backdropUrl,
         year, rating, durationSecs, plot, streamUrl, containerExt, remoteId, addedAt,
     )
-    if (httpHeaders == null && drmConfig == null && manifestType == null) return base
+    if (httpHeaders == null && drmConfig == null && manifestType == null && alternateSources == null) return base
     val withHeaders = Objects.hash(base, httpHeaders)
     val withDrm = if (drmConfig == null) withHeaders else Objects.hash(withHeaders, drmConfig)
-    return if (manifestType == null) withDrm else Objects.hash(withDrm, manifestType)
+    val withManifest = if (manifestType == null) withDrm else Objects.hash(withDrm, manifestType)
+    return if (alternateSources == null) withManifest else Objects.hash(withManifest, alternateSources)
 }
 
 fun SeriesEntity.computeContentHash(): Int = Objects.hash(

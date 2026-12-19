@@ -21,6 +21,11 @@ class AdultCategoryClassifierTest {
             "للكبار",
             "成人频道",
             "성인",
+            "Filmes Eróticos",
+            "Sexo",
+            "Maiores de 18",
+            "Proibido para menores",
+            "18 anos",
         ).forEach { name ->
             assertTrue("Expected adult category: $name", AdultCategoryClassifier.isAdult(name))
         }

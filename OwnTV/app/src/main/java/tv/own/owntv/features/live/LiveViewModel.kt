@@ -1820,6 +1820,8 @@ class LiveViewModel(
      *  [playChannel] when Live TV's external-player default is on. Stalker channels store a portal
      *  cmd rather than a URL, so it's resolved first — an external app can't mint one. */
     fun playExternal(channel: ChannelEntity) {
+        // A protected channel stays in-app: no intent extra carries a licence.
+        if (channel.drmConfig != null) { ensurePlaying(channel); return }
         viewModelScope.launch {
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, channel.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, channel.categoryId)) return@launch
@@ -1923,6 +1925,8 @@ class LiveViewModel(
         if (channel.id == lastSuccessRecordedId && now - lastSuccessRecordedAt < 60_000) return
         lastSuccessRecordedId = channel.id
         lastSuccessRecordedAt = now
+        // A source that opened earns a fresh failover round next time.
+        failoverTried.clear()
         tv.own.owntv.NightSourceHealth.recordSuccess(appContext, channel)
     }
 

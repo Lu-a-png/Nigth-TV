@@ -87,7 +87,14 @@ class UserDataWriter(
      * once-in-a-while action taken from a settings screen, not something on a hot path.
      */
     suspend fun clearHistory(profileId: Long, type: MediaType? = null) = db.transaction {
-        val history = if (type == null) historyDao.getForProfile(profileId) else historyDao.getForProfileType(profileId, type)
+        // Clearing Series also clears its episodes' history rows, or the
+        // Continue chip keeps showing the "cleared" show.
+        val history = when (type) {
+            null -> historyDao.getForProfile(profileId)
+            MediaType.SERIES -> historyDao.getForProfileType(profileId, MediaType.SERIES) +
+                historyDao.getForProfileType(profileId, MediaType.EPISODE)
+            else -> historyDao.getForProfileType(profileId, type)
+        }
         history.forEach { userData.recordDeletion(profileId, "his", it.mediaType, it.itemId) }
         // Which resume positions go with it: everything, or the type's own — where a series means its
         // episodes, because a show has no progress row of its own and Live has none at all.
@@ -107,6 +114,7 @@ class UserDataWriter(
             progressDao.clearProfile(profileId)
         } else {
             historyDao.clearType(profileId, type)
+            if (type == MediaType.SERIES) historyDao.clearType(profileId, MediaType.EPISODE)
             progressType?.let { progressDao.clearProfileType(profileId, it) }
         }
         userData.pruneTombstones()

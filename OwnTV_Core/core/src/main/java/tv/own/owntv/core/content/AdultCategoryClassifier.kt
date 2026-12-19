@@ -22,7 +22,8 @@ object AdultCategoryClassifier {
 
     private val adultMarkers = listOf(
         Regex("(?:^|\\s)(?:18\\+|\\+18|21\\+|\\+21)(?:$|\\s)"),
-        Regex("\\b(?:adult|adults|xxx|porn|porno|pornography|erotic|erotica|erotik|sex|sexy|playboy|hustler|redlight)\\b"),
+        Regex("\\b(?:adult|adults|xxx|porn|porno|pornografia|pornography|erotic|erotica|eroticas|erotico|eroticos|erotik|sex|sexo|sexy|playboy|hustler|redlight)\\b"),
+        Regex("\\b(?:18\\s*anos|maiores\\s+de\\s+18|proibido\\s+para\\s+menores|somente\\s+adultos)\\b"),
         Regex("\\b(?:adulte|adultes|adulto|adultos|adulti|volwassenen|vuxen|voksne|aikuisille)\\b"),
         Regex("\\b(?:dla\\s+doros.ych|pro\\s+dospele|pro\\s+dospely|fur\\s+erwachsene|para\\s+adultos)\\b"),
         Regex("(?:yetiskin|для\\s+взрослых|взрослые|للكبار|بالغين|成人|成年人|성인)"),

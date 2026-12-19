@@ -373,6 +373,15 @@ class MovieViewModel(
 
     private var playingRef: PlayingRef? = null
 
+    // Reserve-source failover: candidates after the representative (its own
+    // alternateSources, then twins of the same title+year in other
+    // playlists), tried in order when the player terminally fails. Each
+    // candidate is a copy carrying the representative's id, so history and
+    // progress stay pinned to the one card the user sees.
+    private var failoverCandidates: List<MovieEntity> = emptyList()
+    private var failoverIndex = 0
+    private var failoverForId = -1L
+
     init {
         viewModelScope.clearWhenSealed(_selectedMovie, sealedCategoryIds) { it.categoryId }
         // Periodically persist resume position for the movie currently playing. This is the crash
@@ -390,6 +399,19 @@ class MovieViewModel(
             player.isPlaying.collect { playing ->
                 if (wasPlaying && !playing) saveProgressNow()
                 wasPlaying = playing
+            }
+        }
+        // Terminal playback failure on a film with reserve sources: walk to
+        // the next source at the same position instead of the error screen.
+        viewModelScope.launch {
+            player.error.collect { failure ->
+                if (failure == null || player.isLiveContent) return@collect
+                val ref = playingRef ?: return@collect
+                if (ref.movie.id != failoverForId) return@collect
+                val next = failoverCandidates.getOrNull(failoverIndex) ?: return@collect
+                failoverIndex++
+                Log.d(TAG, "movie failover movieId=${ref.movie.id} source ${failoverIndex + 1}/${failoverCandidates.size + 1}")
+                play(next, startPositionMs = player.position.value, failover = true)
             }
         }
         // Resolve the poster fallback for what is on screen. Debounced so a fast scroll issues one
@@ -459,14 +481,19 @@ class MovieViewModel(
             }.flow.map { paging ->
                 val cust = cs.cust
                 val movedFrom = cust.movedFromOrigin
-                if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
-                else paging.filter { m ->
+                // Reserve-source grouping: the same film in another playlist
+                // (or a duplicate the sync could not merge) shows once; its
+                // twins are failover sources at play time. Custom categories
+                // keep every row — the user put each one there deliberately.
+                val grouper = tv.own.owntv.core.content.VodGrouping.Grouper()
+                paging.filter { m ->
                     CustomizeKeys.movie(m) !in cust.hiddenItems && !cust.seals(args.key) && !cust.sealsItemIn(m.categoryId) &&
                         (m.categoryId == null || m.categoryId !in cs.hiddenCats) &&
                         // Moved-out items leave ONLY their origin folder (they stay in All/search).
                         (movedFrom[CustomizeKeys.movie(m)]?.let { origin ->
                             args.key !is LiveKey.Folder || origin != folderContextKeys.value[args.key.id]
-                        } ?: true)
+                        } ?: true) &&
+                        (args.key is LiveKey.Custom || grouper.accept(tv.own.owntv.core.content.VodGrouping.movieKey(m)))
                 }.map { m ->
                     // Bulk-renamed titles (Customize items screen) show here like Live TV does.
                     cust.itemNames[CustomizeKeys.movie(m)]?.let { m.copy(name = it) } ?: m
@@ -676,6 +703,7 @@ class MovieViewModel(
 
     /** Long-press "Play with external player" — always external, regardless of the global toggle. */
     fun playExternal(movie: MovieEntity) {
+        if (movie.drmConfig != null) { play(movie); return }
         viewModelScope.launch {
             val pid = currentProfileId()
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId))) return@launch
@@ -697,10 +725,33 @@ class MovieViewModel(
         }
     }
 
-    fun play(movie: MovieEntity, startPositionMs: Long = 0) {
+    fun play(movie: MovieEntity, startPositionMs: Long = 0, failover: Boolean = false) {
         viewModelScope.launch {
             val pid = currentProfileId()
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId))) return@launch
+            if (!failover) {
+                failoverForId = movie.id
+                failoverIndex = 0
+                val alternates = tv.own.owntv.core.content.AlternateSource.decode(movie.alternateSources).map { alt ->
+                    movie.copy(
+                        streamUrl = alt.url, httpHeaders = alt.httpHeaders,
+                        drmConfig = alt.drmConfig, manifestType = alt.manifestType,
+                        alternateSources = null,
+                    )
+                }
+                val year = movie.year ?: movie.parsedYear
+                val twins = if (year == null) emptyList() else runCatching {
+                    movieDao.twinsByTitleYear(
+                        tv.own.owntv.core.database.entity.nameKeyOf(movie.name), year,
+                        ctx.value.sourceIds.ifEmpty { listOf(movie.sourceId) }, movie.id,
+                    )
+                }.getOrDefault(emptyList()).map { twin ->
+                    // Play the twin's stream, keep the representative's identity.
+                    twin.copy(id = movie.id, remoteId = movie.remoteId, alternateSources = null)
+                }
+                failoverCandidates = (alternates + twins).distinctBy { it.streamUrl }
+                    .filter { it.streamUrl != movie.streamUrl }
+            }
             // External player (global toggle): hand the stream URL to an external app and skip the
             // in-app engine entirely. History is still recorded (recently-watched); resume position
             // and the playing-movie HUD/progress tick are intentionally not — the external app owns
@@ -793,6 +844,14 @@ class MovieViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun download(movie: MovieEntity) {
+        // HLS/DASH manifests and DRM files download as unplayable bytes and
+        // were marked completed; refuse instead of faking a download.
+        val path = movie.streamUrl.substringBefore('?').lowercase()
+        if (movie.drmConfig != null || path.endsWith(".m3u8") || path.endsWith(".mpd")) {
+            Log.d(TAG, "download refused movieId=${movie.id} drm=${movie.drmConfig != null}")
+            _openFailed.tryEmit(Unit)
+            return
+        }
         viewModelScope.launch {
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId)) return@launch

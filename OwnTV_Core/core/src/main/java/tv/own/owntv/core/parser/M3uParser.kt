@@ -43,7 +43,7 @@ data class M3uEntry(
     val year: Int? = null,
 ) {
     /** Tagged as series content — per-episode entries like "Show S01E05" grouped into shows. */
-    val isSeries: Boolean get() = type == "series" || tvgType == "series"
+    val isSeries: Boolean get() = type?.trim()?.lowercase() == "series" || tvgType?.trim()?.lowercase() == "series"
 
     /**
      * True for VOD (movie or series), not a live channel: tagged as such, or carrying no tag at all
@@ -51,7 +51,8 @@ data class M3uEntry(
      * entry tagged `tvg-type="live"` stays live whatever its extension.
      */
     val isVod: Boolean get() =
-        isSeries || type == "vod" || type == "movie" || tvgType == "vod" || tvgType == "movie" ||
+        isSeries || type?.trim()?.lowercase() in setOf("vod", "movie") ||
+            tvgType?.trim()?.lowercase() in setOf("vod", "movie") ||
             (type == null && tvgType == null && ProgressiveVideoUrl.matches(streamUrl))
 }
 

@@ -382,6 +382,13 @@ class SeriesViewModel(
 
     private var playingEpisodeRef: PlayingEpisodeRef? = null
 
+    // Reserve-source failover for the playing episode: its alternateSources,
+    // tried in order on terminal failure, at the same position, inside the
+    // same queue — autoplay still advances to the next episode afterwards.
+    private var episodeFailover: List<EpisodeEntity> = emptyList()
+    private var episodeFailoverIndex = 0
+    private var episodeFailoverForId = -1L
+
     /** The episode in the player, for the remote's Download shortcut. */
     fun playingEpisode(): EpisodeEntity? = playingEpisodeRef?.episode
 
@@ -403,6 +410,19 @@ class SeriesViewModel(
             player.isPlaying.collect { playing ->
                 if (wasPlaying && !playing) saveEpisodeProgressNow()
                 wasPlaying = playing
+            }
+        }
+        viewModelScope.launch {
+            player.error.collect { failure ->
+                if (failure == null || player.isLiveContent) return@collect
+                val ref = playingEpisodeRef ?: return@collect
+                if (ref.episode.id != episodeFailoverForId) return@collect
+                val next = episodeFailover.getOrNull(episodeFailoverIndex) ?: return@collect
+                episodeFailoverIndex++
+                val q = playingQueue ?: return@collect
+                Log.d(TAG, "episode failover episodeId=${ref.episode.id} source ${episodeFailoverIndex + 1}/${episodeFailover.size + 1}")
+                val queue = q.episodes.map { if (it.id == next.id) next else it }
+                playEpisodeQueue(q.show, queue, next, startPositionMs = player.position.value, failover = true)
             }
         }
         // Auto-play continuation across seasons: the player advances within a season itself, then signals
@@ -439,6 +459,18 @@ class SeriesViewModel(
                 playingEpisodeRef = PlayingEpisodeRef(
                     ep, q.profileId, tv.own.owntv.core.player.enginePinKey(q.show.sourceId, "EPISODE", ep.remoteId),
                 )
+                // The new episode brings its own reserve sources.
+                episodeFailoverForId = ep.id
+                episodeFailoverIndex = 0
+                episodeFailover = tv.own.owntv.core.content.AlternateSource.decode(ep.alternateSources)
+                    .filter { it.url != ep.streamUrl }
+                    .map { alt ->
+                        ep.copy(
+                            streamUrl = alt.url, httpHeaders = alt.httpHeaders,
+                            drmConfig = alt.drmConfig, manifestType = alt.manifestType,
+                            alternateSources = null,
+                        )
+                    }
                 subtitleController.setEpisode(q.profileId, q.show, ep, q.parentTmdbId)
             }
         }
@@ -460,15 +492,22 @@ class SeriesViewModel(
      *  season is the next in watching order: a gap in the numbering no longer ends the show, and the
      *  Specials follow the finale rather than leading into Season 1. */
     private fun continueToNextSeason() {
-        val url = player.currentMediaUrl ?: return
-        val all = episodes.value
-        val finished = all.firstOrNull { it.streamUrl == url } ?: return // not one of this series' episodes
-        val nextSeason = tv.own.owntv.core.content.EpisodeOrder.seasonAfter(all.map { it.seasonNumber }, finished.seasonNumber)
-            ?: return // no next season — series finished
-        val nextEpisode = all
-            .filter { it.seasonNumber == nextSeason }
-            .minByOrNull { it.episodeNumber } ?: return
-        playEpisode(nextEpisode)
+        // Pin on the playing queue, not the stream URL: mega:// and Stalker
+        // episodes play a resolved/minted URL that never equals the stored
+        // one, and the opened series may no longer be the playing one.
+        val q = playingQueue ?: return
+        val finished = playingEpisodeRef?.episode ?: return
+        viewModelScope.launch {
+            val all = tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(
+                seriesDao.episodesBySeries(q.show.id).first(),
+            )
+            val nextSeason = tv.own.owntv.core.content.EpisodeOrder.seasonAfter(all.map { it.seasonNumber }, finished.seasonNumber)
+                ?: return@launch // no next season — series finished
+            val nextEpisode = all
+                .filter { it.seasonNumber == nextSeason }
+                .minByOrNull { it.episodeNumber } ?: return@launch
+            playEpisode(nextEpisode)
+        }
     }
 
     /**
@@ -560,14 +599,17 @@ class SeriesViewModel(
             }.flow.map { paging ->
                 val cust = cs.cust
                 val movedFrom = cust.movedFromOrigin
-                if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
-                else paging.filter { s ->
+                // Reserve-source grouping, as in Movies: the same show in
+                // another playlist shows once. Custom categories keep all.
+                val grouper = tv.own.owntv.core.content.VodGrouping.Grouper()
+                paging.filter { s ->
                     CustomizeKeys.series(s) !in cust.hiddenItems && !cust.seals(args.key) && !cust.sealsItemIn(s.categoryId) &&
                         (s.categoryId == null || s.categoryId !in cs.hiddenCats) &&
                         // Moved-out items leave ONLY their origin folder (they stay in All/search).
                         (movedFrom[CustomizeKeys.series(s)]?.let { origin ->
                             args.key !is LiveKey.Folder || origin != folderContextKeys.value[args.key.id]
-                        } ?: true)
+                        } ?: true) &&
+                        (args.key is LiveKey.Custom || grouper.accept(tv.own.owntv.core.content.VodGrouping.seriesKey(s)))
                 }.map { s ->
                     // Bulk-renamed titles (Customize items screen) show here like Live TV does.
                     cust.itemNames[CustomizeKeys.series(s)]?.let { s.copy(name = it) } ?: s
@@ -623,6 +665,8 @@ class SeriesViewModel(
 
     val episodes: StateFlow<List<EpisodeEntity>> = _openedSeries
         .flatMapLatest { s -> if (s == null) flowOf(emptyList()) else seriesDao.episodesBySeries(s.id) }
+        // One entry per TxE — reserve sources fold into the representative.
+        .map { tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Per-episode resume progress for the open series (keyed by episode id). Reactive so the UI's watched
@@ -948,7 +992,8 @@ class SeriesViewModel(
         val pid = currentProfileId() ?: return false
         if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, show.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, show.categoryId)) return false
         seriesRepository.loadEpisodes(show)
-        val queue = seriesDao.episodesBySeries(show.id).first().sortedWith(tv.own.owntv.core.content.EpisodeOrder.episodes)
+        val queue = tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(seriesDao.episodesBySeries(show.id).first())
+            .sortedWith(tv.own.owntv.core.content.EpisodeOrder.episodes)
         if (queue.isEmpty()) return false
         playEpisodeQueue(show, queue, episode, startPositionMs)
         if (!settings.externalPlayerSeries.first() || episode.drmConfig != null ||
@@ -990,6 +1035,7 @@ class SeriesViewModel(
     }
 
     fun playEpisodeExternal(episode: EpisodeEntity) {
+        if (episode.drmConfig != null) { playEpisode(episode); return }
         _lastPlayedEpisodeId.value = episode.id
         viewModelScope.launch {
             val pid = currentProfileId()
@@ -1025,7 +1071,24 @@ class SeriesViewModel(
         playEpisodeQueue(show, seasonEpisodes, episode, startPositionMs)
     }
 
-    fun playEpisodeQueue(show: SeriesEntity, queue: List<EpisodeEntity>, episode: EpisodeEntity, startPositionMs: Long = 0) {
+    fun playEpisodeQueue(show: SeriesEntity, rawQueue: List<EpisodeEntity>, episode: EpisodeEntity, startPositionMs: Long = 0, failover: Boolean = false) {
+        // Autoplay must advance to the next episode, never replay this one
+        // on its reserve source.
+        val queue = tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(rawQueue)
+        if (!failover) {
+            episodeFailoverForId = episode.id
+            episodeFailoverIndex = 0
+            val current = queue.firstOrNull { it.id == episode.id } ?: episode
+            episodeFailover = tv.own.owntv.core.content.AlternateSource.decode(current.alternateSources)
+                .filter { it.url != current.streamUrl }
+                .map { alt ->
+                    current.copy(
+                        streamUrl = alt.url, httpHeaders = alt.httpHeaders,
+                        drmConfig = alt.drmConfig, manifestType = alt.manifestType,
+                        alternateSources = null,
+                    )
+                }
+        }
         val jellyfin = tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(episode.streamUrl)
         _openedSeries.value = show
         _playingSeries.value = show
@@ -1153,6 +1216,11 @@ class SeriesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun downloadEpisode(episode: EpisodeEntity) {
+        val path = episode.streamUrl.substringBefore('?').lowercase()
+        if (episode.drmConfig != null || path.endsWith(".m3u8") || path.endsWith(".mpd")) {
+            Log.d(TAG, "download refused episodeId=${episode.id} drm=${episode.drmConfig != null}")
+            return
+        }
         val show = _openedSeries.value
         val showDir = StorageAccess.sanitize(show?.name ?: "Series")
         val ext = episode.containerExt ?: StorageAccess.extOf(episode.streamUrl)

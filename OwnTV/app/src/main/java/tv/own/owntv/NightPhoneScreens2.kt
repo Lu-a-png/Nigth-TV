@@ -389,7 +389,7 @@ internal fun NightPhoneSearch(
             }
             if (shown.movies.isNotEmpty()) {
                 add(P2SearchRow.Heading(moviesLabel + sep + shown.movies.size, "h-movies"))
-                shown.movies.groupBy { NightSearchGroups.vodKey(it.name, it.year) ?: "single-${it.id}" }
+                shown.movies.groupBy { NightSearchGroups.vodKey(it.name, it.year ?: it.parsedYear) ?: "single-${it.id}" }
                     .values.forEach { group ->
                         if (group.size == 1) {
                             add(P2SearchRow.Movie(group[0], indent = false))
@@ -404,7 +404,7 @@ internal fun NightPhoneSearch(
                 add(P2SearchRow.Heading(seriesLabel + sep + shown.series.size, "h-series"))
                 shown.series.groupBy {
                     val counts = seriesCounts[it.id]
-                    val base = NightSearchGroups.vodKey(it.name, it.year)
+                    val base = NightSearchGroups.vodKey(it.name, it.year ?: it.parsedYear)
                     if (base == null || counts == null || counts.first == 0 || counts.second == 0) "single-${it.id}"
                     else base + counts.first + counts.second
                 }.values.forEach { group ->

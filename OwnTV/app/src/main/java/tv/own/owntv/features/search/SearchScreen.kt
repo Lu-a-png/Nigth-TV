@@ -576,7 +576,7 @@ private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels:
                 }
                 if (results.movies.isNotEmpty()) {
                     add(heading(movies, results.movies.size, "h-movies"))
-                    val movieGroups = results.movies.groupBy { tv.own.owntv.NightSearchGroups.vodKey(it.name, it.year) ?: "single-${it.id}" }
+                    val movieGroups = results.movies.groupBy { tv.own.owntv.NightSearchGroups.vodKey(it.name, it.year ?: it.parsedYear) ?: "single-${it.id}" }
                     movieGroups.values.forEach { group ->
                         if (group.size == 1) add(Entry.Movie(group[0]))
                         else {
@@ -590,7 +590,7 @@ private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels:
                     add(heading(series, results.series.size, "h-series"))
                     val seriesGroups = results.series.groupBy {
                         val counts = seriesCounts[it.id]
-                        val base = tv.own.owntv.NightSearchGroups.vodKey(it.name, it.year)
+                        val base = tv.own.owntv.NightSearchGroups.vodKey(it.name, it.year ?: it.parsedYear)
                         // Series only group when seasons AND episodes are known and equal.
                         if (base == null || counts == null || counts.first == 0 || counts.second == 0) "single-${it.id}"
                         else base + counts.first + counts.second

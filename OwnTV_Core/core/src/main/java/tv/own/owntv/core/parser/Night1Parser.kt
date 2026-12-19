@@ -88,9 +88,9 @@ object Night1Parser {
             val line = (if (firstLine) { firstLine = false; raw.removePrefix("\uFEFF") } else raw).trim()
             when {
                 line.isEmpty() || line.startsWith("#") -> Unit
-                line == "@canal" || line == "@radio" -> bloco = Bloco(Tipo.CANAL)
-                line == "@filme" -> bloco = Bloco(Tipo.FILME)
-                line == "@serie" -> bloco = Bloco(Tipo.SERIE)
+                line == "@canal" || line == "@radio" -> { bloco?.let { emitir(it, onEntry) }; bloco = Bloco(Tipo.CANAL) }
+                line == "@filme" -> { bloco?.let { emitir(it, onEntry) }; bloco = Bloco(Tipo.FILME) }
+                line == "@serie" -> { bloco?.let { emitir(it, onEntry) }; bloco = Bloco(Tipo.SERIE) }
                 line == "@fim" -> {
                     bloco?.let { emitir(it, onEntry) }
                     bloco = null

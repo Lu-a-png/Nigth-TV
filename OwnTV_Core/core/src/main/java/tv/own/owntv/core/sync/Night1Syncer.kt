@@ -28,7 +28,7 @@ internal class Night1Syncer(
         // A folder that answers but is not Night1 must fail loudly, not import as an
         // empty success (which would also stamp lastSyncAt over a broken address).
         require(indice.formato.equals("night1", ignoreCase = true)) {
-            "indice.txt sem formato night1: ${s.url}"
+            "indice.txt sem formato night1 (sourceId=${s.id})"
         }
         Log.i(
             TAG,

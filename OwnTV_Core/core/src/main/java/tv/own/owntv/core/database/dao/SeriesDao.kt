@@ -219,22 +219,22 @@ interface SeriesDao {
     )
     suspend fun snapshotFavoritesManual(profileId: Long, contextKey: String, sourceIds: List<Long>, limit: Int): List<SeriesEntity>
 
-    @Query("SELECT COUNT(*) FROM series WHERE categoryId = :categoryId")
+    @Query("SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM series WHERE categoryId = :categoryId")
     fun countByCategory(categoryId: Long): Flow<Int>
 
     /** [countByCategory] for every category of [sourceIds] at once — the counts beside each Series category. */
     @Query(
-        "SELECT categoryId, COUNT(*) AS itemCount FROM series " +
+        "SELECT categoryId, COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) AS itemCount FROM series " +
             "WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY categoryId",
     )
     fun observeCountsByCategory(sourceIds: List<Long>): Flow<List<CategoryItemCount>>
 
-    @Query("SELECT COUNT(*) FROM series WHERE sourceId IN (:sourceIds)")
+    @Query("SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM series WHERE sourceId IN (:sourceIds)")
     fun countAll(sourceIds: List<Long>): Flow<Int>
 
     /** "All Series" count with hidden categories excluded (matches the filtered ALL list). */
     @Query(
-        "SELECT COUNT(*) FROM series WHERE sourceId IN (:sourceIds) " +
+        "SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM series WHERE sourceId IN (:sourceIds) " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))",
     )
     fun countAllExcluding(sourceIds: List<Long>, excludedCategoryIds: List<Long>): Flow<Int>
@@ -303,28 +303,28 @@ interface SeriesDao {
     fun pagingFavorites(profileId: Long): PagingSource<Int, SeriesEntity>
 
     @Query(
-        "SELECT COUNT(*) FROM favorites f INNER JOIN series s ON s.id = f.itemId " +
+        "SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId " +
             "WHERE f.profileId = :profileId AND f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)",
     )
     fun countFavorites(profileId: Long, sourceIds: List<Long>): Flow<Int>
 
     /** History rail count, joined to series so it can honor the active-playlist filter. */
     @Query(
-        "SELECT COUNT(*) FROM watch_history h INNER JOIN series s ON s.id = h.itemId " +
+        "SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId " +
             "WHERE h.profileId = :profileId AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)",
     )
     fun countHistory(profileId: Long, sourceIds: List<Long>): Flow<Int>
 
     /** [countFavorites] without the shows filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(*) FROM favorites f INNER JOIN series s ON s.id = f.itemId WHERE f.profileId = :profileId " +
+        "SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId WHERE f.profileId = :profileId " +
             "AND f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))",
     )
     fun countFavoritesExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>
 
     /** [countHistory] without the shows filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(*) FROM watch_history h INNER JOIN series s ON s.id = h.itemId WHERE h.profileId = :profileId " +
+        "SELECT COUNT(DISTINCT CASE WHEN s.titleSignature <> '' AND s.parsedYear IS NOT NULL THEN s.titleSignature || '|' || s.parsedYear ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId WHERE h.profileId = :profileId " +
             "AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))",
     )
     fun countHistoryExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>

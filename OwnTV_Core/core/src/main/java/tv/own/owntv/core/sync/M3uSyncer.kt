@@ -27,6 +27,8 @@ import tv.own.owntv.core.network.HttpClient
 import tv.own.owntv.core.drm.DrmConfig
 import tv.own.owntv.core.player.ManifestType
 import tv.own.owntv.core.network.StreamHeaders
+import tv.own.owntv.core.content.AlternateSource
+import tv.own.owntv.core.content.VodGrouping
 import tv.own.owntv.core.parser.M3uParser
 
 /**
@@ -276,6 +278,7 @@ internal class M3uSyncer(
                         httpHeaders = StreamHeaders.encode(entry.headers),
                         drmConfig = DrmConfig.encode(entry.drm),
                         manifestType = ManifestType.encode(entry.manifestType),
+                        alternateSources = AlternateSource.encode(item.alternates),
                     )
                 }
                 movies.forEach { seenMovieKeys.add(it.remoteId!!) }
@@ -323,12 +326,18 @@ internal class M3uSyncer(
                 // resolved source (mega://, Stalker) is never the stored URL, so resume and
                 // continue-watching silently never recorded. Reserve sources of the same
                 // episode get #n suffixes, mirroring channel/movie stable keys.
-                val episodeKeyCounters = HashMap<String, Int>()
-                val rows = show.episodes.map { ep ->
+                // Reserve sources of one episode (a Night1 block repeating
+                // `ep: 1x1`, an M3U duplicate line) merge into ONE row: the
+                // first source plays, the rest ride in alternateSources for
+                // failover. Without this the episode list and the autoplay
+                // queue carried the same TxE twice and auto-advance replayed
+                // it on the reserve instead of moving to the next episode.
+                val byTxE = LinkedHashMap<Pair<Int, Int>, MutableList<M3uEpisodeRow>>()
+                show.episodes.forEach { ep -> byTxE.getOrPut(ep.season to ep.episode) { ArrayList() }.add(ep) }
+                val rows = byTxE.values.map { sources ->
+                    val ep = sources.first()
                     val baseKey = "${show.name}$KEY_SEPARATOR${show.group.orEmpty()}" +
                         "${KEY_SEPARATOR}S${ep.season}E${ep.episode}"
-                    val occurrence = (episodeKeyCounters[baseKey] ?: 0) + 1
-                    episodeKeyCounters[baseKey] = occurrence
                     EpisodeEntity(
                         seriesId = seriesId,
                         seasonId = seasonIdByNumber[ep.season],
@@ -336,10 +345,15 @@ internal class M3uSyncer(
                         episodeNumber = ep.episode,
                         name = ep.title,
                         streamUrl = ep.streamUrl,
-                        remoteId = if (occurrence == 1) baseKey else "$baseKey$KEY_SEPARATOR#$occurrence",
+                        remoteId = baseKey,
                         httpHeaders = ep.httpHeaders,
                         drmConfig = ep.drmConfig,
                         manifestType = ep.manifestType,
+                        alternateSources = AlternateSource.encode(
+                            sources.drop(1).filter { it.streamUrl != ep.streamUrl }.map {
+                                AlternateSource(it.streamUrl, it.httpHeaders, it.drmConfig, it.manifestType)
+                            },
+                        ),
                         imageUrl = ep.logo,
                     )
                 }
@@ -468,7 +482,7 @@ internal class M3uSyncer(
                     e.isSeries -> {
                         e.groupTitle?.let { queueCategory(MediaType.SERIES, it) }
                         val parsed = parseM3uEpisode(e.name)
-                        val show = seriesAccumulator.getOrPut(parsed.show.lowercase()) {
+                        val show = seriesAccumulator.getOrPut(parsed.show.lowercase() + KEY_SEPARATOR + (e.year?.toString() ?: "")) {
                             M3uShowAccumulator(name = parsed.show, logo = e.logo, group = e.groupTitle, order = order++, year = e.year)
                         }
                         val episode = if (parsed.episode > 0) parsed.episode else show.episodes.count { it.season == parsed.season } + 1
@@ -490,9 +504,34 @@ internal class M3uSyncer(
                     // Other VOD tags (type/tvg-type "vod"/"movie"), or an untagged film URL → the movie grid.
                     e.isVod -> {
                         e.groupTitle?.let { queueCategory(MediaType.MOVIE, it) }
-                        movieBuffer.add(PendingM3uChannel(order = order++, entry = e))
-                        if (movieBuffer.size >= chunkSize) {
-                            flushMovies()
+                        // Reserve sources arrive consecutively (a Night1 block's
+                        // `fonte:` lines, an M3U duplicate pair): same title,
+                        // year and group as the pending row merges into it as
+                        // an alternate instead of a duplicate card. A different
+                        // year is a remake and stays its own row.
+                        val last = movieBuffer.lastOrNull()
+                        val sameTitle = last != null &&
+                            VodGrouping.normalizeTitle(last.entry.name) == VodGrouping.normalizeTitle(e.name) &&
+                            last.entry.year == e.year &&
+                            last.entry.groupTitle == e.groupTitle
+                        if (sameTitle && last != null) {
+                            if (e.streamUrl != last.entry.streamUrl &&
+                                last.alternates.none { it.url == e.streamUrl }
+                            ) {
+                                last.alternates.add(
+                                    AlternateSource(
+                                        url = e.streamUrl,
+                                        httpHeaders = StreamHeaders.encode(e.headers),
+                                        drmConfig = DrmConfig.encode(e.drm),
+                                        manifestType = ManifestType.encode(e.manifestType),
+                                    ),
+                                )
+                            }
+                        } else {
+                            movieBuffer.add(PendingM3uChannel(order = order++, entry = e))
+                            if (movieBuffer.size >= chunkSize) {
+                                flushMovies()
+                            }
                         }
                     }
                     else -> {
@@ -529,6 +568,17 @@ internal class M3uSyncer(
                 Log.d(TAG, "M3U playlist numbering sourceId=${s.id} providerNumbered=$providerNumbered renumbered=$renumbered")
             }
             if (moviesProcessed > 0) {
+                // Reserve rows from a previous sync are about to be pruned by
+                // the merge; move user data pinned to them first. Only rows
+                // this sync did not see again: a homonym still listed as its
+                // own `#n` row keeps its favorites/history/progress.
+                val staleDuplicates = movieDao.duplicateRows(s.id)
+                    .filter { it.remoteId !in seenMovieKeys }.map { it.id }
+                staleDuplicates.chunked(500).forEach { ids ->
+                    movieDao.remapFavoriteDuplicates(ids); movieDao.deleteFavoriteDuplicates(ids)
+                    movieDao.remapHistoryDuplicates(ids); movieDao.deleteHistoryDuplicates(ids)
+                    movieDao.remapProgressDuplicates(ids); movieDao.deleteProgressDuplicates(ids)
+                }
                 support.pruneRemoteIds("M3U movies", s.id, seenMovieKeys, stats, { movieDao.remoteIdsForSource(it) }) { src, ids ->
                     movieDao.deleteByRemoteIds(src, ids)
                 }
@@ -577,10 +627,13 @@ internal class M3uSyncer(
         }
     }
 
-    private data class PendingM3uChannel(
+    private class PendingM3uChannel(
         val order: Int,
         val entry: tv.own.owntv.core.parser.M3uEntry,
-    )
+    ) {
+        /** Reserve sources merged into this row (movies only). */
+        val alternates = ArrayList<AlternateSource>()
+    }
 
     /** One M3U series-tagged show being accumulated during a playlist parse. */
     private class M3uShowAccumulator(

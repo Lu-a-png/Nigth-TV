@@ -210,32 +210,37 @@ class SearchReader(
     ): SearchResults {
         if (profileId < 0 || !sources.hasAny) return SearchResults()
         // Curated lists never dropped user-hidden categories; only a locked one's items are kept out.
+        // Kids-adult is system policy, not a user preference, so it applies here too.
         val live = customize.observeVisible(profileId, MediaType.LIVE).first()
         val movie = customize.observeVisible(profileId, MediaType.MOVIE).first()
         val series = customize.observeVisible(profileId, MediaType.SERIES).first()
+        val isKids = profileDao.getById(profileId)?.isKids == true
+        val adultLive = if (isKids) hiddenCategoryIds(sources.liveSourceIds, MediaType.LIVE, live.copy(hiddenCategories = emptySet()), true) else emptySet()
+        val adultMovie = if (isKids) hiddenCategoryIds(sources.movieSourceIds, MediaType.MOVIE, movie.copy(hiddenCategories = emptySet()), true) else emptySet()
+        val adultSeries = if (isKids) hiddenCategoryIds(sources.seriesSourceIds, MediaType.SERIES, series.copy(hiddenCategories = emptySet()), true) else emptySet()
         return when (intent) {
             SearchIntent.CONTINUE -> SearchResults(
                 channels = channelDao.recentlyWatched(profileId, limit).first()
-                    .filter { it.sourceId in sources.liveSourceIds && !live.sealsItemIn(it.categoryId) }
+                    .filter { it.sourceId in sources.liveSourceIds && !live.sealsItemIn(it.categoryId) && it.categoryId !in adultLive }
                     .map { ChannelSearchResult(it, null) },
                 movies = if (sources.movieSourceIds.isEmpty()) emptyList()
                 else movieDao.recentlyWatchedSnapshot(profileId, sources.movieSourceIds, limit)
-                    .filterNot { movie.sealsItemIn(it.categoryId) },
+                    .filterNot { movie.sealsItemIn(it.categoryId) || it.categoryId in adultMovie },
                 series = if (sources.seriesSourceIds.isEmpty()) emptyList()
                 else seriesDao.recentlyWatchedSnapshot(profileId, sources.seriesSourceIds, limit)
-                    .filterNot { series.sealsItemIn(it.categoryId) },
+                    .filterNot { series.sealsItemIn(it.categoryId) || it.categoryId in adultSeries },
             )
             SearchIntent.UNWATCHED -> SearchResults(
                 movies = if (sources.movieSourceIds.isEmpty()) emptyList()
                 else movieDao.unwatchedFavorites(profileId, sources.movieSourceIds, limit)
-                    .filterNot { movie.sealsItemIn(it.categoryId) },
+                    .filterNot { movie.sealsItemIn(it.categoryId) || it.categoryId in adultMovie },
                 series = if (sources.seriesSourceIds.isEmpty()) emptyList()
                 else seriesDao.unwatchedFavorites(profileId, sources.seriesSourceIds, limit)
-                    .filterNot { series.sealsItemIn(it.categoryId) },
+                    .filterNot { series.sealsItemIn(it.categoryId) || it.categoryId in adultSeries },
             )
             SearchIntent.CHANNELS -> SearchResults(
                 channels = channelDao.favoritesListAlpha(profileId).first()
-                    .filter { it.sourceId in sources.liveSourceIds && !live.sealsItemIn(it.categoryId) }
+                    .filter { it.sourceId in sources.liveSourceIds && !live.sealsItemIn(it.categoryId) && it.categoryId !in adultLive }
                     .take(limit)
                     .map { ChannelSearchResult(it, null) },
             )

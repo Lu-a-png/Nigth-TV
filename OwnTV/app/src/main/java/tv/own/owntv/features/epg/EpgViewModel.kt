@@ -1065,7 +1065,7 @@ class EpgViewModel(
                 // LIVE_TV, the old default, is the provider's order too (Channel number was the same thing).
                 SettingsRepository.GuideSort.LIVE_TV -> matched.sortedWith(byLiveTv ?: byProvider)
             }.let { sorted ->
-                when (filter) {
+                val filtered = when (filter) {
                     null, tv.own.owntv.core.live.LiveKey.All -> sorted
                     tv.own.owntv.core.live.LiveKey.Catchup -> sorted.filter { it.catchup }
                     is tv.own.owntv.core.live.LiveKey.Folder -> sorted.filter { ch ->
@@ -1073,6 +1073,11 @@ class EpgViewModel(
                     }
                     else -> sorted.filter { it.id in memberIds.orEmpty() }
                 }
+                // One guide row per grouped channel, as in Live TV: reserve
+                // sources are failover twins, not identical rows (they also
+                // ate the MAX_CHANNELS budget and could double-record).
+                if (filter is tv.own.owntv.core.live.LiveKey.Custom) filtered
+                else tv.own.owntv.NightChannelGroups.dedupe(filtered)
             }
         }
         val stored = epgDao.countForSources(ids)

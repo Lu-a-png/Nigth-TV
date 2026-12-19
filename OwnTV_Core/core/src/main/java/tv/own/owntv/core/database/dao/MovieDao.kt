@@ -123,6 +123,88 @@ interface MovieDao {
     @Query("SELECT * FROM movies WHERE sourceId = :sourceId AND nameKey = :key AND name = :name LIMIT 1")
     suspend fun findByNameByKey(sourceId: Long, key: String, name: String): MovieEntity?
 
+    // --- Reserve-source merge (v59): user data pinned to a duplicate row ---
+    // A previous sync wrote reserve sources as their own rows (remoteId
+    // `name\u0001group\u0001#n`); the merge keeps only the representative
+    // (`name\u0001group`) and prunes the rest. Before that prune, favorites,
+    // history and progress pointing at a duplicate move to the representative
+    // so nothing the user saved is lost. UPDATE OR IGNORE + delete of the
+    // leftovers: when both rows were favorited, the representative's wins.
+    /** Duplicate reserve rows of a source (remoteId `...#n`), for the merge
+     *  remap — the caller filters to rows this sync did NOT see again, so a
+     *  legitimate homonym that is still listed keeps its own user data. */
+    @Query("SELECT * FROM movies WHERE sourceId = :sourceId AND instr(remoteId, char(1) || '#') > 0")
+    suspend fun duplicateRows(sourceId: Long): List<MovieEntity>
+
+    @Query(
+        "UPDATE OR IGNORE favorites SET itemId = (" +
+            "SELECT rep.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id = favorites.itemId) " +
+            "WHERE mediaType = 'MOVIE' AND itemId IN (" +
+            "SELECT dup.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id IN (:ids))",
+    )
+    suspend fun remapFavoriteDuplicates(ids: List<Long>)
+
+    @Query(
+        "DELETE FROM favorites WHERE mediaType = 'MOVIE' AND itemId IN (" +
+            "SELECT dup.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id IN (:ids))",
+    )
+    suspend fun deleteFavoriteDuplicates(ids: List<Long>)
+
+    @Query(
+        "UPDATE OR IGNORE watch_history SET itemId = (" +
+            "SELECT rep.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id = watch_history.itemId) " +
+            "WHERE mediaType = 'MOVIE' AND itemId IN (" +
+            "SELECT dup.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id IN (:ids))",
+    )
+    suspend fun remapHistoryDuplicates(ids: List<Long>)
+
+    @Query(
+        "DELETE FROM watch_history WHERE mediaType = 'MOVIE' AND itemId IN (" +
+            "SELECT dup.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id IN (:ids))",
+    )
+    suspend fun deleteHistoryDuplicates(ids: List<Long>)
+
+    @Query(
+        "UPDATE OR IGNORE playback_progress SET itemId = (" +
+            "SELECT rep.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id = playback_progress.itemId) " +
+            "WHERE mediaType = 'MOVIE' AND itemId IN (" +
+            "SELECT dup.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id IN (:ids))",
+    )
+    suspend fun remapProgressDuplicates(ids: List<Long>)
+
+    @Query(
+        "DELETE FROM playback_progress WHERE mediaType = 'MOVIE' AND itemId IN (" +
+            "SELECT dup.id FROM movies dup JOIN movies rep " +
+            "ON rep.sourceId = dup.sourceId AND rep.remoteId = substr(dup.remoteId, 1, instr(dup.remoteId, char(1) || '#') - 1) " +
+            "WHERE dup.id IN (:ids))",
+    )
+    suspend fun deleteProgressDuplicates(ids: List<Long>)
+
+    /** Twins of a film across the given sources (same normalized title and
+     *  year) — reserve sources for failover when the same title also lives in
+     *  another playlist. Year must match exactly; a remake never twins. */
+    @Query(
+        "SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND nameKey = :nameKey " +
+            "AND (year = :year OR parsedYear = :year) AND id != :excludeId ORDER BY sourceId ASC, sortOrder ASC LIMIT 8",
+    )
+    suspend fun twinsByTitleYear(nameKey: String, year: Int, sourceIds: List<Long>, excludeId: Long): List<MovieEntity>
+
     @Query("SELECT * FROM movies WHERE categoryId = :categoryId ORDER BY sortOrder ASC, name ASC")
     fun pagingByCategory(categoryId: Long): PagingSource<Int, MovieEntity>
 
@@ -203,22 +285,22 @@ interface MovieDao {
     )
     suspend fun snapshotFavoritesManual(profileId: Long, contextKey: String, sourceIds: List<Long>, limit: Int): List<MovieEntity>
 
-    @Query("SELECT COUNT(*) FROM movies WHERE categoryId = :categoryId")
+    @Query("SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM movies WHERE categoryId = :categoryId")
     fun countByCategory(categoryId: Long): Flow<Int>
 
     /** [countByCategory] for every category of [sourceIds] at once — the counts beside each Movies category. */
     @Query(
-        "SELECT categoryId, COUNT(*) AS itemCount FROM movies " +
+        "SELECT categoryId, COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) AS itemCount FROM movies " +
             "WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY categoryId",
     )
     fun observeCountsByCategory(sourceIds: List<Long>): Flow<List<CategoryItemCount>>
 
-    @Query("SELECT COUNT(*) FROM movies WHERE sourceId IN (:sourceIds)")
+    @Query("SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM movies WHERE sourceId IN (:sourceIds)")
     fun countAll(sourceIds: List<Long>): Flow<Int>
 
     /** "All Movies" count with hidden categories excluded (matches the filtered ALL list). */
     @Query(
-        "SELECT COUNT(*) FROM movies WHERE sourceId IN (:sourceIds) " +
+        "SELECT COUNT(DISTINCT CASE WHEN titleSignature <> '' AND parsedYear IS NOT NULL THEN titleSignature || '|' || parsedYear ELSE 'row|' || id END) FROM movies WHERE sourceId IN (:sourceIds) " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))",
     )
     fun countAllExcluding(sourceIds: List<Long>, excludedCategoryIds: List<Long>): Flow<Int>
@@ -295,28 +377,28 @@ interface MovieDao {
     fun pagingFavorites(profileId: Long): PagingSource<Int, MovieEntity>
 
     @Query(
-        "SELECT COUNT(*) FROM favorites f INNER JOIN movies m ON m.id = f.itemId " +
+        "SELECT COUNT(DISTINCT CASE WHEN m.titleSignature <> '' AND m.parsedYear IS NOT NULL THEN m.titleSignature || '|' || m.parsedYear ELSE 'row|' || m.id END) FROM favorites f INNER JOIN movies m ON m.id = f.itemId " +
             "WHERE f.profileId = :profileId AND f.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds)",
     )
     fun countFavorites(profileId: Long, sourceIds: List<Long>): Flow<Int>
 
     /** History rail count, joined to movies so it can honor the active-playlist filter. */
     @Query(
-        "SELECT COUNT(*) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId " +
+        "SELECT COUNT(DISTINCT CASE WHEN m.titleSignature <> '' AND m.parsedYear IS NOT NULL THEN m.titleSignature || '|' || m.parsedYear ELSE 'row|' || m.id END) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId " +
             "WHERE h.profileId = :profileId AND h.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds)",
     )
     fun countHistory(profileId: Long, sourceIds: List<Long>): Flow<Int>
 
     /** [countFavorites] without the films filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(*) FROM favorites f INNER JOIN movies m ON m.id = f.itemId WHERE f.profileId = :profileId " +
+        "SELECT COUNT(DISTINCT CASE WHEN m.titleSignature <> '' AND m.parsedYear IS NOT NULL THEN m.titleSignature || '|' || m.parsedYear ELSE 'row|' || m.id END) FROM favorites f INNER JOIN movies m ON m.id = f.itemId WHERE f.profileId = :profileId " +
             "AND f.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))",
     )
     fun countFavoritesExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>
 
     /** [countHistory] without the films filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(*) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId WHERE h.profileId = :profileId " +
+        "SELECT COUNT(DISTINCT CASE WHEN m.titleSignature <> '' AND m.parsedYear IS NOT NULL THEN m.titleSignature || '|' || m.parsedYear ELSE 'row|' || m.id END) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId WHERE h.profileId = :profileId " +
             "AND h.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))",
     )
     fun countHistoryExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>

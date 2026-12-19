@@ -319,7 +319,7 @@ class CompanionController(context: Context, localeStore: LocaleStore) {
             // imported would otherwise sit here forever.
             dir.listFiles().orEmpty().sortedByDescending { it.lastModified() }
                 .drop(MAX_KEPT_UPLOADS - 1).forEach { it.delete() }
-            val file = File(dir, safePlaylistName(payload.playlistFileName))
+            val file = File(dir, "${System.currentTimeMillis()}-" + safePlaylistName(payload.playlistFileName))
             file.writeText(payload.playlistContent)
             Log.d(TAG, "Saved uploaded playlist (${file.length()} bytes) → ${file.name}")
             payload.copy(server = file.absolutePath, playlistContent = "")
