@@ -169,8 +169,18 @@ internal object MpvLoadOptions {
         val baseDemuxerOptions = OwnTVPlayer.demuxerLavfOptionsFor(trimmedRawTsProbe = trim, tolerant = i.tolerant)
         // Disguised HLS (master.txt, segments named .html): FFmpeg's HLS demuxer
         // refuses segment extensions outside its allowlist ("protocol unsupported").
+        // allowed_extensions covers playlists only — segments have their own list,
+        // and extension_picky (default on in the bundled FFmpeg) still rejects a
+        // segment whose sniffed format (mpegts) mismatches its .html name even
+        // with both lists open. All three are needed; proven against the live
+        // Cineflix master with ffprobe (2026-12-19).
         val demuxerOptions = if (effectiveHls) {
-            listOf(baseDemuxerOptions, "allowed_extensions=ALL").filter { it.isNotEmpty() }.joinToString(",")
+            listOf(
+                baseDemuxerOptions,
+                "allowed_extensions=ALL",
+                "allowed_segment_extensions=ALL",
+                "extension_picky=0",
+            ).filter { it.isNotEmpty() }.joinToString(",")
         } else baseDemuxerOptions
         if (i.archive && rawTs) {
             // An archive also needs to read further than the full probe's default 5 s of stream time: on a

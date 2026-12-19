@@ -90,6 +90,10 @@ class MpvLoadOptionsTest {
         assertFalse(r.trimmed)
         assertEquals("hls", r.value("demuxer-lavf-format"))
         assertTrue(r.value("demuxer-lavf-o").contains("allowed_extensions=ALL"))
+        // Segments named .html need their own allowlist, and extension_picky
+        // must be off or the sniffed mpegts format mismatching .html is refused.
+        assertTrue(r.value("demuxer-lavf-o").contains("allowed_segment_extensions=ALL"))
+        assertTrue(r.value("demuxer-lavf-o").contains("extension_picky=0"))
     }
 
     @Test
