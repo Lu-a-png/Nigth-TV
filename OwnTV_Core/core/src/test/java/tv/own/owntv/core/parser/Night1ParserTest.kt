@@ -291,4 +291,39 @@ class Night1ParserTest {
         assertEquals("Uma serie de exemplo.", entries.first { it.isSeries }.plot)
         assertNull(entries.first { it.name == "Sem Sinopse" }.plot)
     }
+
+    @Test
+    fun `colecao repetivel vai pras collections sem mexer no genero`() {
+        val entries = parse(
+            """
+            @filme
+            titulo: 007 Contra Goldfinger
+            ano: 1964
+            genero: Ação
+            colecao: 007
+            colecao: Universo Bond
+            colecao: 007
+            fonte: mega://1?audio=dub
+            fonte: mega://2?audio=leg
+            @fim
+            @serie
+            titulo: Serie Universo
+            colecao: Universo Marvel
+            ep: 1x1 | mega://3?audio=dub
+            @fim
+            @filme
+            titulo: Sem Colecao
+            fonte: https://exemplo.com/f.mp4
+            @fim
+            """.trimIndent(),
+        )
+        val goldfinger = entries.filter { it.name.startsWith("007") }
+        assertEquals(2, goldfinger.size)
+        goldfinger.forEach {
+            assertEquals(listOf("007", "Universo Bond"), it.collections)
+            assertEquals("Ação", it.groupTitle)
+        }
+        assertEquals(listOf("Universo Marvel"), entries.first { it.isSeries }.collections)
+        assertEquals(emptyList<String>(), entries.first { it.name == "Sem Colecao" }.collections)
+    }
 }

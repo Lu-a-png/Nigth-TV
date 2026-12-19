@@ -15,4 +15,5 @@ fun LiveRailItem.displayLabel(@StringRes allLabelRes: Int = R.string.content_cat
     LiveKey.All -> stringResource(allLabelRes)
     is LiveKey.Folder -> stringResource(allLabelRes)
     is LiveKey.Custom -> stringResource(allLabelRes)
+    is LiveKey.Collection -> key.name
 }

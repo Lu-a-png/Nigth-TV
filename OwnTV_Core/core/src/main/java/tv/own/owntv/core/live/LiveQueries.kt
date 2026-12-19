@@ -39,7 +39,8 @@ fun livePagingSource(
     val playlist = sort == SettingsRepository.SortMode.PLAYLIST
     return if (query.isBlank()) {
         when (key) {
-            LiveKey.All -> if (playlist) channelDao.pagingAllOriginal(ids) else channelDao.pagingAll(ids)
+            // Collections are a Movies/Series rail; Live degrades the key to All.
+            LiveKey.All, is LiveKey.Collection -> if (playlist) channelDao.pagingAllOriginal(ids) else channelDao.pagingAll(ids)
             LiveKey.Favorites -> channelDao.pagingFavoritesManual(profileId, ContentOrderEntity.FAV_CONTEXT, ids)
             LiveKey.History -> channelDao.pagingHistory(profileId, ids)
             LiveKey.Catchup -> if (playlist) channelDao.pagingCatchupOriginal(ids) else channelDao.pagingCatchup(ids)
@@ -57,7 +58,7 @@ fun livePagingSource(
         }
     } else {
         when (key) {
-            LiveKey.All -> channelDao.searchAll(nameKeyOf(query), ids)
+            LiveKey.All, is LiveKey.Collection -> channelDao.searchAll(nameKeyOf(query), ids)
             LiveKey.Favorites -> channelDao.searchFavorites(nameKeyOf(query), profileId, ids)
             LiveKey.History -> channelDao.searchHistory(nameKeyOf(query), profileId, ids)
             LiveKey.Catchup -> channelDao.searchCatchup(nameKeyOf(query), ids)
@@ -83,7 +84,7 @@ fun liveCountFlow(
     val ids = sourceIds.ifEmpty { listOf(-1L) }
     val sealed = sealedCats.toList()
     return when (key) {
-        LiveKey.All -> if (hiddenCats.isEmpty()) channelDao.countAll(ids) else channelDao.countAllExcluding(ids, hiddenCats.toList())
+        LiveKey.All, is LiveKey.Collection -> if (hiddenCats.isEmpty()) channelDao.countAll(ids) else channelDao.countAllExcluding(ids, hiddenCats.toList())
         LiveKey.Favorites -> if (sealed.isEmpty()) channelDao.countFavorites(profileId, ids)
             else channelDao.countFavoritesExcluding(profileId, ids, sealed)
         LiveKey.History -> if (sealed.isEmpty()) channelDao.countHistory(profileId, ids)

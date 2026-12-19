@@ -298,6 +298,32 @@ interface MovieDao {
     @Query("SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC")
     fun pagingAll(sourceIds: List<Long>): PagingSource<Int, MovieEntity>
 
+    // --- Collections (v62, Night1 `colecao:`): newline-wrapped names, exact instr match,
+    // franchise order = year first (unknown years last), then title. ---
+    @Query(
+        "SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND collections IS NOT NULL " +
+            "AND instr(collections, :pattern) > 0 " +
+            "ORDER BY COALESCE(year, parsedYear) IS NULL, COALESCE(year, parsedYear) ASC, nameKey ASC, name ASC",
+    )
+    fun pagingByCollection(sourceIds: List<Long>, pattern: String): PagingSource<Int, MovieEntity>
+
+    @Query(
+        "SELECT * FROM movies WHERE sourceId IN (:sourceIds) AND collections IS NOT NULL " +
+            "AND instr(collections, :pattern) > 0 AND nameKey LIKE '%' || :key || '%' " +
+            "ORDER BY COALESCE(year, parsedYear) IS NULL, COALESCE(year, parsedYear) ASC, nameKey ASC, name ASC",
+    )
+    fun searchInCollection(key: String, sourceIds: List<Long>, pattern: String): PagingSource<Int, MovieEntity>
+
+    @Query(
+        "SELECT COUNT(*) FROM movies WHERE sourceId IN (:sourceIds) AND collections IS NOT NULL " +
+            "AND instr(collections, :pattern) > 0",
+    )
+    fun countByCollection(sourceIds: List<Long>, pattern: String): Flow<Int>
+
+    /** Every stored collections value in scope — the rail decodes the distinct names. */
+    @Query("SELECT collections FROM movies WHERE sourceId IN (:sourceIds) AND collections IS NOT NULL")
+    fun observeCollectionValues(sourceIds: List<Long>): Flow<List<String>>
+
     @Query("SELECT * FROM movies WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC")
     fun pagingAllOriginal(sourceIds: List<Long>): PagingSource<Int, MovieEntity>
 

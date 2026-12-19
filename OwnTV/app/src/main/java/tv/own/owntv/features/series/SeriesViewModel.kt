@@ -599,7 +599,8 @@ class SeriesViewModel(
                 customize.observeVisible(c.profileId, MediaType.SERIES),
                 sortMode,
                 profileDao.observeById(c.profileId),
-            ) { cats, cust, sort, profile ->
+                seriesDao.observeCollectionValues(c.sourceIds.ifEmpty { listOf(-1L) }),
+            ) { cats, cust, sort, profile, collectionValues ->
                 // The categories follow the sort chip too (A–Z by shown name, custom categories
                 // included); a category the user moved keeps its place in either sort. Custom categories
                 // ride the SAME customization keys, so renames/hides/reorders apply to them too.
@@ -610,7 +611,16 @@ class SeriesViewModel(
                 )
                 val multiSourceNames = c.sourceNames.takeIf { it.size > 1 }.orEmpty()
                 val categoriesById = cats.associateBy { it.id }
-                defaultRail + folders.map { e ->
+                // Coleções (Night1 `colecao:`): franchise/universe rows before the genre
+                // folders, biggest first; opening one lists its titles in year order.
+                val collections = tv.own.owntv.core.content.collectionRailNames(collectionValues)
+                    .map { (name, _) ->
+                        LiveRailItem(
+                            key = LiveKey.Collection(name),
+                            title = "Coleção · $name",
+                        )
+                    }
+                defaultRail + collections + folders.map { e ->
                     LiveRailItem(
                         key = e.categoryId?.let { LiveKey.Folder(it) } ?: LiveKey.Custom(e.customId!!),
                         title = e.displayName, locked = e.locked, sealed = e.sealed,
@@ -670,10 +680,15 @@ class SeriesViewModel(
 
     /** The count beside every category (Stage sheet / column): one grouped query for the folders. */
     val railCounts: StateFlow<Map<LiveKey, Int>> = combine(ctx, hiddenCategoryIds, railItems, sealedCategoryIds) { c, hidden, items, sealed ->
-            val single = items.filter { it.key !is LiveKey.Folder }.map { item -> countFlow(item.key, c, hidden, sealed).map { mapOf(item.key to it) } }
+            val single = items.filter { it.key !is LiveKey.Folder && it.key !is LiveKey.Collection }.map { item -> countFlow(item.key, c, hidden, sealed).map { mapOf(item.key to it) } }
             val folders = seriesDao.observeCountsByCategory(c.sourceIds.ifEmpty { listOf(-1L) })
                 .map { rows -> rows.associate { LiveKey.Folder(it.categoryId) as LiveKey to it.itemCount } }
-            combine(single + folders) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }.throttleLatest()
+            val collections = seriesDao.observeCollectionValues(c.sourceIds.ifEmpty { listOf(-1L) })
+                .map { values ->
+                    tv.own.owntv.core.content.collectionRailNames(values)
+                        .associate { (name, count) -> LiveKey.Collection(name) as LiveKey to count }
+                }
+            combine(single + folders + collections) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }.throttleLatest()
         }
         .flatMapLatest { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -1529,7 +1544,7 @@ class SeriesViewModel(
                 is LiveKey.Folder -> seriesDao.snapshotByCategoryManual(key.id, pid, contextKey, alpha, 5000)
                 is LiveKey.Custom -> customCategoryDao.snapshotSeries(pid, key.id, ctx.value.sourceIds.ifEmpty { listOf(-1L) }, alpha, 5000)
                 LiveKey.Favorites -> seriesDao.snapshotFavoritesManual(pid, contextKey, ctx.value.sourceIds.ifEmpty { listOf(-1L) }, 5000)
-                LiveKey.History, LiveKey.All -> return@launch
+                LiveKey.History, LiveKey.All, LiveKey.Catchup, is LiveKey.Collection -> return@launch
             }
             val idx = items.indexOfFirst { it.id == series.id }
             if (idx < 0) return@launch
@@ -1597,6 +1612,8 @@ class SeriesViewModel(
             LiveKey.Favorites -> seriesDao.pagingFavoritesManual(c.profileId, ContentOrderEntity.FAV_CONTEXT, ids)
             LiveKey.History -> seriesDao.pagingHistory(c.profileId, ids)
             is LiveKey.Custom -> customCategoryDao.pagingSeries(c.profileId, key.id, ids, alpha = !playlist)
+            // A collection always reads in franchise (year) order, whatever the sort chip says.
+            is LiveKey.Collection -> seriesDao.pagingByCollection(ids, "\n" + key.name.trim() + "\n")
             is LiveKey.Folder -> {
                 val ctxKey = folderContextKeys.value[key.id] ?: ""
                 when {
@@ -1615,6 +1632,7 @@ class SeriesViewModel(
             LiveKey.Favorites -> seriesDao.searchFavorites(nameKeyOf(query), c.profileId, ids)
             LiveKey.History -> seriesDao.searchHistory(nameKeyOf(query), c.profileId, ids)
             is LiveKey.Custom -> customCategoryDao.searchSeries(nameKeyOf(query), c.profileId, key.id, ids)
+            is LiveKey.Collection -> seriesDao.searchInCollection(nameKeyOf(query), ids, "\n" + key.name.trim() + "\n")
             is LiveKey.Folder ->
                 if (dateAdded) seriesDao.searchInCategoryDateAdded(nameKeyOf(query), key.id)
                 else seriesDao.searchInCategory(nameKeyOf(query), key.id)

@@ -117,6 +117,10 @@ object Night1Parser {
                         "epg" -> b.epg = valor.takeIf { it.isNotBlank() }
                         "ano" -> b.ano = valor.toIntOrNull()
                         "sinopse", "descricao", "descrição" -> b.sinopse = valor.takeIf { it.isNotBlank() }
+                        // Repeatable: a title can sit in a franchise and a universe at once.
+                        "colecao", "coleção" -> valor.takeIf { it.isNotBlank() }?.let {
+                            if (it !in b.colecoes) b.colecoes.add(it)
+                        }
                         "fonte" -> parseFonte(valor)?.let { b.fontes.add(it) }
                         "ep" -> parseEpisodio(valor)?.let { b.episodios.add(it) }
                         else -> Unit // chave futura/desconhecida: ignora
@@ -137,6 +141,7 @@ object Night1Parser {
         var epg: String? = null
         var ano: Int? = null
         var sinopse: String? = null
+        val colecoes = ArrayList<String>()
         val fontes = ArrayList<Fonte>()
         val episodios = ArrayList<Episodio>()
     }
@@ -263,6 +268,7 @@ object Night1Parser {
             manifestType = f.manifest,
             sourceLabel = f.label,
             plot = b.sinopse,
+            collections = b.colecoes.toList(),
         )
 
     /** `chave=<kidHex>:<keyHex>` (ClearKey inline). Malformada = sem DRM, nunca inventa. */

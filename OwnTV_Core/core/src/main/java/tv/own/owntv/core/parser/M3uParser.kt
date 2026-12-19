@@ -47,6 +47,9 @@ data class M3uEntry(
     val sourceLabel: String? = null,
     /** Synopsis the list itself declares (Night1 `sinopse:`); null when it says nothing. */
     val plot: String? = null,
+    /** Franchise/universe collections the list declares (Night1 repeatable `colecao:`);
+     *  empty when it says nothing. Independent of the genre category. */
+    val collections: List<String> = emptyList(),
 ) {
     /** Tagged as series content — per-episode entries like "Show S01E05" grouped into shows. */
     val isSeries: Boolean get() = type?.trim()?.lowercase() == "series" || tvgType?.trim()?.lowercase() == "series"

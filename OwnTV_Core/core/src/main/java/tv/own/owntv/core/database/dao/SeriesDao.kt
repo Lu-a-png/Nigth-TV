@@ -226,6 +226,30 @@ interface SeriesDao {
     @Query("SELECT * FROM series WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC")
     fun pagingAll(sourceIds: List<Long>): PagingSource<Int, SeriesEntity>
 
+    // --- Collections (v62) — see MovieDao.pagingByCollection. ---
+    @Query(
+        "SELECT * FROM series WHERE sourceId IN (:sourceIds) AND collections IS NOT NULL " +
+            "AND instr(collections, :pattern) > 0 " +
+            "ORDER BY COALESCE(year, parsedYear) IS NULL, COALESCE(year, parsedYear) ASC, nameKey ASC, name ASC",
+    )
+    fun pagingByCollection(sourceIds: List<Long>, pattern: String): PagingSource<Int, SeriesEntity>
+
+    @Query(
+        "SELECT * FROM series WHERE sourceId IN (:sourceIds) AND collections IS NOT NULL " +
+            "AND instr(collections, :pattern) > 0 AND nameKey LIKE '%' || :key || '%' " +
+            "ORDER BY COALESCE(year, parsedYear) IS NULL, COALESCE(year, parsedYear) ASC, nameKey ASC, name ASC",
+    )
+    fun searchInCollection(key: String, sourceIds: List<Long>, pattern: String): PagingSource<Int, SeriesEntity>
+
+    @Query(
+        "SELECT COUNT(*) FROM series WHERE sourceId IN (:sourceIds) AND collections IS NOT NULL " +
+            "AND instr(collections, :pattern) > 0",
+    )
+    fun countByCollection(sourceIds: List<Long>, pattern: String): Flow<Int>
+
+    @Query("SELECT collections FROM series WHERE sourceId IN (:sourceIds) AND collections IS NOT NULL")
+    fun observeCollectionValues(sourceIds: List<Long>): Flow<List<String>>
+
     @Query("SELECT * FROM series WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC")
     fun pagingAllOriginal(sourceIds: List<Long>): PagingSource<Int, SeriesEntity>
 

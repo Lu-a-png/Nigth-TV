@@ -263,6 +263,9 @@ data class MovieEntity(
      *  `fonte: URL | 720p | dub`); reserves carry theirs inside
      *  [alternateSources]. Null when the list declares none. */
     val sourceLabel: String? = null,
+    /** Franchise/universe collections (v62, Night1 repeatable `colecao:`),
+     *  newline-wrapped names — see [encodeCollections]. Null when none. */
+    val collections: String? = null,
 ) {
     /** [name] folded for A–Z and search — see [nameKeyOf] (v56). Recomputed by every `copy(name = …)`. */
     @ColumnInfo(defaultValue = "''")
@@ -331,6 +334,8 @@ data class SeriesEntity(
     val providerLanguage: String? = null,
     @ColumnInfo(defaultValue = "0") val qualityRank: Int = 0,
     val advertisedCapabilities: String? = null,
+    /** Franchise/universe collections (v62) — see [MovieEntity.collections]. */
+    val collections: String? = null,
 ) {
     /** [name] folded for A–Z and search — see [nameKeyOf] (v56). Recomputed by every `copy(name = …)`. */
     @ColumnInfo(defaultValue = "''")
@@ -457,16 +462,35 @@ fun MovieEntity.computeContentHash(): Int {
         year, rating, durationSecs, plot, streamUrl, containerExt, remoteId, addedAt,
     )
     if (httpHeaders == null && drmConfig == null && manifestType == null && alternateSources == null &&
-        sourceLabel == null
+        sourceLabel == null && collections == null
     ) return base
     val withHeaders = Objects.hash(base, httpHeaders)
     val withDrm = if (drmConfig == null) withHeaders else Objects.hash(withHeaders, drmConfig)
     val withManifest = if (manifestType == null) withDrm else Objects.hash(withDrm, manifestType)
     val withAlternates = if (alternateSources == null) withManifest else Objects.hash(withManifest, alternateSources)
-    return if (sourceLabel == null) withAlternates else Objects.hash(withAlternates, sourceLabel)
+    val withLabel = if (sourceLabel == null) withAlternates else Objects.hash(withAlternates, sourceLabel)
+    return if (collections == null) withLabel else Objects.hash(withLabel, collections)
 }
 
-fun SeriesEntity.computeContentHash(): Int = Objects.hash(
-    sourceId, categoryId, name, posterUrl, backdropUrl,
-    year, rating, plot, remoteId, addedAt,
-)
+fun SeriesEntity.computeContentHash(): Int {
+    val base = Objects.hash(
+        sourceId, categoryId, name, posterUrl, backdropUrl,
+        year, rating, plot, remoteId, addedAt,
+    )
+    return if (collections == null) base else Objects.hash(base, collections)
+}
+
+/**
+ * Collections storage (v62): names joined and wrapped in newlines ("\n007\nUniverso
+ * Marvel\n"), so a DAO can match one collection exactly with `LIKE '%\n007\n%'`
+ * without a join table — a title carries a handful of names at most. Null when the
+ * list declares none, so the column costs nothing for ordinary catalogs.
+ */
+fun encodeCollections(names: List<String>): String? {
+    val clean = names.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    return if (clean.isEmpty()) null else clean.joinToString("\n", prefix = "\n", postfix = "\n")
+}
+
+/** The collection names in an [encodeCollections] value, in declared order. */
+fun decodeCollections(stored: String?): List<String> =
+    stored?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct().orEmpty()

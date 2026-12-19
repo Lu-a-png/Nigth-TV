@@ -11,6 +11,9 @@ sealed interface LiveKey {
     data class Folder(val id: Long) : LiveKey
     /** A user-created combined category; [id] is its "custom:<uuid>" customization key. */
     data class Custom(val id: String) : LiveKey
+    /** A franchise/universe collection the list declares (Night1 `colecao:`); [name] is
+     *  the collection's own name. Movies/Series only — Live degrades it to All. */
+    data class Collection(val name: String) : LiveKey
 }
 
 /**
@@ -29,6 +32,7 @@ fun LiveKey.serialize(): String = when (this) {
     LiveKey.All -> "ALL"
     is LiveKey.Folder -> "FOLDER:$id"
     is LiveKey.Custom -> "CUSTOM:$id"
+    is LiveKey.Collection -> "COLLECTION:$name"
 }
 
 fun parseLiveKey(s: String): LiveKey? = when {
@@ -38,5 +42,7 @@ fun parseLiveKey(s: String): LiveKey? = when {
     s == "ALL" -> LiveKey.All
     s.startsWith("FOLDER:") -> s.removePrefix("FOLDER:").toLongOrNull()?.let { LiveKey.Folder(it) }
     s.startsWith("CUSTOM:") -> LiveKey.Custom(s.removePrefix("CUSTOM:"))
+    s.startsWith("COLLECTION:") -> s.removePrefix("COLLECTION:").takeIf { it.isNotBlank() }
+        ?.let { LiveKey.Collection(it) }
     else -> null
 }

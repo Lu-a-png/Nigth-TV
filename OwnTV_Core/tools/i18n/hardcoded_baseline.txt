@@ -35,6 +35,7 @@
 1	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	username
 2	core/src/main/java/tv/own/owntv/core/companion/CompanionMode.kt	\0
 2	core/src/main/java/tv/own/owntv/core/companion/CompanionPayload.kt	\0
+2	core/src/main/java/tv/own/owntv/core/content/VodQueries.kt	\0
 1	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	${CustomizeKeys.CUSTOM_PREFIX}${UUID.randomUUID()}
 1	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	custom:
 6	core/src/main/java/tv/own/owntv/core/customize/RenameRules.kt	\0
@@ -125,6 +126,7 @@
 1	core/src/main/java/tv/own/owntv/core/database/dao/EpgDao.kt	FROM epg_programmes WHERE epgChannelId IN (:epgKeys)
 1	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	UPDATE sources SET liveEnginePreference = :preference WHERE id = :id
 1	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	UPDATE sources SET liveLatencyMode = :mode, liveLatencyCustomSecs = :customSecs WHERE id = :id
+3	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	\0
 1	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	.m3u8
 1	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	.ts
 2	core/src/main/java/tv/own/owntv/core/database/entity/UserDataEntities.kt	contextKey

@@ -51,6 +51,8 @@ fun moviePagingSource(
             LiveKey.History -> movieDao.pagingHistory(profileId, ids)
             is LiveKey.Custom ->
                 customCategoryDao.pagingMovies(profileId, key.id, ids, alpha = !playlist)
+            // A collection always reads in franchise (year) order, whatever the sort chip says.
+            is LiveKey.Collection -> movieDao.pagingByCollection(ids, collectionPattern(key.name))
             is LiveKey.Folder -> {
                 val ctxKey = contextKey(key.id).orEmpty()
                 when {
@@ -68,6 +70,7 @@ fun moviePagingSource(
             LiveKey.Favorites -> movieDao.searchFavorites(nameKeyOf(query), profileId, ids)
             LiveKey.History -> movieDao.searchHistory(nameKeyOf(query), profileId, ids)
             is LiveKey.Custom -> customCategoryDao.searchMovies(nameKeyOf(query), profileId, key.id, ids)
+            is LiveKey.Collection -> movieDao.searchInCollection(nameKeyOf(query), ids, collectionPattern(key.name))
             is LiveKey.Folder ->
                 if (dateAdded) movieDao.searchInCategoryDateAdded(nameKeyOf(query), key.id)
                 else movieDao.searchInCategory(nameKeyOf(query), key.id)
@@ -103,6 +106,7 @@ fun seriesPagingSource(
             LiveKey.History -> seriesDao.pagingHistory(profileId, ids)
             is LiveKey.Custom ->
                 customCategoryDao.pagingSeries(profileId, key.id, ids, alpha = !playlist)
+            is LiveKey.Collection -> seriesDao.pagingByCollection(ids, collectionPattern(key.name))
             is LiveKey.Folder -> {
                 val ctxKey = contextKey(key.id).orEmpty()
                 when {
@@ -120,6 +124,7 @@ fun seriesPagingSource(
             LiveKey.Favorites -> seriesDao.searchFavorites(nameKeyOf(query), profileId, ids)
             LiveKey.History -> seriesDao.searchHistory(nameKeyOf(query), profileId, ids)
             is LiveKey.Custom -> customCategoryDao.searchSeries(nameKeyOf(query), profileId, key.id, ids)
+            is LiveKey.Collection -> seriesDao.searchInCollection(nameKeyOf(query), ids, collectionPattern(key.name))
             is LiveKey.Folder ->
                 if (dateAdded) seriesDao.searchInCategoryDateAdded(nameKeyOf(query), key.id)
                 else seriesDao.searchInCategory(nameKeyOf(query), key.id)
@@ -152,6 +157,7 @@ fun movieCountFlow(
             else movieDao.countHistoryExcluding(profileId, ids, sealed)
         is LiveKey.Custom -> if (sealed.isEmpty()) customCategoryDao.countMembers(profileId, MediaType.MOVIE, key.id, ids)
             else customCategoryDao.countMembersExcluding(profileId, MediaType.MOVIE, key.id, ids, sealed)
+        is LiveKey.Collection -> movieDao.countByCollection(ids, collectionPattern(key.name))
         is LiveKey.Folder -> movieDao.countByCategory(key.id)
     }
 }
@@ -178,6 +184,29 @@ fun seriesCountFlow(
             else seriesDao.countHistoryExcluding(profileId, ids, sealed)
         is LiveKey.Custom -> if (sealed.isEmpty()) customCategoryDao.countMembers(profileId, MediaType.SERIES, key.id, ids)
             else customCategoryDao.countMembersExcluding(profileId, MediaType.SERIES, key.id, ids, sealed)
+        is LiveKey.Collection -> seriesDao.countByCollection(ids, collectionPattern(key.name))
         is LiveKey.Folder -> seriesDao.countByCategory(key.id)
     }
+}
+
+/** The exact stored form of one collection name (newline-wrapped, see encodeCollections). */
+internal fun collectionPattern(name: String): String = "\n" + name.trim() + "\n"
+
+/**
+ * The collections in scope with their title counts, biggest first (the rail's
+ * "Coleções" block): [values] is one stored collections value per title.
+ * Only collections with at least [minTitles] titles earn a rail entry — a
+ * one-title "franchise" is just that title wearing a second hat.
+ */
+fun collectionRailNames(values: List<String>, minTitles: Int = 2): List<Pair<String, Int>> {
+    val counts = HashMap<String, Int>()
+    for (value in values) {
+        for (name in tv.own.owntv.core.database.entity.decodeCollections(value)) {
+            counts[name] = (counts[name] ?: 0) + 1
+        }
+    }
+    return counts.entries
+        .filter { it.value >= minTitles }
+        .map { it.key to it.value }
+        .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first.lowercase() })
 }

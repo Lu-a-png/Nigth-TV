@@ -22,6 +22,7 @@ import tv.own.owntv.core.database.entity.SeasonEntity
 import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.database.entity.computeContentHash
+import tv.own.owntv.core.database.entity.encodeCollections
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.network.HttpClient
 import tv.own.owntv.core.drm.DrmConfig
@@ -282,6 +283,7 @@ internal class M3uSyncer(
                         alternateSources = AlternateSource.encode(item.alternates),
                         sourceLabel = entry.sourceLabel,
                         plot = entry.plot,
+                        collections = encodeCollections(entry.collections),
                     )
                 }
                 movies.forEach { seenMovieKeys.add(it.remoteId!!) }
@@ -409,6 +411,7 @@ internal class M3uSyncer(
                         plot = show.plot,
                         remoteId = key,
                         sortOrder = show.order,
+                        collections = encodeCollections(show.collections.toList()),
                     )
                     // The series hash folds in the episode list: a playlist that only adds S01E06
                     // must count as changed even though the show row itself is identical.
@@ -500,6 +503,7 @@ internal class M3uSyncer(
                         val show = seriesAccumulator.getOrPut(parsed.show.lowercase() + KEY_SEPARATOR + (e.year?.toString() ?: "")) {
                             M3uShowAccumulator(name = parsed.show, logo = e.logo, group = e.groupTitle, order = order++, year = e.year, plot = e.plot)
                         }
+                        show.collections.addAll(e.collections)
                         val episode = if (parsed.episode > 0) parsed.episode else show.episodes.count { it.season == parsed.season } + 1
                         show.episodes.add(
                             M3uEpisodeRow(
@@ -676,6 +680,8 @@ internal class M3uSyncer(
         val plot: String? = null,
     ) {
         val episodes = ArrayList<M3uEpisodeRow>()
+        /** Collections declared on any episode entry of the show (Night1 `colecao:`). */
+        val collections = LinkedHashSet<String>()
     }
 
     private data class M3uEpisodeRow(
