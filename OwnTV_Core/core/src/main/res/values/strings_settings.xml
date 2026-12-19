@@ -270,6 +270,8 @@
     <string name="settings_metadata_reset_automatic">Resets automatically</string>
     <string name="settings_metadata_library_details">Library details</string>
     <string name="settings_metadata_test_connection">Test current connection</string>
+    <!-- Translators: How to get a free personal TMDB key. 'API Key (v3 auth)' is the label TMDB itself shows; the read access token is a different field and does not work here. -->
+    <string name="settings_tmdb_key_steps">Optional: details work without a key, on the shared service. For your own free key, create an account at themoviedb.org, open Settings → API and copy “API Key (v3 auth)” — not the read access token. It stays on this device.</string>
     <string name="settings_allowance_refills">Refills <xliff:g id="time">%1$s</xliff:g></string>
     <string name="settings_allowance_minute">Minute</string>
     <string name="settings_allowance_hour">Hour</string>

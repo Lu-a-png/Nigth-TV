@@ -45,6 +45,8 @@ data class M3uEntry(
      *  `audio=dub|leg` of a `mega://` URL); null when the list says nothing. Display only —
      *  never parsed back into quality/audio facts. */
     val sourceLabel: String? = null,
+    /** Synopsis the list itself declares (Night1 `sinopse:`); null when it says nothing. */
+    val plot: String? = null,
 ) {
     /** Tagged as series content — per-episode entries like "Show S01E05" grouped into shows. */
     val isSeries: Boolean get() = type?.trim()?.lowercase() == "series" || tvgType?.trim()?.lowercase() == "series"

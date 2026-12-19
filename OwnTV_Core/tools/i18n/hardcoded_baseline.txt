@@ -16,6 +16,7 @@
 1	core/src/main/java/tv/own/owntv/core/companion/CompanionController.kt	Saved uploaded playlist (${file.length()} bytes) → ${file.name}
 1	core/src/main/java/tv/own/owntv/core/companion/CompanionController.kt	companion-playlists
 1	core/src/main/java/tv/own/owntv/core/companion/CompanionController.kt	playlist-${System.currentTimeMillis()}.m3u
+1	core/src/main/java/tv/own/owntv/core/companion/CompanionHtml.kt	\0
 1	core/src/main/java/tv/own/owntv/core/companion/CompanionHtml.kt	%1$d
 1	core/src/main/java/tv/own/owntv/core/companion/CompanionHtml.kt	,username:(document.getElementById('user').value||''),password:(document.getElementById('pass').value||'')
 1	core/src/main/java/tv/own/owntv/core/companion/CompanionHtml.kt	<div class="card"><h1>${c.savedHeading.h()}</h1> <p>${context.getString(R.string.companion_service_config_sent).h()}</p> <p><a href="/?pin=$pin">${context.getString(R.string.companion_service_config_again).h()}</a></p> </div>
@@ -166,6 +167,9 @@
 1	core/src/main/java/tv/own/owntv/core/network/DnsConfig.kt	https://dns.google/dns-query
 1	core/src/main/java/tv/own/owntv/core/network/DnsConfig.kt	https://dns.quad9.net/dns-query
 1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36
+1	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	descricao
+1	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	descrição
+1	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	sinopse
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	allowed_output_formats
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	fetchAccountDetails failed for source ${s.id}
 2	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	m3u8

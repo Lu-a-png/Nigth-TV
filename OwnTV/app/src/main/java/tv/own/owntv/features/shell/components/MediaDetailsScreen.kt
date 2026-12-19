@@ -204,10 +204,8 @@ fun MediaDetailsScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(12.mpx)) {
                         sources.forEachIndexed { index, source ->
-                            val detail = vodSourceDetail(source)
                             tv.own.owntv.ui.stage.StageButton(
-                                text = vodSourceTitle(index),
-                                trailing = detail,
+                                text = vodSourceLabel(source),
                                 onClick = { onPlaySource?.invoke(index) },
                                 height = 60.mpx,
                                 textSize = 20,

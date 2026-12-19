@@ -418,6 +418,9 @@ fun OwnTVShell(
     val playingMovie by movieVm.playingMovie.collectAsStateWithLifecycle()
     val movieFavoriteIds by movieVm.favoriteIds.collectAsStateWithLifecycle()
     val playingSeries by seriesVm.playingSeries.collectAsStateWithLifecycle()
+    // The playing title's sources (audio only) for the player's Sources button.
+    val movieSourceOptions by movieVm.playingSourceOptions.collectAsStateWithLifecycle()
+    val episodeSourceOptions by seriesVm.playingSourceOptions.collectAsStateWithLifecycle()
     val seriesFavoriteIds by seriesVm.favoriteIds.collectAsStateWithLifecycle()
     // Favorite toggle for whatever is playing: the live channel, the movie, or the series (episodes
     // favorite their parent series). Picked by the section that armed the stream. Hoisted here because
@@ -2081,6 +2084,25 @@ fun OwnTVShell(
                     // ordinary tune, the same as picking it in the channel list.
                     sources = previewChannel?.takeIf { isTunedLive }?.let { ch ->
                         tv.own.owntv.player.HudSources(load = { channelVersions.of(ch) }, playingId = ch.id, onPick = liveVm::ensurePlaying)
+                    },
+                    // Movie/episode: switch source (Dublado/Legendado/Reserva) inside
+                    // the player, at the current position. Hidden with a single source.
+                    vodSources = when (zapSource) {
+                        MainSection.MOVIES -> movieSourceOptions.takeIf { it.size > 1 }?.let {
+                            tv.own.owntv.player.HudVodSources(
+                                options = { movieVm.playingSourceOptions.value },
+                                playingIndex = { movieVm.playingSourceIndex.value },
+                                onPick = movieVm::switchPlayingSource,
+                            )
+                        }
+                        MainSection.SERIES -> episodeSourceOptions.takeIf { it.size > 1 }?.let {
+                            tv.own.owntv.player.HudVodSources(
+                                options = { seriesVm.playingSourceOptions.value },
+                                playingIndex = { seriesVm.playingSourceIndex.value },
+                                onPick = seriesVm::switchPlayingSource,
+                            )
+                        }
+                        else -> null
                     },
                     modifier = Modifier.fillMaxSize(),
                 )

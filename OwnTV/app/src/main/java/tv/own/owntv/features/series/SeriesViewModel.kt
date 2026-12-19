@@ -389,6 +389,35 @@ class SeriesViewModel(
     private var episodeFailoverIndex = 0
     private var episodeFailoverForId = -1L
 
+    // The playing episode's sources as the player shows them (audio only: Dublado /
+    // Legendado / Reserva | …), in failover order, and which one is on screen — so
+    // the source can be switched mid-playback without leaving the player. A pick
+    // made on the episode details arrives through [pendingSourcePick], because
+    // [playEpisodeQueue] alone only sees the picked copy.
+    private var playingSourceEpisodes: List<EpisodeEntity> = emptyList()
+    private var pendingSourcePick: Pair<List<EpisodeEntity>, Int>? = null
+    private val _playingSourceOptions = MutableStateFlow<List<tv.own.owntv.features.shell.components.VodSourceOption>>(emptyList())
+    val playingSourceOptions: StateFlow<List<tv.own.owntv.features.shell.components.VodSourceOption>> = _playingSourceOptions.asStateFlow()
+    private val _playingSourceIndex = MutableStateFlow(0)
+    val playingSourceIndex: StateFlow<Int> = _playingSourceIndex.asStateFlow()
+
+    private fun publishPlayingSources(sources: List<EpisodeEntity>, index: Int) {
+        playingSourceEpisodes = sources
+        _playingSourceOptions.value = sources.map {
+            tv.own.owntv.features.shell.components.VodSourceOption(it.sourceLabel, it.streamUrl, it.manifestType)
+        }
+        _playingSourceIndex.value = index.coerceIn(0, (sources.size - 1).coerceAtLeast(0))
+    }
+
+    /** Switch the playing episode to source [index] at the current position, inside
+     *  the same autoplay queue; failover continues through the remaining sources. */
+    fun switchPlayingSource(index: Int) {
+        val q = playingQueue ?: return
+        val episode = playingEpisodeRef?.episode ?: return
+        if (index !in playingSourceEpisodes.indices || index == _playingSourceIndex.value) return
+        playEpisodeFromSource(q.show, q.episodes, episode, playingSourceEpisodes, index, player.position.value)
+    }
+
     /** The episode in the player, for the remote's Download shortcut. */
     fun playingEpisode(): EpisodeEntity? = playingEpisodeRef?.episode
 
@@ -419,6 +448,8 @@ class SeriesViewModel(
                 if (ref.episode.id != episodeFailoverForId) return@collect
                 val next = episodeFailover.getOrNull(episodeFailoverIndex) ?: return@collect
                 episodeFailoverIndex++
+                playingSourceEpisodes.indexOfFirst { it.streamUrl == next.streamUrl }
+                    .takeIf { it >= 0 }?.let { _playingSourceIndex.value = it }
                 val q = playingQueue ?: return@collect
                 Log.d(TAG, "episode failover episodeId=${ref.episode.id} source ${episodeFailoverIndex + 1}/${episodeFailover.size + 1}")
                 val queue = q.episodes.map { if (it.id == next.id) next else it }
@@ -469,13 +500,14 @@ class SeriesViewModel(
                 }
                 episodeFailoverForId = ep.id
                 episodeFailoverIndex = 0
+                publishPlayingSources(episodeSources(ep), 0)
                 episodeFailover = tv.own.owntv.core.content.AlternateSource.decode(ep.alternateSources)
                     .filter { it.url != ep.streamUrl }
                     .map { alt ->
                         ep.copy(
                             streamUrl = alt.url, httpHeaders = alt.httpHeaders,
                             drmConfig = alt.drmConfig, manifestType = alt.manifestType,
-                            alternateSources = null,
+                            sourceLabel = alt.label, alternateSources = null,
                         )
                     }
                 subtitleController.setEpisode(q.profileId, q.show, ep, q.parentTmdbId)
@@ -1114,10 +1146,12 @@ class SeriesViewModel(
         startPositionMs: Long = 0,
     ) {
         val chosen = sources.getOrNull(chosenIndex)
-        if (chosen == null || chosenIndex == 0 || chosen.streamUrl == episode.streamUrl) {
+        if (chosen == null || chosen.streamUrl == episode.streamUrl) {
+            pendingSourcePick = sources to 0
             playEpisodeQueue(show, queue, episode, startPositionMs)
             return
         }
+        pendingSourcePick = sources to chosenIndex
         val remaining = tv.own.owntv.features.shell.components.vodFailoverOrderAfter(sources.size, chosenIndex)
             .map { sources[it] }
         playEpisodeQueue(
@@ -1151,6 +1185,10 @@ class SeriesViewModel(
         if (!failover) {
             episodeFailoverForId = episode.id
             episodeFailoverIndex = 0
+            val pick = pendingSourcePick?.takeIf { it.first.firstOrNull()?.id == episode.id }
+            pendingSourcePick = null
+            if (pick != null) publishPlayingSources(pick.first, pick.second)
+            else publishPlayingSources(episodeSources(episode), 0)
             val current = queue.firstOrNull { it.id == episode.id } ?: episode
             episodeFailover = tv.own.owntv.core.content.AlternateSource.decode(current.alternateSources)
                 .filter { it.url != current.streamUrl }
@@ -1158,7 +1196,7 @@ class SeriesViewModel(
                     current.copy(
                         streamUrl = alt.url, httpHeaders = alt.httpHeaders,
                         drmConfig = alt.drmConfig, manifestType = alt.manifestType,
-                        alternateSources = null,
+                        sourceLabel = alt.label, alternateSources = null,
                     )
                 }
         }

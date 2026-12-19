@@ -281,6 +281,7 @@ internal class M3uSyncer(
                         manifestType = ManifestType.encode(entry.manifestType),
                         alternateSources = AlternateSource.encode(item.alternates),
                         sourceLabel = entry.sourceLabel,
+                        plot = entry.plot,
                     )
                 }
                 movies.forEach { seenMovieKeys.add(it.remoteId!!) }
@@ -405,6 +406,7 @@ internal class M3uSyncer(
                         name = show.name,
                         posterUrl = show.logo,
                         year = show.year,
+                        plot = show.plot,
                         remoteId = key,
                         sortOrder = show.order,
                     )
@@ -496,7 +498,7 @@ internal class M3uSyncer(
                         e.groupTitle?.let { queueCategory(MediaType.SERIES, it) }
                         val parsed = parseM3uEpisode(e.name)
                         val show = seriesAccumulator.getOrPut(parsed.show.lowercase() + KEY_SEPARATOR + (e.year?.toString() ?: "")) {
-                            M3uShowAccumulator(name = parsed.show, logo = e.logo, group = e.groupTitle, order = order++, year = e.year)
+                            M3uShowAccumulator(name = parsed.show, logo = e.logo, group = e.groupTitle, order = order++, year = e.year, plot = e.plot)
                         }
                         val episode = if (parsed.episode > 0) parsed.episode else show.episodes.count { it.season == parsed.season } + 1
                         show.episodes.add(
@@ -671,6 +673,7 @@ internal class M3uSyncer(
         val group: String?,
         val order: Int,
         val year: Int? = null,
+        val plot: String? = null,
     ) {
         val episodes = ArrayList<M3uEpisodeRow>()
     }

@@ -382,6 +382,38 @@ class MovieViewModel(
     private var failoverIndex = 0
     private var failoverForId = -1L
 
+    // The playing film's sources as the player shows them (audio only: Dublado /
+    // Legendado / Reserva | …), in the same failover order the details page lists,
+    // and which one is on screen — so the source can be switched mid-playback
+    // without leaving the player. A pick made on the details page arrives through
+    // [pendingSourcePick], because [play] alone only sees the picked copy.
+    private var playingSourceMovies: List<MovieEntity> = emptyList()
+    private var pendingSourcePick: Pair<List<MovieEntity>, Int>? = null
+    private val _playingSourceOptions = MutableStateFlow<List<tv.own.owntv.features.shell.components.VodSourceOption>>(emptyList())
+    val playingSourceOptions: StateFlow<List<tv.own.owntv.features.shell.components.VodSourceOption>> = _playingSourceOptions.asStateFlow()
+    private val _playingSourceIndex = MutableStateFlow(0)
+    val playingSourceIndex: StateFlow<Int> = _playingSourceIndex.asStateFlow()
+
+    private fun publishPlayingSources(sources: List<MovieEntity>, index: Int) {
+        playingSourceMovies = sources
+        val representative = sources.firstOrNull()
+        _playingSourceOptions.value = sources.map {
+            tv.own.owntv.features.shell.components.VodSourceOption(
+                it.sourceLabel, it.streamUrl, it.manifestType,
+                isReserve = representative != null && it.sourceId != representative.sourceId,
+            )
+        }
+        _playingSourceIndex.value = index.coerceIn(0, (sources.size - 1).coerceAtLeast(0))
+    }
+
+    /** Switch the playing film to source [index] at the current position; failover
+     *  continues through the remaining sources, exactly as a details-page pick. */
+    fun switchPlayingSource(index: Int) {
+        val representative = playingSourceMovies.firstOrNull() ?: return
+        if (index !in playingSourceMovies.indices || index == _playingSourceIndex.value) return
+        playFromSource(representative, playingSourceMovies, index, player.position.value)
+    }
+
     init {
         viewModelScope.clearWhenSealed(_selectedMovie, sealedCategoryIds) { it.categoryId }
         // Periodically persist resume position for the movie currently playing. This is the crash
@@ -705,6 +737,9 @@ class MovieViewModel(
     private fun tryFailover(startPositionMs: Long): Boolean {
         val next = failoverCandidates.getOrNull(failoverIndex) ?: return false
         failoverIndex++
+        // Keep the player's source list honest about which source took over.
+        playingSourceMovies.indexOfFirst { it.streamUrl == next.streamUrl }
+            .takeIf { it >= 0 }?.let { _playingSourceIndex.value = it }
         Log.d(TAG, "movie failover source ${failoverIndex + 1}/${failoverCandidates.size + 1}")
         play(next, startPositionMs = startPositionMs, failover = true)
         return true
@@ -802,10 +837,12 @@ class MovieViewModel(
         startPositionMs: Long = 0,
     ) {
         val chosen = sources.getOrNull(chosenIndex)
-        if (chosen == null || chosenIndex == 0 || chosen.streamUrl == movie.streamUrl) {
+        if (chosen == null || chosen.streamUrl == movie.streamUrl) {
+            pendingSourcePick = sources to 0
             play(movie, startPositionMs)
             return
         }
+        pendingSourcePick = sources to chosenIndex
         val remaining = tv.own.owntv.features.shell.components.vodFailoverOrderAfter(sources.size, chosenIndex)
             .map { sources[it] }
         play(
@@ -834,6 +871,10 @@ class MovieViewModel(
                 failoverForId = movie.id
                 failoverIndex = 0
                 failoverCandidates = failoverCandidatesFor(movie)
+                val pick = pendingSourcePick?.takeIf { it.first.firstOrNull()?.id == movie.id }
+                pendingSourcePick = null
+                if (pick != null) publishPlayingSources(pick.first, pick.second)
+                else publishPlayingSources(listOf(movie) + failoverCandidates, 0)
             }
             // External player (global toggle): hand the stream URL to an external app and skip the
             // in-app engine entirely. History is still recorded (recently-watched); resume position

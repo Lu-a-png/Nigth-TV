@@ -278,6 +278,7 @@ fun MoviesScreen(
                     sources = detailsSources.map {
                         tv.own.owntv.features.shell.components.VodSourceOption(
                             it.sourceLabel, it.streamUrl, it.manifestType,
+                            isReserve = it.sourceId != m.sourceId,
                         )
                     },
                     onPlaySource = { index ->
@@ -1117,6 +1118,7 @@ fun MoviesScreen(
             sources = detailsSources.map {
                 tv.own.owntv.features.shell.components.VodSourceOption(
                     it.sourceLabel, it.streamUrl, it.manifestType,
+                    isReserve = it.sourceId != m.sourceId,
                 )
             },
             onPlaySource = { index ->

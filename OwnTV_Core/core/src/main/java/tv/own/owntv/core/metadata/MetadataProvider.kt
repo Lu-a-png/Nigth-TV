@@ -134,8 +134,9 @@ data class MetadataConfig(
      */
     val resolvedLanguage: String
         get() = when {
-            language.isBlank() -> ""
-            language != LANGUAGE_AUTO -> language
+            // Unset follows the device locale too: a pt-BR phone should get pt-BR
+            // synopses without hunting through Settings first.
+            language.isNotBlank() && language != LANGUAGE_AUTO -> language
             else -> java.util.Locale.getDefault().let { l ->
                 val lang = l.language.takeIf { it.isNotBlank() } ?: return@let ""
                 if (l.country.isNotBlank()) "$lang-${l.country}" else lang

@@ -1805,8 +1805,27 @@ class SettingsViewModel(
 
     fun resetMetadataTest() { _metadataTest.value = MetadataTestState.Idle }
 
+    /**
+     * Save the advanced TMDB access (own key / self-host URL) and validate it straight away with
+     * the same lookup the test row runs — the TheIntroDB screen's save-and-check pattern, so a
+     * wrong key is caught here instead of silently returning no synopses later. The saves are
+     * awaited first: firing them as separate launches would let the lookup race ahead and test
+     * the previous configuration.
+     */
+    fun saveMetadataAdvanced(key: String, url: String, testTitle: String) {
+        viewModelScope.launch {
+            settings.setTmdbApiKey(key)
+            settings.setMetadataServerUrl(url)
+            testMetadataLookupNow(testTitle)
+        }
+    }
+
     /** Manual "look up title" through the configured tier — proves the plumbing end-to-end. */
     fun testMetadataLookup(title: String) {
+        viewModelScope.launch { testMetadataLookupNow(title) }
+    }
+
+    private suspend fun testMetadataLookupNow(title: String) {
         if (_metadataTest.value == MetadataTestState.Testing) return
         val q = title.trim()
         if (q.isEmpty()) {
@@ -1814,7 +1833,7 @@ class SettingsViewModel(
             return
         }
         _metadataTest.value = MetadataTestState.Testing
-        viewModelScope.launch {
+        run {
             val profileId = settings.activeProfileId.first()
             val includeAdult = tv.own.owntv.core.metadata.profileAllowsAdultMetadata(profileDao.getById(profileId)?.isKids)
             val result = runCatching { metadataProvider.searchMovie(q, includeAdult = includeAdult) }

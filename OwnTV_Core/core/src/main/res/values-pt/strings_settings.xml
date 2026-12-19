@@ -136,6 +136,7 @@
     <string name="settings_metadata_reset_automatic">Redefine automaticamente</string>
     <string name="settings_metadata_library_details">Detalhes da biblioteca</string>
     <string name="settings_metadata_test_connection">Testar a conexão atual</string>
+    <string name="settings_tmdb_key_steps">Opcional: os detalhes funcionam sem chave, no serviço compartilhado. Para ter sua chave grátis, crie uma conta em themoviedb.org, abra Configurações → API e copie “API Key (v3 auth)” — não o token de leitura. Ela fica só neste aparelho.</string>
     <string name="settings_allowance_refills">Recarrega <xliff:g id="time">%1$s</xliff:g></string>
     <string name="settings_allowance_minute">Minuto</string>
     <string name="settings_allowance_hour">Hora</string>

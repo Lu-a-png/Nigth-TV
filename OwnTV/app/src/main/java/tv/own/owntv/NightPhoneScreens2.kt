@@ -1658,7 +1658,6 @@ internal fun NightPhoneMediaDetails(
                     color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
                 )
                 sources.forEachIndexed { index, source ->
-                    val detail = tv.own.owntv.features.shell.components.vodSourceDetail(source)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -1670,20 +1669,13 @@ internal fun NightPhoneMediaDetails(
                             Modifier.size(20.dp), filled = true,
                         )
                         Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            androidx.tv.material3.Text(
-                                tv.own.owntv.features.shell.components.vodSourceTitle(index),
-                                color = Color.White, fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (detail != null) {
-                                androidx.tv.material3.Text(
-                                    detail, color = P2Muted, fontSize = 13.sp, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
+                        androidx.tv.material3.Text(
+                            tv.own.owntv.features.shell.components.vodSourceLabel(source),
+                            color = Color.White, fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }

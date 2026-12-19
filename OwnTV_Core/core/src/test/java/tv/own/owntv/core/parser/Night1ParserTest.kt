@@ -262,4 +262,33 @@ class Night1ParserTest {
         // Categoria de canal é nome de pasta: vírgula não separa.
         assertEquals("Filmes, Séries", porNome["Canal Filmes e Series"]?.groupTitle)
     }
+
+    @Test
+    fun `sinopse declarada vai pro plot de filme e serie`() {
+        val entries = parse(
+            """
+            @filme
+            titulo: Pateta 2: Radicalmente Pateta
+            ano: 2000
+            sinopse: Max vai para a faculdade e Pateta decide voltar a estudar.
+            fonte: https://exemplo.com/m3u8/1/master.txt | 720p
+            @fim
+            @serie
+            titulo: Serie Exemplo
+            descricao: Uma serie de exemplo.
+            ep: 1x1 | mega://123?audio=dub
+            @fim
+            @filme
+            titulo: Sem Sinopse
+            fonte: https://exemplo.com/f.mp4
+            @fim
+            """.trimIndent(),
+        )
+        assertEquals(
+            "Max vai para a faculdade e Pateta decide voltar a estudar.",
+            entries.first { it.name.startsWith("Pateta 2") }.plot,
+        )
+        assertEquals("Uma serie de exemplo.", entries.first { it.isSeries }.plot)
+        assertNull(entries.first { it.name == "Sem Sinopse" }.plot)
+    }
 }

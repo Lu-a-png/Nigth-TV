@@ -8,21 +8,22 @@ import tv.own.owntv.R
 /**
  * One playable source of a movie/episode as the details page shows it: the representative
  * first, then its reserve sources in failover order. [streamUrl] is carried only to derive
- * the generic kind (HLS/MP4/…) — it is never rendered, so no URL or token reaches the screen.
+ * declared audio from a `mega://` parameter — it is never rendered, so no URL or token
+ * reaches the screen, and no technical container name (HLS/MP4/…) is shown either.
  * [declaredLabel] is what the list itself declared for this source ("720p", "dub",
- * "HD · leg"), or null when it said nothing; audio/quality are shown only when declared.
+ * "HD · leg"), or null when it said nothing. Only the declared audio is ever shown —
+ * no container type, no quality, no numbering. [isReserve] marks a source that came
+ * from another playlist's twin of the same title, not from the title's own block.
  */
 @Immutable
 data class VodSourceOption(
     val declaredLabel: String?,
     val streamUrl: String,
     val manifestType: String? = null,
+    val isReserve: Boolean = false,
 )
 
 enum class VodSourceAudio { DUBBED, SUBTITLED }
-
-/** Generic origin of a source, from its scheme/container only. Null kind = not shown. */
-enum class VodSourceKind { HLS, DASH, MP4, MKV, WEBM, AVI, MOV, TS, ON_DEVICE }
 
 data class VodSourceLabelParts(
     val audio: List<VodSourceAudio> = emptyList(),
@@ -70,33 +71,6 @@ private fun megaAudioLabel(url: String): String? {
 }
 
 /**
- * Generic kind of [option]: a declared manifest wins, then the container extension, then
- * the `/m3u8/` path segment some hosts use instead of an extension. `mega://` resolves on
- * the device itself. Anything unrecognized (extensionless Xtream/Stalker/Jellyfin) is null
- * and simply not shown — never guessed.
- */
-fun vodSourceKind(option: VodSourceOption): VodSourceKind? {
-    if (option.streamUrl.startsWith("mega://", ignoreCase = true)) return VodSourceKind.ON_DEVICE
-    when (option.manifestType?.trim()?.lowercase()) {
-        "hls" -> return VodSourceKind.HLS
-        "mpd" -> return VodSourceKind.DASH
-    }
-    val path = option.streamUrl.substringBefore('?').substringBefore('#').lowercase()
-    if ("/m3u8/" in path) return VodSourceKind.HLS
-    return when (path.substringAfterLast('.', "")) {
-        "m3u8" -> VodSourceKind.HLS
-        "mpd" -> VodSourceKind.DASH
-        "mp4", "m4v" -> VodSourceKind.MP4
-        "mkv" -> VodSourceKind.MKV
-        "webm" -> VodSourceKind.WEBM
-        "avi" -> VodSourceKind.AVI
-        "mov" -> VodSourceKind.MOV
-        "ts", "m2ts" -> VodSourceKind.TS
-        else -> null
-    }
-}
-
-/**
  * Failover order after the user picks source [chosenIndex] of [count]: the sources after
  * it first, then wrap to the ones before it — every other source stays reachable, in the
  * list's own order, and the picked one is never retried.
@@ -106,58 +80,28 @@ fun vodFailoverOrderAfter(count: Int, chosenIndex: Int): List<Int> {
     return (chosenIndex + 1 until count) + (0 until chosenIndex)
 }
 
-/** "Fonte 1", "Fonte 2", … — the source's position in the failover order. */
-@Composable
-fun vodSourceTitle(index: Int): String = stringResource(R.string.night_vod_source_number, index + 1)
-
 /**
- * The readable detail line of a source ("Dublado · 720p · MP4"), or null when nothing is
- * known about it beyond its number. Only declared audio/quality appear.
+ * The one line a source is known by, in the player and on the details page alike:
+ * just its audio — "Dublado", "Legendado" — with reserves marked "Reserva | Dublado".
+ * Audio the list never declared (and a mega:// parameter cannot supply) is not
+ * invented: the row reads "Principal", or plain "Reserva" for a reserve.
  */
 @Composable
-fun vodSourceDetail(option: VodSourceOption): String? {
-    val parts = vodSourceLabelParts(option)
-    val texts = buildList {
-        parts.audio.forEach { audio ->
-            add(
-                stringResource(
-                    when (audio) {
-                        VodSourceAudio.DUBBED -> R.string.night_vod_source_dubbed
-                        VodSourceAudio.SUBTITLED -> R.string.night_vod_source_subtitled
-                    },
-                ),
-            )
-        }
-        parts.quality?.let { quality ->
-            add(
-                when (quality) {
-                    "4k" -> stringResource(R.string.night_vod_quality_4k)
-                    "uhd" -> stringResource(R.string.night_vod_quality_uhd)
-                    "fhd" -> stringResource(R.string.night_vod_quality_fhd)
-                    "hd" -> stringResource(R.string.night_vod_quality_hd)
-                    "sd" -> stringResource(R.string.night_vod_quality_sd)
-                    else -> quality // "720p" and friends: a number, same in every locale
-                },
-            )
-        }
-        vodSourceKind(option)?.let { kind ->
-            add(
-                stringResource(
-                    when (kind) {
-                        VodSourceKind.HLS -> R.string.night_vod_source_kind_hls
-                        VodSourceKind.DASH -> R.string.night_vod_source_kind_dash
-                        VodSourceKind.MP4 -> R.string.night_vod_source_kind_mp4
-                        VodSourceKind.MKV -> R.string.night_vod_source_kind_mkv
-                        VodSourceKind.WEBM -> R.string.night_vod_source_kind_webm
-                        VodSourceKind.AVI -> R.string.night_vod_source_kind_avi
-                        VodSourceKind.MOV -> R.string.night_vod_source_kind_mov
-                        VodSourceKind.TS -> R.string.night_vod_source_kind_ts
-                        VodSourceKind.ON_DEVICE -> R.string.night_vod_source_on_device
-                    },
-                ),
-            )
-        }
+fun vodSourceLabel(option: VodSourceOption): String {
+    val audio = vodSourceLabelParts(option).audio.map { audio ->
+        stringResource(
+            when (audio) {
+                VodSourceAudio.DUBBED -> R.string.night_vod_source_dubbed
+                VodSourceAudio.SUBTITLED -> R.string.night_vod_source_subtitled
+            },
+        )
     }
-    return texts.takeIf { it.isNotEmpty() }
-        ?.joinToString(stringResource(R.string.content_metadata_separator))
+    val separator = stringResource(R.string.night_vod_source_separator)
+    return when {
+        option.isReserve && audio.isNotEmpty() ->
+            stringResource(R.string.night_vod_source_reserve) + separator + audio.joinToString(separator)
+        option.isReserve -> stringResource(R.string.night_vod_source_reserve)
+        audio.isNotEmpty() -> audio.joinToString(separator)
+        else -> stringResource(R.string.night_vod_source_main)
+    }
 }

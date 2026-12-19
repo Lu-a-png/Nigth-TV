@@ -133,6 +133,18 @@ class HudSources(
     val onPick: (tv.own.owntv.core.database.entity.ChannelEntity) -> Unit,
 )
 
+/**
+ * "Sources" for a movie/episode: the title's playable sources in failover order,
+ * named by audio only (Dublado / Legendado / Reserva | …). [options] and
+ * [playingIndex] are read as the list opens; [onPick] switches source at the
+ * current position, inside the player.
+ */
+class HudVodSources(
+    val options: () -> List<tv.own.owntv.features.shell.components.VodSourceOption>,
+    val playingIndex: () -> Int,
+    val onPick: (Int) -> Unit,
+)
+
 /** The guide's answer for "Go back to…"'s first row; held in a box so "answered: no row" differs from "not answered yet". */
 private class Lookup(val start: tv.own.owntv.core.live.CatchupProgrammeStart?)
 
@@ -258,6 +270,9 @@ fun PlayerHud(
     onToastOk: (() -> Unit)? = null,
     // Live only: the Sources button and its list. Null hides the button.
     sources: HudSources? = null,
+    // Movie/episode only: the same Sources button, switching the title's source
+    // (Dublado/Legendado/Reserva) without leaving the player. Null hides it.
+    vodSources: HudVodSources? = null,
 ) {
     // Nothing that ticks is read in this root scope: with the controls hidden it used to recompose
     // the whole HUD once a second for a position nobody could see. The offset, the archive clock and the
@@ -806,7 +821,7 @@ fun PlayerHud(
                 favorite = favorite, onToggleFavorite = onToggleFavorite,
                 onOpenDialog = { dialog = it }, onPip = onPip, onAudioMode = onAudioMode,
                 onMultiview = onMultiview, onRecordThis = onRecordThis, recordingThis = recordingThis,
-                hasSources = sources != null,
+                hasSources = sources != null || vodSources != null,
                 compatMode = compatMode, onToggleCompatMode = toggleCompat,
                 vodOnExo = vodOnExo, onToggleVodEngine = toggleVod,
                 onInfo = { showInfo = !showInfo }, infoOn = showInfo, onReport = onReportClick,
@@ -872,7 +887,7 @@ fun PlayerHud(
                     jumpBackIsArchive = catchupOpensArchive,
                     onPreviousChannel = onPreviousChannel,
                     onOtherChannels = onOtherChannels, otherChannelsCount = otherChannelsCount,
-                    hasSources = sources != null,
+                    hasSources = sources != null || vodSources != null,
                     compatMode = compatMode, onToggleCompatMode = toggleCompat,
                     vodOnExo = vodOnExo, onToggleVodEngine = toggleVod,
                     onInfo = { showInfo = !showInfo }, infoOn = showInfo,
@@ -1109,9 +1124,11 @@ fun PlayerHud(
             QualityDialog(heights, pick, onSelect = { player.selectVideoQuality(it); dialog = HudDialog.NONE }, onDismiss = { dialog = HudDialog.NONE })
         }
         HudDialog.VOLUME -> VolumeDialog(player, onDismiss = { dialog = HudDialog.NONE })
-        HudDialog.SOURCES -> sources?.let { s ->
-            SourcesDialog(s, onDismiss = { dialog = HudDialog.NONE })
-        } ?: run { dialog = HudDialog.NONE }
+        HudDialog.SOURCES -> when {
+            sources != null -> SourcesDialog(sources, onDismiss = { dialog = HudDialog.NONE })
+            vodSources != null -> VodSourcesDialog(vodSources, onDismiss = { dialog = HudDialog.NONE })
+            else -> dialog = HudDialog.NONE
+        }
         HudDialog.SLEEP_TIMER -> SleepTimerDialog(
             timer = org.koin.compose.koinInject(),
             programmeEndMs = remember { sleepProgrammeEndMs?.invoke() },

@@ -425,6 +425,35 @@ internal fun SourcesDialog(sources: HudSources, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * "Sources" for a movie/episode: one row per playable source, named by audio only
+ * (Dublado / Legendado / Reserva | …), the one on screen ringed. Picking another
+ * switches source at the current position without leaving the player.
+ */
+@Composable
+internal fun VodSourcesDialog(sources: HudVodSources, onDismiss: () -> Unit) {
+    val list = remember { sources.options() }
+    val playingIndex = remember { sources.playingIndex() }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { requestFocusRetrying(focus) }
+    BackHandler { onDismiss() }
+    DialogScaffold(title = stringResource(R.string.player_tool_sources), onDismiss = onDismiss) {
+        items(list.size) { index ->
+            val playing = index == playingIndex
+            tv.own.owntv.ui.stage.StagePopupOption(
+                title = tv.own.owntv.features.shell.components.vodSourceLabel(list[index]),
+                chosen = playing,
+                modifier = if (index == playingIndex.coerceIn(0, (list.size - 1).coerceAtLeast(0))) Modifier.focusRequester(focus) else Modifier,
+                leading = { f -> tv.own.owntv.ui.stage.StagePopupRadio(playing, f) },
+                onClick = { onDismiss(); if (!playing) sources.onPick(index) },
+            )
+        }
+        if (list.size <= 1) item {
+            tv.own.owntv.ui.stage.StagePopupOption(title = stringResource(R.string.player_sources_none), onClick = onDismiss, enabled = false)
+        }
+    }
+}
+
 @Composable
 internal fun QualityDialog(heights: List<Int>, current: Int?, onSelect: (Int?) -> Unit, onDismiss: () -> Unit) {
     val focus = remember { FocusRequester() }

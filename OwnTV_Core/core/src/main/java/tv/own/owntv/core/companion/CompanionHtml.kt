@@ -538,7 +538,7 @@ internal object CompanionHtml {
             when {
                 openSubtitles -> R.string.companion_open_subtitles_description
                 theIntroDb -> R.string.settings_theintrodb_key_steps
-                else -> R.string.settings_metadata_remote_advanced_description
+                else -> R.string.settings_tmdb_key_steps
             },
         )
         val keyLabel = context.getString(
@@ -565,9 +565,13 @@ internal object CompanionHtml {
         val sending = context.getString(R.string.companion_sending)
         val failed = context.getString(R.string.companion_upload_failed).replace("%1\$d", "__STATUS__")
         val unreachable = context.getString(R.string.companion_could_not_reach)
+        // TMDB only: straight to the API settings page the steps above name, so the phone in
+        // hand does the signup and this page only receives the key (as this function's doc says).
+        val tmdbApiLink = if (openSubtitles || theIntroDb) "" else
+            """<p><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a></p>"""
         return page(context, title, """
             <div class="card">
-              <h1>${title.h()}</h1><p>${description.h()}</p>
+              <h1>${title.h()}</h1><p>${description.h()}</p>$tmdbApiLink
               <form id="f" onsubmit="return false">
                 $credentialFields
                 <label>${keyLabel.h()} <input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>

@@ -250,7 +250,7 @@ fun MetadataSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 value = advValue,
                 onClick = { showAdvanced = true },
                 modifier = Modifier.focusRequester(advancedRowFocus),
-                help = SettingHelp(advTitle, stringResource(R.string.settings_metadata_remote_advanced_description), hints = listOf(stringResource(R.string.common_ok) to stringResource(R.string.settings_key_open), back to content)),
+                help = SettingHelp(advTitle, stringResource(R.string.settings_metadata_remote_advanced_description) + "\n\n" + stringResource(R.string.settings_tmdb_key_steps), hints = listOf(stringResource(R.string.common_ok) to stringResource(R.string.settings_key_open), back to content)),
             )
             val testLabel = stringResource(R.string.settings_metadata_test_connection)
             StageFieldRow(
@@ -266,6 +266,12 @@ fun MetadataSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 ),
                 onDone = { vm.testMetadataLookup(testTitle) },
             )
+            // The result also lives on the page, not only in the row's help panel: saving a key
+            // in the popup runs this same lookup, and its verdict has to be visible where the
+            // popup closes back to.
+            if (testState !is SettingsViewModel.MetadataTestState.Idle) {
+                Box(Modifier.padding(start = 22.mpx, top = 8.mpx)) { MetadataTestLabel(testState) }
+            }
         }
 
         // TMDB attribution — logo + line, required by TMDB's API terms.
@@ -295,7 +301,9 @@ fun MetadataSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 if (storedKey.isNotBlank() || storedUrl.isNotBlank()) confirmClearAdvanced = true
             },
             onSave = {
-                vm.setTmdbApiKey(key); vm.setMetadataServerUrl(url); vm.resetMetadataTest()
+                // Save and validate in one act (TheIntroDB pattern): the lookup result lands
+                // under the test row this popup closes back to.
+                vm.saveMetadataAdvanced(key, url, testTitle)
                 showAdvanced = false
             },
             onDismiss = { showAdvanced = false },
@@ -403,6 +411,7 @@ private fun MetadataTestLabel(state: SettingsViewModel.MetadataTestState) {
             is SettingsViewModel.MetadataFailure.NoMatch -> stringResource(R.string.settings_metadata_no_match, failure.query)
             is SettingsViewModel.MetadataFailure.Unknown -> failure.rawMessage ?: stringResource(R.string.settings_metadata_lookup_failed)
         } to androidx.compose.ui.graphics.Color(0xFFEF4444)
+        is SettingsViewModel.MetadataTestState.Testing -> stringResource(R.string.settings_testing) to tv.own.owntv.ui.theme.StageColors.Muted
         else -> null to tv.own.owntv.ui.theme.StageColors.Muted
     }
     if (text != null) {
@@ -463,6 +472,11 @@ private fun AdvancedMetadataPopup(
                 onValueChange = onUrlChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = "https://your-worker.example.workers.dev",
+            )
+            Text(
+                stringResource(R.string.settings_tmdb_key_steps),
+                style = stageText(15, 500),
+                color = StageColors.Muted,
             )
         }
     }
