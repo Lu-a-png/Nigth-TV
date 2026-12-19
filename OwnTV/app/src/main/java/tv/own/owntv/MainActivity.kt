@@ -193,7 +193,9 @@ open class MainActivity : ComponentActivity() {
      * recovery screen — not inside the first query as a repeating launch crash.
      */
     private fun probeDatabase(): String? {
-        @Volatile var error: String? = null
+        // AtomicReference, not @Volatile: that annotation only applies to fields,
+        // and this error slot is written by the probe thread and read here.
+        val error = java.util.concurrent.atomic.AtomicReference<String?>(null)
         val worker = Thread {
             // Core configures a SQLiteDriver, and `openHelper` throws outright
             // once one is set. Opening a connection is what this probe was always really doing —
@@ -202,7 +204,7 @@ open class MainActivity : ComponentActivity() {
                 kotlinx.coroutines.runBlocking {
                     get<tv.own.owntv.core.database.OwnTVDatabase>().useWriterConnection { }
                 }
-            }.onFailure { error = it.message ?: it.javaClass.simpleName }
+            }.onFailure { error.set(it.message ?: it.javaClass.simpleName) }
         }
         worker.start()
         worker.join(DB_PROBE_TIMEOUT_MS)
@@ -219,8 +221,8 @@ open class MainActivity : ComponentActivity() {
         ) {
             worker.join(250)
         }
-        if (error != null) Log.e(TAG, "database probe failed: $error")
-        return error
+        if (error.get() != null) Log.e(TAG, "database probe failed: $error")
+        return error.get()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
