@@ -168,4 +168,12 @@ class ManifestTypeTest {
         assertEquals("https://host/k", entries[0].drm?.licenseUrl)
         assertEquals("Kodi/1.0", entries[0].headers["User-Agent"])
     }
+
+    @Test
+    fun `inferFromUrl catches HLS disguised as master txt only`() {
+        assertEquals(ManifestType.HLS, ManifestType.inferFromUrl("https://watch.example/m3u8/26/abc/master.txt?s=1&id=1"))
+        assertEquals(null, ManifestType.inferFromUrl("https://cdn.example/filme.mp4"))
+        assertEquals(null, ManifestType.inferFromUrl("https://cdn.example/master.txt"))
+        assertEquals(null, ManifestType.inferFromUrl("mega://87271?audio=dub"))
+    }
 }

@@ -39,6 +39,8 @@ internal object MpvLoadOptions {
         val archive: Boolean,
         val forceFullProbe: Boolean,
         val tolerant: Boolean,
+        /** Declared/inferred container for this load; HLS disguised as .txt needs it. */
+        val manifestType: tv.own.owntv.core.player.ManifestType? = null,
         val deinterlace: Boolean = false,
         val toneMapping: Boolean = false,
         val upscaleShaderPath: String = "",
@@ -70,7 +72,9 @@ internal object MpvLoadOptions {
         // A `.ts` URL the provider redirects to a manifest is HLS, not raw TS: trimming its probe wedges
         // mpv's HLS open (see below), so the learned quirk has to disqualify it here too. Scoped to live —
         // the redirect is a live-endpoint behaviour, and a catch-up `.ts` from the same host is still raw.
-        val effectiveHls = lower.substringBefore('?').endsWith(".m3u8") || (i.live && i.knownHlsHost)
+        val effectiveHls = lower.substringBefore('?').endsWith(".m3u8") || (i.live && i.knownHlsHost) ||
+            i.manifestType == tv.own.owntv.core.player.ManifestType.HLS ||
+            tv.own.owntv.core.player.ManifestType.inferFromUrl(i.url) == tv.own.owntv.core.player.ManifestType.HLS
         val rawTs = (OwnTVPlayer.hasTsPath(i.url) || lower.contains("/timeshift/")) && !effectiveHls
         // Make FFmpeg RECONNECT when a live server closes the HTTP connection (some drop the socket every
         // few seconds; without this mpv hits EOF → the app reconnects → a black/decoder-churn loop). NOT for
@@ -162,7 +166,12 @@ internal object MpvLoadOptions {
         // every catch-up on that panel ran in software. The full probe reads
         // on to the first keyframe; an archive is not zapped, so the extra second is not paid per press.
         val trim = rawTs && !i.forceFullProbe && !i.archive
-        val demuxerOptions = OwnTVPlayer.demuxerLavfOptionsFor(trimmedRawTsProbe = trim, tolerant = i.tolerant)
+        val baseDemuxerOptions = OwnTVPlayer.demuxerLavfOptionsFor(trimmedRawTsProbe = trim, tolerant = i.tolerant)
+        // Disguised HLS (master.txt, segments named .html): FFmpeg's HLS demuxer
+        // refuses segment extensions outside its allowlist ("protocol unsupported").
+        val demuxerOptions = if (effectiveHls) {
+            listOf(baseDemuxerOptions, "allowed_extensions=ALL").filter { it.isNotEmpty() }.joinToString(",")
+        } else baseDemuxerOptions
         if (i.archive && rawTs) {
             // An archive also needs to read further than the full probe's default 5 s of stream time: on a
             // channel whose keyframes are further apart than that (an HEVC news channel), the probe ended
@@ -191,7 +200,7 @@ internal object MpvLoadOptions {
         // A catch-up asked for as HLS: the timeshift server builds the whole playlist before it answers
         // (seconds per request on a long programme), so FFmpeg is told the format instead of reading the
         // address once more to detect it. Set on every load so it never outlives the archive.
-        set("demuxer-lavf-format", if (i.archive && effectiveHls) "hls" else "")
+        set("demuxer-lavf-format", if (effectiveHls && (i.archive || !lower.substringBefore('?').endsWith(".m3u8"))) "hls" else "")
         val diagnostic = "mpv_open hls=$effectiveHls live=${i.live} probe=${if (trim) "trimmed" else "full"} tolerant=${i.tolerant} " +
             "demuxerLavfO=\"$demuxerOptions\" streamLavfO=\"$streamLavfO\""
         return Result(options, effectiveHls, trim, bufferLog, diagnostic)

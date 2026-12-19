@@ -813,7 +813,7 @@ class MovieViewModel(
             val playUrl = if (jellyfin) movie.streamUrl
                 else resolvedUrlOrNull(movie, reportFailure = !hasNextFailover())
                     ?: run { tryFailover(startPositionMs); return@launch }
-            Log.d(TAG, "play movieId=${movie.id} profile=$pid startPositionMs=$startPositionMs")
+            Log.d(TAG, "play movieId=${movie.id} profile=$pid startPositionMs=$startPositionMs scheme=${playUrl.substringBefore(':')} manifest=${movie.manifestType ?: tv.own.owntv.core.player.ManifestType.inferFromUrl(playUrl)?.key ?: "-"}")
             val pinKey = tv.own.owntv.core.player.enginePinKey(movie.sourceId, "MOVIE", movie.remoteId)
             player.play(
                 playUrl,

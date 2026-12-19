@@ -77,11 +77,19 @@ class MpvLoadOptionsTest {
             assertFalse(r.trimmed)
             assertEquals("5000000", r.value("demuxer-lavf-probesize"))
             assertEquals("0", r.value("demuxer-lavf-analyzeduration"))
-            assertEquals("", r.value("demuxer-lavf-o"))
         }
         assertTrue(MpvLoadOptions.of(input(knownHlsHost = true)).effectiveHls)
         // A known HLS host only counts for live: a catch-up .ts from the same panel is raw TS.
         assertFalse(MpvLoadOptions.of(input(live = false, knownHlsHost = true)).effectiveHls)
+    }
+
+    @Test
+    fun `disguised HLS master txt is HLS with format and extensions allowed`() {
+        val r = MpvLoadOptions.of(input(url = "https://watch.example/m3u8/26/abc/master.txt?s=1&id=1", live = false))
+        assertTrue(r.effectiveHls)
+        assertFalse(r.trimmed)
+        assertEquals("hls", r.value("demuxer-lavf-format"))
+        assertTrue(r.value("demuxer-lavf-o").contains("allowed_extensions=ALL"))
     }
 
     @Test

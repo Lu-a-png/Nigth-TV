@@ -33,6 +33,8 @@
 1	app/src/main/java/tv/own/owntv/features/customize/MoveToCategoryDialog.kt	new
 1	app/src/main/java/tv/own/owntv/features/downloads/DownloadsScreen.kt	r_${r.id}
 1	app/src/main/java/tv/own/owntv/features/downloads/DownloadsScreen.kt	rs_${s.rule.id}
+1	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	-
+1	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	play movieId=${movie.id} profile=$pid startPositionMs=$startPositionMs scheme=${playUrl.substringBefore(':')} manifest=${movie.manifestType ?: tv.own.owntv.core.player.ManifestType.inferFromUrl(playUrl)?.key ?: "-"}
 1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	g-
 1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	gm-
 1	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	gs-

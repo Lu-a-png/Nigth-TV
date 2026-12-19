@@ -139,7 +139,7 @@ object Night1Parser {
         val episodios = ArrayList<Episodio>()
     }
 
-    private data class Fonte(val url: String, val headers: Map<String, String>, val chave: String?)
+    private data class Fonte(val url: String, val headers: Map<String, String>, val chave: String?, val manifest: tv.own.owntv.core.player.ManifestType? = null)
     private data class Episodio(val temporada: Int, val numero: Int, val fonte: Fonte)
 
     /** `URL | HD | referer=https://… | agente=… | chave=…` — extras são opcionais. */
@@ -148,6 +148,7 @@ object Night1Parser {
         val url = partes.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
         val headers = LinkedHashMap<String, String>()
         var chave: String? = null
+        var manifest: tv.own.owntv.core.player.ManifestType? = null
         partes.drop(1).forEach { extra ->
             val eq = extra.indexOf('=')
             if (eq <= 0) return@forEach // qualidade/áudio (HD, dub, leg…): só rótulo
@@ -158,10 +159,11 @@ object Night1Parser {
                 "referer" -> headers["Referer"] = v
                 "agente" -> headers["User-Agent"] = v
                 "chave" -> chave = v
+                "manifest", "manifesto" -> manifest = tv.own.owntv.core.player.ManifestType.decode(v)
                 else -> Unit
             }
         }
-        return Fonte(url, headers, chave)
+        return Fonte(url, headers, chave, manifest ?: tv.own.owntv.core.player.ManifestType.inferFromUrl(url))
     }
 
     /** `1x1 | URL | dub` — temporada x episódio, depois igual a uma fonte. */
@@ -216,6 +218,7 @@ object Night1Parser {
             headers = f.headers,
             drm = f.chave?.let { clearKey(it) },
             year = b.ano,
+            manifestType = f.manifest,
         )
 
     /** `chave=<kidHex>:<keyHex>` (ClearKey inline). Malformada = sem DRM, nunca inventa. */

@@ -1024,6 +1024,7 @@ class OwnTVPlayer(
                 forceFullProbe = item.forceFullProbe,
                 // Error tolerance: this load's retry rung, or a stream already caught needing it this session.
                 tolerant = item.tolerantDemuxThisLoad || LiveStreamQuirks.needsTolerantDemux(url),
+                manifestType = currentManifestType,
                 deinterlace = playbackSettings.value?.deinterlace ?: false,
                 toneMapping = playbackSettings.value?.toneMapping ?: false,
                 upscaleShaderPath = nightUpscaleShaderPath(playbackSettings.value?.upscaleMode),
@@ -3177,6 +3178,7 @@ class OwnTVPlayer(
         currentHeaders = StreamHeaders.decode(httpHeaders)
         currentDrm = tv.own.owntv.core.drm.DrmConfig.decode(drmConfig)
         currentManifestType = tv.own.owntv.core.player.ManifestType.decode(manifestType)
+            ?: tv.own.owntv.core.player.ManifestType.inferFromUrl(url)
         // The channel's own UA wins over the playlist-wide one: a playlist sets one UA for the
         // whole provider, an EXTVLCOPT line sets it for the one restream that needs it.
         currentUserAgent = StreamHeaders.userAgentOf(currentHeaders) ?: userAgent?.takeIf { it.isNotBlank() }
@@ -3470,6 +3472,7 @@ class OwnTVPlayer(
         currentHeaders = StreamHeaders.decode(item.httpHeaders)
         currentDrm = tv.own.owntv.core.drm.DrmConfig.decode(item.drmConfig)
         currentManifestType = tv.own.owntv.core.player.ManifestType.decode(item.manifestType)
+            ?: tv.own.owntv.core.player.ManifestType.inferFromUrl(item.url)
         currentUserAgent = StreamHeaders.userAgentOf(currentHeaders) ?: queueUserAgent
         tunedUserAgent = queueUserAgent
         tunedHttpHeaders = item.httpHeaders

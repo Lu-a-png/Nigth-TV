@@ -59,6 +59,18 @@ enum class ManifestType(val key: String) {
         /** True for a `#KODIPROP` key this class consumes — the parser only accumulates these. */
         fun isManifestProp(key: String): Boolean = key == PROP_MANIFEST_TYPE
 
+        /**
+         * HLS hiding behind a non-manifest extension: some VOD hosts serve the master
+         * playlist as `…/m3u8/<id>/master.txt` with `Content-Type: text/plain`, so
+         * extension-based inference hands it to the progressive extractor and both
+         * engines fail ("protocol unsupported"). The `/m3u8/` path segment is the
+         * declaration those URLs do carry. Null when the URL says nothing.
+         */
+        fun inferFromUrl(url: String): ManifestType? {
+            val path = url.substringBefore('?').substringBefore('#').lowercase()
+            return if ("/m3u8/" in path) HLS else null
+        }
+
         const val PROP_MANIFEST_TYPE = "manifest_type"
     }
 }
