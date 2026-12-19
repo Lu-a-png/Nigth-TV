@@ -183,7 +183,7 @@ interface SeriesDao {
 
     /** [titleCensus] over the profile's favorites — the Favorites list's own scope. */
     @Query(
-        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN favorites f ON f.itemId = id AND f.mediaType = 'SERIES' " +
+        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN favorites f ON f.itemId = series.id AND f.mediaType = 'SERIES' " +
             "WHERE f.profileId = :profileId AND sourceId IN (:sourceIds) " +
             "AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%') " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2",
@@ -197,7 +197,7 @@ interface SeriesDao {
 
     /** [titleCensus] over the profile's watch history — the History list's own scope. */
     @Query(
-        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN watch_history h ON h.itemId = id AND h.mediaType = 'SERIES' " +
+        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN watch_history h ON h.itemId = series.id AND h.mediaType = 'SERIES' " +
             "WHERE h.profileId = :profileId AND sourceId IN (:sourceIds) " +
             "AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%') " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2",
@@ -422,7 +422,7 @@ interface SeriesDao {
             "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
             "ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId LEFT JOIN (SELECT titleKey, " +
             "COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM " +
-            "series INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId " +
+            "series INNER JOIN favorites f2 ON f2.itemId = series.id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId " +
             "AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN " +
             "1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE f.profileId = :profileId AND " +
             "f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)",
@@ -435,7 +435,7 @@ interface SeriesDao {
             "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
             "ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId LEFT JOIN (SELECT " +
             "titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS " +
-            "soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'SERIES' WHERE " +
+            "soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = series.id AND h2.mediaType = 'SERIES' WHERE " +
             "h2.profileId = :profileId AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, " +
             "parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE " +
             "h.profileId = :profileId AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds)",
@@ -449,7 +449,7 @@ interface SeriesDao {
             "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
             "ELSE 'row|' || s.id END) FROM favorites f INNER JOIN series s ON s.id = f.itemId LEFT JOIN (SELECT titleKey, " +
             "COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM " +
-            "series INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId " +
+            "series INNER JOIN favorites f2 ON f2.itemId = series.id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId " +
             "AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) GROUP BY titleKey " +
             "HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON " +
             "c.titleKey = s.titleKey WHERE f.profileId = :profileId AND f.mediaType = 'SERIES' AND s.sourceId IN " +
@@ -464,7 +464,7 @@ interface SeriesDao {
             "s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|' " +
             "ELSE 'row|' || s.id END) FROM watch_history h INNER JOIN series s ON s.id = h.itemId LEFT JOIN (SELECT " +
             "titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS " +
-            "soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'SERIES' WHERE " +
+            "soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = series.id AND h2.mediaType = 'SERIES' WHERE " +
             "h2.profileId = :profileId AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN " +
             "(:excluded)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > " +
             "0 AND yearCount >= 1) c ON c.titleKey = s.titleKey WHERE h.profileId = :profileId AND h.mediaType = 'SERIES' " +

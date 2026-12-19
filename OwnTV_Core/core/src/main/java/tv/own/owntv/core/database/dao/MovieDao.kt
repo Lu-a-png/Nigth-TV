@@ -255,7 +255,7 @@ interface MovieDao {
 
     /** [titleCensus] over the profile's favorites — the Favorites list's own scope. */
     @Query(
-        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN favorites f ON f.itemId = id AND f.mediaType = 'MOVIE' " +
+        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN favorites f ON f.itemId = movies.id AND f.mediaType = 'MOVIE' " +
             "WHERE f.profileId = :profileId AND sourceId IN (:sourceIds) " +
             "AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%') " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2",
@@ -269,7 +269,7 @@ interface MovieDao {
 
     /** [titleCensus] over the profile's watch history — the History list's own scope. */
     @Query(
-        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN watch_history h ON h.itemId = id AND h.mediaType = 'MOVIE' " +
+        "SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN watch_history h ON h.itemId = movies.id AND h.mediaType = 'MOVIE' " +
             "WHERE h.profileId = :profileId AND sourceId IN (:sourceIds) " +
             "AND (:queryKey = '' OR nameKey LIKE '%' || :queryKey || '%') " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1 AND length(titleKey) >= 2",
@@ -502,7 +502,7 @@ interface MovieDao {
             "m.titleKey || '|' || c.soleYear WHEN length(m.titleKey) >= 2 AND c.yearCount IS NULL THEN m.titleKey || '|' " +
             "ELSE 'row|' || m.id END) FROM favorites f INNER JOIN movies m ON m.id = f.itemId LEFT JOIN (SELECT titleKey, " +
             "COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM " +
-            "movies INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'MOVIE' WHERE f2.profileId = :profileId " +
+            "movies INNER JOIN favorites f2 ON f2.itemId = movies.id AND f2.mediaType = 'MOVIE' WHERE f2.profileId = :profileId " +
             "AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN " +
             "1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE f.profileId = :profileId AND " +
             "f.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds)",
@@ -515,7 +515,7 @@ interface MovieDao {
             "m.titleKey || '|' || c.soleYear WHEN length(m.titleKey) >= 2 AND c.yearCount IS NULL THEN m.titleKey || '|' " +
             "ELSE 'row|' || m.id END) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId LEFT JOIN (SELECT " +
             "titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS " +
-            "soleYear FROM movies INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'MOVIE' WHERE " +
+            "soleYear FROM movies INNER JOIN watch_history h2 ON h2.itemId = movies.id AND h2.mediaType = 'MOVIE' WHERE " +
             "h2.profileId = :profileId AND sourceId IN (:sourceIds) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, " +
             "parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE " +
             "h.profileId = :profileId AND h.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds)",
@@ -529,7 +529,7 @@ interface MovieDao {
             "m.titleKey || '|' || c.soleYear WHEN length(m.titleKey) >= 2 AND c.yearCount IS NULL THEN m.titleKey || '|' " +
             "ELSE 'row|' || m.id END) FROM favorites f INNER JOIN movies m ON m.id = f.itemId LEFT JOIN (SELECT titleKey, " +
             "COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM " +
-            "movies INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'MOVIE' WHERE f2.profileId = :profileId " +
+            "movies INNER JOIN favorites f2 ON f2.itemId = movies.id AND f2.mediaType = 'MOVIE' WHERE f2.profileId = :profileId " +
             "AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) GROUP BY titleKey " +
             "HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON " +
             "c.titleKey = m.titleKey WHERE f.profileId = :profileId AND f.mediaType = 'MOVIE' AND m.sourceId IN " +
@@ -544,7 +544,7 @@ interface MovieDao {
             "m.titleKey || '|' || c.soleYear WHEN length(m.titleKey) >= 2 AND c.yearCount IS NULL THEN m.titleKey || '|' " +
             "ELSE 'row|' || m.id END) FROM watch_history h INNER JOIN movies m ON m.id = h.itemId LEFT JOIN (SELECT " +
             "titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS " +
-            "soleYear FROM movies INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'MOVIE' WHERE " +
+            "soleYear FROM movies INNER JOIN watch_history h2 ON h2.itemId = movies.id AND h2.mediaType = 'MOVIE' WHERE " +
             "h2.profileId = :profileId AND sourceId IN (:sourceIds) AND (categoryId IS NULL OR categoryId NOT IN " +
             "(:excluded)) GROUP BY titleKey HAVING SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > " +
             "0 AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE h.profileId = :profileId AND h.mediaType = 'MOVIE' " +

@@ -1521,8 +1521,8 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT remoteId FROM movies WHERE sourceId = :sourceId AND remoteId IS NOT NULL
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT remoteId, id, contentHash, sortOrder FROM movies WHERE sourceId = :sourceId AND remoteId IS NOT NULL
 3	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT rep.id FROM movies dup JOIN movies rep
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN favorites f ON f.itemId = id AND f.mediaType = 'MOVIE'
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN watch_history h ON h.itemId = id AND h.mediaType = 'MOVIE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN favorites f ON f.itemId = movies.id AND f.mediaType = 'MOVIE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies INNER JOIN watch_history h ON h.itemId = movies.id AND h.mediaType = 'MOVIE'
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies WHERE sourceId IN (:sourceIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL)
@@ -1562,13 +1562,13 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	m.parsedYear) IS NOT NULL THEN m.titleKey || '|' || COALESCE(m.year, m.parsedYear) WHEN length(m.titleKey)
 7	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	m.titleKey || '|' || COALESCE(m.year, m.parsedYear) WHEN length(m.titleKey) >= 2 AND c.yearCount = 1 THEN
 7	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	m.titleKey || '|' || c.soleYear WHEN length(m.titleKey) >= 2 AND c.yearCount IS NULL THEN m.titleKey || '|'
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	movies INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'MOVIE' WHERE f2.profileId = :profileId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	movies INNER JOIN favorites f2 ON f2.itemId = movies.id AND f2.mediaType = 'MOVIE' WHERE f2.profileId = :profileId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey = m.titleKey WHERE
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	parsedYear)) AS soleYear FROM movies WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies WHERE categoryId =
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM movies WHERE sourceId IN
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	soleYear FROM movies INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'MOVIE' WHERE
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	soleYear FROM movies INNER JOIN watch_history h2 ON h2.itemId = movies.id AND h2.mediaType = 'MOVIE' WHERE
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	titleSignature, parsedYear, providerLanguage, qualityRank, advertisedCapabilities FROM movies
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	yearCount >= 1) c ON c.categoryId = m.categoryId AND c.titleKey = m.titleKey WHERE m.sourceId IN
@@ -1768,8 +1768,8 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT s.categoryId AS categoryId, COUNT(DISTINCT CASE WHEN length(s.titleKey) >= 2 AND COALESCE(s.year,
 1	protocol	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT seriesId, COUNT(*) AS seasonCount FROM episodes
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT seriesId, COUNT(DISTINCT seasonNumber) AS seasonCount FROM episodes
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN favorites f ON f.itemId = id AND f.mediaType = 'SERIES'
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN watch_history h ON h.itemId = id AND h.mediaType = 'SERIES'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN favorites f ON f.itemId = series.id AND f.mediaType = 'SERIES'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series INNER JOIN watch_history h ON h.itemId = series.id AND h.mediaType = 'SERIES'
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS soleYear FROM series WHERE sourceId IN (:sourceIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SUM(CASE WHEN COALESCE(year, parsedYear) IS NULL THEN 1 ELSE 0 END) > 0 AND yearCount >= 1) c ON c.titleKey
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL)
@@ -1808,9 +1808,9 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	s.parsedYear) IS NOT NULL THEN s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey)
 7	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	s.titleKey || '|' || COALESCE(s.year, s.parsedYear) WHEN length(s.titleKey) >= 2 AND c.yearCount = 1 THEN
 7	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	s.titleKey || '|' || c.soleYear WHEN length(s.titleKey) >= 2 AND c.yearCount IS NULL THEN s.titleKey || '|'
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	series INNER JOIN favorites f2 ON f2.itemId = id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	series INNER JOIN favorites f2 ON f2.itemId = series.id AND f2.mediaType = 'SERIES' WHERE f2.profileId = :profileId
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = id AND h2.mediaType = 'SERIES' WHERE
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	soleYear FROM series INNER JOIN watch_history h2 ON h2.itemId = series.id AND h2.mediaType = 'SERIES' WHERE
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	titleKey, COUNT(DISTINCT COALESCE(year, parsedYear)) AS yearCount, MAX(COALESCE(year, parsedYear)) AS
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	titleSignature, parsedYear, providerLanguage, qualityRank, advertisedCapabilities FROM series
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	yearCount >= 1) c ON c.categoryId = s.categoryId AND c.titleKey = s.titleKey WHERE s.sourceId IN
