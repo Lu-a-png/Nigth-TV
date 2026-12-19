@@ -57,6 +57,8 @@ jobs:
         env:
           VERSION_NAME: ${{ steps.ver.outputs.name }}
           VERSION_CODE: ${{ steps.ver.outputs.code }}
+          NIGHTTV_KEYSTORE_PASSWORD: ${{ secrets.NIGHTTV_KEYSTORE_PASSWORD }}
+          NIGHTTV_KEY_PASSWORD: ${{ secrets.NIGHTTV_KEY_PASSWORD }}
         run: ./gradlew clean :app:assembleStandardDebug -Powntv.corePath=../OwnTV_Core
       - name: Compilar APK
         working-directory: OwnTV
