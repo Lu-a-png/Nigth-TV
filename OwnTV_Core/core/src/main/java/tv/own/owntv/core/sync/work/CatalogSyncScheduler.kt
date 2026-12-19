@@ -30,6 +30,11 @@ class CatalogSyncScheduler(private val context: Context) {
          * so titles the provider no longer lists are removed. Never set for an automatic sync.
          */
         forcePrune: Boolean = false,
+        /**
+         * False only for a playlist file on the device itself: it syncs with no network, so the
+         * work carries no network constraint and the worker does not wait for the internet.
+         */
+        requiresNetwork: Boolean = true,
         policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
     ) {
         val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>()
@@ -42,10 +47,15 @@ class CatalogSyncScheduler(private val context: Context) {
                 CatalogSyncWorker.KEY_SERIES to contentTypes.series,
                 CatalogSyncWorker.KEY_COMPLETES_INITIAL_SYNC to completesInitialSync,
                 CatalogSyncWorker.KEY_FORCE_PRUNE to forcePrune,
+                CatalogSyncWorker.KEY_REQUIRES_NETWORK to requiresNetwork,
             ))
             // Any network: a Jellyfin server at home syncs while the internet is down. Every other
-            // playlist still waits for the internet inside the worker.
-            .setConstraints(tv.own.owntv.core.network.ConnectivityObserver.anyNetwork())
+            // playlist still waits for the internet inside the worker. A local file needs neither.
+            .apply {
+                if (requiresNetwork) {
+                    setConstraints(tv.own.owntv.core.network.ConnectivityObserver.anyNetwork())
+                }
+            }
             .addTag(TAG_CATALOG_SYNC)
             .addTag("source-$sourceId")
             .build()

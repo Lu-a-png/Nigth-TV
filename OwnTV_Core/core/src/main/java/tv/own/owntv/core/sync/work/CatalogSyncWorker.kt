@@ -60,7 +60,9 @@ class CatalogSyncWorker(
         }
         // A playlist on the internet waits for it; a Jellyfin server may be on the home network and
         // syncs on any network (WorkManager restarts this later if the wait outlives the job's limit).
-        if (source.type != tv.own.owntv.core.model.SourceType.JELLYFIN && !connectivity.isOnlineNow()) {
+        // A playlist file on the device (requiresNetwork=false) never waits.
+        val requiresNetwork = inputData.getBoolean(KEY_REQUIRES_NETWORK, true)
+        if (requiresNetwork && source.type != tv.own.owntv.core.model.SourceType.JELLYFIN && !connectivity.isOnlineNow()) {
             Log.i(TAG, "sync waiting for the internet sourceId=$sourceId")
             connectivity.isOnline.first { it }
         }
@@ -260,6 +262,7 @@ class CatalogSyncWorker(
         const val KEY_SERIES = "series"
         const val KEY_COMPLETES_INITIAL_SYNC = "completesInitialSync"
         const val KEY_FORCE_PRUNE = "forcePrune"
+        const val KEY_REQUIRES_NETWORK = "requiresNetwork"
         const val KEY_PROGRESS_LIVE_PROCESSED = "liveProcessed"
         const val KEY_PROGRESS_MOVIES_PROCESSED = "moviesProcessed"
         const val KEY_PROGRESS_SERIES_PROCESSED = "seriesProcessed"

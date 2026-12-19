@@ -5,6 +5,11 @@ import androidx.core.net.toUri
 import java.io.File
 import java.io.InputStream
 
+/** True when [url] points at a playlist on the device (absolute path, `file://` or `content://`)
+ *  rather than a remote address — such a source syncs with no network at all. */
+fun isLocalPlaylistUrl(url: String?): Boolean =
+    url != null && (url.startsWith("/") || url.startsWith("file://") || url.startsWith("content://"))
+
 /** A playlist picked from the device — an absolute path, a `file://` or a `content://` address — rather than downloaded. */
 internal class LocalPlaylistFile(private val context: Context) {
     /**
