@@ -269,6 +269,7 @@ internal class M3uSyncer(
                         categoryId = group?.let { groupToCategoryId[MediaType.MOVIE to it] },
                         name = entry.name,
                         posterUrl = entry.logo,
+                        year = entry.year,
                         streamUrl = entry.streamUrl,
                         remoteId = stableKey(movieKeyCounters, entry.name, group),
                         sortOrder = item.order,
@@ -317,7 +318,17 @@ internal class M3uSyncer(
                     seasonNumbers.map { n -> SeasonEntity(seriesId = seriesId, seasonNumber = n, name = n.toString()) },
                 )
                 val seasonIdByNumber = seasonNumbers.zip(seasonIds).toMap()
+                // A stable remoteId per episode row: without one there is no contentKey, and
+                // progress saving falls back to comparing the played URL — which for a
+                // resolved source (mega://, Stalker) is never the stored URL, so resume and
+                // continue-watching silently never recorded. Reserve sources of the same
+                // episode get #n suffixes, mirroring channel/movie stable keys.
+                val episodeKeyCounters = HashMap<String, Int>()
                 val rows = show.episodes.map { ep ->
+                    val baseKey = "${show.name}$KEY_SEPARATOR${show.group.orEmpty()}" +
+                        "${KEY_SEPARATOR}S${ep.season}E${ep.episode}"
+                    val occurrence = (episodeKeyCounters[baseKey] ?: 0) + 1
+                    episodeKeyCounters[baseKey] = occurrence
                     EpisodeEntity(
                         seriesId = seriesId,
                         seasonId = seasonIdByNumber[ep.season],
@@ -325,6 +336,7 @@ internal class M3uSyncer(
                         episodeNumber = ep.episode,
                         name = ep.title,
                         streamUrl = ep.streamUrl,
+                        remoteId = if (occurrence == 1) baseKey else "$baseKey$KEY_SEPARATOR#$occurrence",
                         httpHeaders = ep.httpHeaders,
                         drmConfig = ep.drmConfig,
                         manifestType = ep.manifestType,
@@ -365,6 +377,7 @@ internal class M3uSyncer(
                         categoryId = show.group?.let { groupToCategoryId[MediaType.SERIES to it] },
                         name = show.name,
                         posterUrl = show.logo,
+                        year = show.year,
                         remoteId = key,
                         sortOrder = show.order,
                     )
@@ -456,7 +469,7 @@ internal class M3uSyncer(
                         e.groupTitle?.let { queueCategory(MediaType.SERIES, it) }
                         val parsed = parseM3uEpisode(e.name)
                         val show = seriesAccumulator.getOrPut(parsed.show.lowercase()) {
-                            M3uShowAccumulator(name = parsed.show, logo = e.logo, group = e.groupTitle, order = order++)
+                            M3uShowAccumulator(name = parsed.show, logo = e.logo, group = e.groupTitle, order = order++, year = e.year)
                         }
                         val episode = if (parsed.episode > 0) parsed.episode else show.episodes.count { it.season == parsed.season } + 1
                         show.episodes.add(
@@ -575,6 +588,7 @@ internal class M3uSyncer(
         val logo: String?,
         val group: String?,
         val order: Int,
+        val year: Int? = null,
     ) {
         val episodes = ArrayList<M3uEpisodeRow>()
     }
@@ -699,7 +713,10 @@ internal class M3uSyncer(
                 // httpHeaders, drmConfig, manifestType and logo folded only when present, so playlists
                 // without per-item headers, DRM, a declared container or episode logos keep the hashes
                 // they already have and don't rewrite on first sync.
-                val base = Objects.hash(ep.season, ep.episode, ep.title, ep.streamUrl)
+                // "ep-remoteid-v1": one forced rewrite so existing episode rows gain the
+                // stable remoteId writeEpisodes now assigns (progress/continue for
+                // resolved sources depends on it); later syncs hash identically again.
+                val base = Objects.hash(ep.season, ep.episode, ep.title, ep.streamUrl, "ep-remoteid-v1")
                 val withHeaders = if (ep.httpHeaders == null) base else Objects.hash(base, ep.httpHeaders)
                 val withDrm = if (ep.drmConfig == null) withHeaders else Objects.hash(withHeaders, ep.drmConfig)
                 val withManifest = if (ep.manifestType == null) withDrm else Objects.hash(withDrm, ep.manifestType)

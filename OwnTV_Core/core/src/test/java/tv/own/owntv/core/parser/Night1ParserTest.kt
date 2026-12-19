@@ -87,7 +87,7 @@ class Night1ParserTest {
             """.trimIndent(),
         )
         assertEquals(2, filmes.size)
-        assertTrue(filmes.all { it.isVod && !it.isSeries && it.groupTitle == "Família" })
+        assertTrue(filmes.all { it.isVod && !it.isSeries && it.groupTitle == "Família" && it.year == 1990 })
         assertEquals("mega://87271?audio=dub", filmes[0].streamUrl)
 
         val series = parse(
@@ -152,5 +152,13 @@ class Night1ParserTest {
         assertEquals("https://exemplo.com/epg.xml", indice.epg)
         assertEquals(27, Night1Parser.LETRAS.size)
         assertEquals("23", Night1Parser.LETRAS.first())
+    }
+
+    @Test
+    fun `base da pasta tolera indice colado query e fragmento`() {
+        assertEquals("https://exemplo.com/lista/", Night1Parser.baseOf("https://exemplo.com/lista"))
+        assertEquals("https://exemplo.com/lista/", Night1Parser.baseOf("https://exemplo.com/lista/"))
+        assertEquals("https://exemplo.com/lista/", Night1Parser.baseOf("https://exemplo.com/lista/indice.txt"))
+        assertEquals("https://exemplo.com/lista/", Night1Parser.baseOf("https://exemplo.com/lista/?v=2#topo"))
     }
 }

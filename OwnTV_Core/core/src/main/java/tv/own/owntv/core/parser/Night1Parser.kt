@@ -42,6 +42,19 @@ object Night1Parser {
     /** Letras dos arquivos por letra, na ordem de leitura ("#" = "23"). */
     val LETRAS: List<String> = listOf("23") + ('A'..'Z').map { it.toString() }
 
+    /**
+     * O endereço da pasta, tolerante a como foi colado: `indice.txt` no fim
+     * (o arquivo que a pessoa copia do navegador), query ou fragmento saem,
+     * para os arquivos de seção resolverem dentro da pasta, não dentro do arquivo.
+     */
+    fun baseOf(url: String): String {
+        var base = url.trim().substringBefore('#').substringBefore('?').trimEnd('/')
+        if (base.endsWith("/indice.txt", ignoreCase = true)) {
+            base = base.dropLast("/indice.txt".length)
+        }
+        return base + "/"
+    }
+
     fun parseIndice(texto: String): Indice {
         val campos = HashMap<String, String>()
         texto.lineSequence().forEach { raw ->
@@ -157,8 +170,11 @@ object Night1Parser {
         val nome = b.nome.trim()
         if (nome.isBlank()) return
         when (b.tipo) {
+            // "live" explicit: without a tag, a channel whose source ends in .mp4/.mkv
+            // is classified VOD by extension and lands in Movies (or vanishes when the
+            // Movies section is off). The block type is the declaration; it wins.
             Tipo.CANAL -> b.fontes.forEach { f ->
-                onEntry(entry(nome, f, b, type = null, tvgId = b.epg))
+                onEntry(entry(nome, f, b, type = "live", tvgId = b.epg))
             }
             Tipo.FILME -> b.fontes.forEach { f ->
                 onEntry(entry(nome, f, b, type = "movie", tvgId = null))
@@ -185,6 +201,7 @@ object Night1Parser {
             catchupDays = null,
             headers = f.headers,
             drm = f.chave?.let { clearKey(it) },
+            year = b.ano,
         )
 
     /** `chave=<kidHex>:<keyHex>` (ClearKey inline). Malformada = sem DRM, nunca inventa. */

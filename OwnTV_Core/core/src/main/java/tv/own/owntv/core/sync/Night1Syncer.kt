@@ -23,8 +23,13 @@ internal class Night1Syncer(
     private val m3uSyncer: M3uSyncer,
 ) {
     suspend fun sync(s: SourceEntity, progress: SyncCounters, stats: SyncStatsCollector) {
-        val base = s.url.trim().trimEnd('/') + "/"
+        val base = Night1Parser.baseOf(s.url)
         val indice = Night1Parser.parseIndice(http.getText(base + "indice.txt", s.userAgent))
+        // A folder that answers but is not Night1 must fail loudly, not import as an
+        // empty success (which would also stamp lastSyncAt over a broken address).
+        require(indice.formato.equals("night1", ignoreCase = true)) {
+            "indice.txt sem formato night1: ${s.url}"
+        }
         Log.i(
             TAG,
             "Night1 indice sourceId=${s.id} formato=${indice.formato} versao=${indice.versao} " +

@@ -412,7 +412,7 @@ fun AddSourceScreen(
                 name = payload.name
                 userAgent = payload.userAgent
                 when (payload.type) {
-                    SourceType.M3U -> {
+                    SourceType.M3U, SourceType.NIGHT1 -> {
                         m3uUrl = payload.server
                         epgUrl = payload.epgUrl
                     }
@@ -725,6 +725,9 @@ fun AddSourceScreen(
                     placeholder = stringResource(R.string.setup_playlist_example), keyboardType = KeyboardType.Uri,
                     about = stringResource(R.string.settings_help_playlist_url),
                 )
+                // Night1 is a folder at a base address, never a local file: offering the
+                // picker there stored a path the syncer then tried to fetch as a URL.
+                if (kind == SourceKind.M3U) {
                 val picked = pickedFileName ?: remember(m3uUrl) { if (m3uUrl.startsWith("/")) java.io.File(m3uUrl).name else null }
                 val fileTitle = stringResource(R.string.settings_choose_local_file)
                 StageSettingRow(
@@ -736,6 +739,7 @@ fun AddSourceScreen(
                     modifier = toSubmit,
                     help = help(fileTitle, stringResource(R.string.setup_local_file_choose), openKeys),
                 )
+                }
             }
             SourceKind.STALKER -> {
                 field(stringResource(R.string.setup_portal_url), portalUrl, { portalUrl = it }, placeholder = stringResource(R.string.setup_portal_example), keyboardType = KeyboardType.Uri)

@@ -39,6 +39,8 @@ data class M3uEntry(
     val manifestType: tv.own.owntv.core.player.ManifestType? = null,
     /** `catchup-correction` in minutes — the entry's own, else the `#EXTM3U` line's; 0 when neither. */
     val catchupCorrectionMin: Int = 0,
+    /** Release year when the list declares one (Night1 `ano:`); null when it says nothing. */
+    val year: Int? = null,
 ) {
     /** Tagged as series content — per-episode entries like "Show S01E05" grouped into shows. */
     val isSeries: Boolean get() = type == "series" || tvgType == "series"

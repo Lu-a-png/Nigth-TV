@@ -83,7 +83,7 @@ class SourceTester(
 
     /** Night1: the folder answers and indice.txt declares the format. */
     private suspend fun testNight1(source: SourceEntity): SourceTestResult = try {
-        val base = source.url.trim().trimEnd('/') + "/"
+        val base = tv.own.owntv.core.parser.Night1Parser.baseOf(source.url)
         val indice = tv.own.owntv.core.parser.Night1Parser.parseIndice(http.getText(base + "indice.txt", source.userAgent))
         if (indice.formato.equals("night1", ignoreCase = true)) SourceTestResult.Ok()
         else SourceTestResult.Unreachable("indice.txt sem formato night1")

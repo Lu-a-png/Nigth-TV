@@ -377,7 +377,15 @@ class SourceImporter(
                 is SyncResult.Success -> {
                     // Just the playlist content — EPG is added separately (Settings → EPG sources).
                     val counts = importFinalizer.finalize(source, deferIndexes = freshSync)
-                    if (makeDefault) settings.setDefaultSource(source.id)
+                    if (makeDefault) {
+                        settings.setDefaultSource(source.id)
+                    } else if (settings.defaultSourceId.first().let { it > 0 && it != source.id }) {
+                        // A previous playlist was pinned as the active one: the browse grids
+                        // filter to it alone, so the list just added would import with success
+                        // counts yet show nothing anywhere. Adding a list means wanting to see
+                        // it — fall back to All playlists (the pin can be re-set anytime).
+                        settings.setDefaultSource(-1L)
+                    }
                     val syncedSource = sourceDao.getById(source.id) ?: source
                     if (enqueueRemainder) enqueueRemainderSync(source, contentTypes, enabledScope)
                     if (freshSync && !remainder.hasAny) catalogSyncScheduler.enqueueContentIndexBuild(reason = "fresh_add")
