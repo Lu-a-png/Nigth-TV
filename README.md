@@ -5,7 +5,7 @@
 <h1 align="center">Night TV</h1>
 
 <p align="center">
-  <sub>Launcher + player IPTV para Android TV — rápido, moderno e pensado para o controle remoto</sub>
+  <sub>Launcher + player IPTV para Android TV e celular — lista própria Night1, fontes com nome/teste/memória e 12 resolvedores</sub>
 </p>
 
 <p align="center">
@@ -36,6 +36,19 @@ mantidos neste repositório em [`OwnTV/README.md`](OwnTV/README.md) e
 
 O OwnTV e o OwnTV_Core são **GPLv3**; o Night TV também é distribuído sob a **GPLv3**, mantendo os
 avisos e licenças originais (arquivos `LICENSE` em `OwnTV/` e `OwnTV_Core/`).
+
+---
+
+## ✨ Novidades recentes
+
+- **Formato de lista próprio Night1**: pasta de arquivos de texto com canais, filmes e séries
+  separados, fontes reserva dentro do bloco de cada título, coleções e sinopse.
+- **12 resolvedores** que buscam o endereço fresco na hora de tocar: mega, gold, filmeflix,
+  megafilmeshd1, pobreflix, seriesflix, peliculaplay, tvplay, tvvio, ntctv, guirepo e iracema.
+- **Fontes com nome, teste e memória**: cada fonte mostra a origem (Fonte 1 · Mega · Dublado),
+  dá para testar sem entrar no filme e a fonte que funcionou volta primeiro com selo.
+- **Celular**: tela de detalhe nova com progresso (Continuar), abas Dublado/Legendado contadas,
+  recentes na Home e no launcher, voltar do canal mantendo a categoria.
 
 ---
 
