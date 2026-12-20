@@ -4135,10 +4135,15 @@
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	post
 1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	s
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/FilmeFlixResolver.kt	type
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	(?i)^guirepo://([a-z0-9][a-z0-9_-]*)/?(?:\\?.*)?$
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	behaviorHints
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo-tv-addon.guirepo.workers.dev
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	proxyHeaders
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	request
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	(?i)^iracema://([0-9]+)/?(?:\\?.*)?$
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	behaviorHints
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	proxyHeaders
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	request
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	${ids.tmdb.orEmpty()}|${ids.imdb.orEmpty()}|${System.currentTimeMillis() / 1000}
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	${parsed.tipo}/${parsed.slug}
 1	regex	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	(?:filme|movie|serie|tv)/(\\d+)

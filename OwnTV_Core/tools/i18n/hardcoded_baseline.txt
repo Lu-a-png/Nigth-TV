@@ -193,7 +193,6 @@
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	5
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	\0
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	$k: ${req.optString(k)}
-1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	(?i)^guirepo://([a-z0-9][a-z0-9_-]*)$
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo sem stream para $id
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo://
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo:// inválido: $url
@@ -202,7 +201,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	https://guirepo-tv-addon.guirepo.workers.dev/stream/channel/grtv:ch:$id.json
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	streams
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	url
-1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	(?i)^iracema://([0-9]+)$
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	$k: $v
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	http
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	https://iracemaflix-addon.eu.cc/stream/tv/xtream-tv-source-clbtw-$id.json
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	iracema sem stream para $id
