@@ -191,6 +191,8 @@
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	user_output_formats
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	10
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	5
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	\0
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	$k: ${req.optString(k)}
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	(?i)^guirepo://([a-z0-9][a-z0-9_-]*)$
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo sem stream para $id
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo://
