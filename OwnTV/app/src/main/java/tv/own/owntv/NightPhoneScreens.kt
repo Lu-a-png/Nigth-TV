@@ -171,10 +171,10 @@ private fun PhoneEmpty(textRes: Int) {
 private fun timeText(ms: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(ms))
 
 /** Live TV, example 1: search, category chips, preview on top with EPG, tappable channel list. */
-@Composable
 /** Process-wide: the phone Live screen is disposed on section switches, losing saveable state. */
 private var phoneLiveEnteredOnce = false
 
+@Composable
 internal fun NightPhoneLive(
     vm: LiveViewModel,
     lockVm: CategoryLockViewModel,
