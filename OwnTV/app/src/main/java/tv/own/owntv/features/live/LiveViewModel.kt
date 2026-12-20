@@ -1274,7 +1274,7 @@ class LiveViewModel(
     private fun headersFor(channel: ChannelEntity): String? {
         val base = SourceOverrides.headersWithReferer(channel.httpHeaders, sourceById[channel.sourceId])
         val resolved = tv.own.owntv.core.resolvers.ResolverHeaders.get(channel.streamUrl)
-        return listOfNotNull(base, resolved).joinToString("\n").takeIf { it.isNotBlank() }
+        return listOfNotNull(base, resolved).joinToString(System.lineSeparator()).takeIf { it.isNotBlank() }
     }
 
     /**
