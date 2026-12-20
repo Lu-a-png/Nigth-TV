@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -1561,159 +1562,299 @@ internal fun NightPhoneMediaDetails(
     modifier: Modifier = Modifier,
 ) {
     BackHandler { onExit() }
-    Box(modifier.fillMaxSize().background(P2Bg)) {
-    Column(
-        Modifier.fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 24.dp),
-    ) {
-        val hero = details.backdropUrl?.takeIf { it.isNotBlank() }
-        if (hero != null) {
-            AsyncImage(
-                model = hero, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            P2Poster(details.posterUrl, R.drawable.ic_night_movies, width = 92, height = 138)
-            Column(Modifier.weight(1f)) {
-                if (!details.subtitle.isNullOrBlank()) {
-                    androidx.tv.material3.Text(
-                        details.subtitle, color = P2Accent, fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                }
-                androidx.tv.material3.Text(
-                    details.title, color = Color.White, fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                )
-                if (details.metaLine.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    androidx.tv.material3.Text(details.metaLine, color = P2Muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                if (!sourceLabel.isNullOrBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    androidx.tv.material3.Text(
-                        stringResource(R.string.night_phone_source, sourceLabel),
-                        color = P2Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        if (details.genres.isNotEmpty()) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(details.genres.distinct(), key = { it }) { genre -> P2Chip(genre, selected = false, enabled = false) {} }
-            }
-            Spacer(Modifier.height(14.dp))
-        }
-        Column(
-            Modifier.padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (onWatch != null) {
-                P2WatchButton(stringResource(watchLabelRes)) { onWatch() }
-            }
-            if (isFavorite != null && onToggleFavorite != null) {
-                Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
-                        .background(if (isFavorite) P2Accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f))
-                        .clickable { onToggleFavorite() }.padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painterResource(R.drawable.ic_night_heart), null, Modifier.size(18.dp),
-                            colorFilter = ColorFilter.tint(if (isFavorite) P2Accent else Color.White),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        androidx.tv.material3.Text(
-                            stringResource(if (isFavorite) R.string.content_favorited else R.string.content_favorite),
-                            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-        if (sources.isNotEmpty() && onPlaySource != null) {
-            // Playable sources in failover order: tapping one plays through it (Watch
-            // above stays the default); if it fails, playback continues through the rest.
-            Spacer(Modifier.height(18.dp))
-            Column(
-                Modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                androidx.tv.material3.Text(
-                    stringResource(R.string.night_vod_sources),
-                    color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-                )
-                sources.forEachIndexed { index, source ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .background(P2Card).clickable { onPlaySource(index) }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                    ) {
-                        tv.own.owntv.ui.components.OwnTVIcon(
-                            tv.own.owntv.ui.components.OwnTVIcon.PLAY, P2Accent,
-                            Modifier.size(20.dp), filled = true,
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        androidx.tv.material3.Text(
-                            tv.own.owntv.features.shell.components.vodSourceLabel(source),
-                            color = Color.White, fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-        if (!details.plot.isNullOrBlank()) {
-            Spacer(Modifier.height(18.dp))
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                androidx.tv.material3.Text(
-                    stringResource(R.string.content_media_overview),
-                    color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-                )
-                Spacer(Modifier.height(6.dp))
-                androidx.tv.material3.Text(details.plot, color = Color.White, fontSize = 14.sp)
-            }
-        }
-        if (details.cast.isNotEmpty()) {
-            Spacer(Modifier.height(18.dp))
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                androidx.tv.material3.Text(
-                    stringResource(R.string.content_media_cast),
-                    color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-                )
-                Spacer(Modifier.height(6.dp))
-                // Names only: no cast photos to download/decode on a weak phone.
-                androidx.tv.material3.Text(
-                    details.cast.joinToString(", ") { it.name },
-                    color = P2Muted, fontSize = 13.sp,
-                )
-            }
+    // Layout pedido pelo dono (2026-12-19): backdrop, pôster + título limpo (sem o
+    // [id] da lista), gêneros ao lado do título, Assistir + coração, Fontes com
+    // contagem e abas Dublado/Legendado, Fonte 1..N com a primeira Recomendada,
+    // Sinopse com Ler mais. Áudio não declarado não é inventado: cai na aba
+    // "Outras", que só aparece quando existe fonte assim.
+    var sinopseAberta by rememberSaveable(details.title) { mutableStateOf(false) }
+    val tituloLimpo = remember(details.title) {
+        details.title.replace(Regex("""\s*\[\d+]\s*$"""), "").trim()
+            .ifBlank { details.title }
+    }
+    val dubladas = remember(sources) {
+        sources.withIndex().filter {
+            tv.own.owntv.features.shell.components.VodSourceAudio.DUBBED in
+                tv.own.owntv.features.shell.components.vodSourceLabelParts(it.value).audio
         }
     }
-    Box(
-        Modifier.align(Alignment.TopEnd).padding(16.dp).size(44.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(Color.Black.copy(alpha = 0.45f))
-            .clickable { onExit() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painterResource(R.drawable.ic_night_close), null, Modifier.size(22.dp),
-            colorFilter = ColorFilter.tint(Color.White),
+    val legendadas = remember(sources) {
+        sources.withIndex().filter {
+            val audio = tv.own.owntv.features.shell.components.vodSourceLabelParts(it.value).audio
+            tv.own.owntv.features.shell.components.VodSourceAudio.SUBTITLED in audio &&
+                tv.own.owntv.features.shell.components.VodSourceAudio.DUBBED !in audio
+        }
+    }
+    val outras = remember(sources) {
+        sources.withIndex().filter {
+            tv.own.owntv.features.shell.components.vodSourceLabelParts(it.value).audio.isEmpty()
+        }
+    }
+    var aba by rememberSaveable(details.title) {
+        mutableStateOf(
+            when {
+                dubladas.isNotEmpty() -> 0
+                legendadas.isNotEmpty() -> 1
+                else -> 2
+            },
         )
     }
-}
+    Box(modifier.fillMaxSize().background(P2Bg)) {
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            val hero = details.backdropUrl?.takeIf { it.isNotBlank() }
+            if (hero != null) {
+                Box {
+                    AsyncImage(
+                        model = hero, contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                    )
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0.45f to Color.Transparent,
+                                    1f to P2Bg,
+                                ),
+                            ),
+                    )
+                }
+            } else {
+                Spacer(Modifier.height(56.dp))
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                P2Poster(details.posterUrl, R.drawable.ic_night_movies, width = 112, height = 168)
+                Column(Modifier.weight(1f)) {
+                    if (!details.subtitle.isNullOrBlank()) {
+                        androidx.tv.material3.Text(
+                            details.subtitle, color = P2Accent, fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    androidx.tv.material3.Text(
+                        tituloLimpo, color = Color.White, fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (details.metaLine.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        androidx.tv.material3.Text(
+                            details.metaLine, color = P2Muted, fontSize = 14.sp,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (details.genres.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            details.genres.distinct().forEach { genre ->
+                                P2Chip(genre, selected = false, enabled = false) {}
+                            }
+                        }
+                    }
+                    if (!sourceLabel.isNullOrBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.night_phone_source, sourceLabel),
+                            color = P2Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onWatch != null) {
+                    Box(Modifier.weight(1f)) {
+                        P2WatchButton(stringResource(watchLabelRes)) { onWatch() }
+                    }
+                }
+                if (isFavorite != null && onToggleFavorite != null) {
+                    Box(
+                        Modifier.size(52.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(if (isFavorite) P2Accent.copy(alpha = 0.22f) else P2Card)
+                            .clickable { onToggleFavorite() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painterResource(R.drawable.ic_night_heart), null, Modifier.size(22.dp),
+                            colorFilter = ColorFilter.tint(if (isFavorite) P2Accent else Color.White),
+                        )
+                    }
+                }
+            }
+            if (sources.isNotEmpty() && onPlaySource != null) {
+                Spacer(Modifier.height(22.dp))
+                Column(
+                    Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.night_vod_sources),
+                            color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                        )
+                        androidx.tv.material3.Text(
+                            stringResource(R.string.night_vod_sources_available, sources.size),
+                            color = P2Muted, fontSize = 13.sp,
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
+                            .background(P2Card).padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        val abas = listOf(
+                            0 to (R.string.night_vod_source_dubbed to dubladas.size),
+                            1 to (R.string.night_vod_source_subtitled to legendadas.size),
+                        ) + if (outras.isNotEmpty()) {
+                            listOf(2 to (R.string.night_vod_sources_others to outras.size))
+                        } else {
+                            emptyList()
+                        }
+                        abas.forEach { (indice, rotulo) ->
+                            val selecionada = aba == indice
+                            Box(
+                                Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
+                                    .background(if (selecionada) P2Accent else Color.Transparent)
+                                    .clickable { aba = indice }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.tv.material3.Text(
+                                    stringResource(R.string.night_vod_sources_tab, stringResource(rotulo.first), rotulo.second),
+                                    color = if (selecionada) Color(0xFF08111F) else Color.White,
+                                    fontSize = 14.sp,
+                                    fontWeight = if (selecionada) FontWeight.Bold else FontWeight.Normal,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                    val daAba = when (aba) {
+                        0 -> dubladas
+                        1 -> legendadas
+                        else -> outras
+                    }
+                    daAba.forEachIndexed { posicao, fonte ->
+                        val recomendada = posicao == 0
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                .background(P2Card)
+                                .then(
+                                    if (recomendada) {
+                                        Modifier.border(1.dp, P2Accent, RoundedCornerShape(16.dp))
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .clickable { onPlaySource(fonte.index) }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                        ) {
+                            Box(
+                                Modifier.size(40.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(if (recomendada) P2Accent else Color.White.copy(alpha = 0.10f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                tv.own.owntv.ui.components.OwnTVIcon(
+                                    tv.own.owntv.ui.components.OwnTVIcon.PLAY,
+                                    if (recomendada) Color(0xFF08111F) else P2Accent,
+                                    Modifier.size(18.dp), filled = true,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.night_vod_source_numbered, posicao + 1),
+                                color = Color.White, fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (recomendada) {
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(999.dp)).background(P2Accent)
+                                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                                ) {
+                                    androidx.tv.material3.Text(
+                                        stringResource(R.string.night_vod_source_recommended),
+                                        color = Color(0xFF08111F), fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold, maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (!details.plot.isNullOrBlank()) {
+                Spacer(Modifier.height(22.dp))
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    androidx.tv.material3.Text(
+                        stringResource(R.string.night_phone_synopsis),
+                        color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    androidx.tv.material3.Text(
+                        details.plot, color = Color.White.copy(alpha = 0.88f), fontSize = 15.sp,
+                        maxLines = if (sinopseAberta) Int.MAX_VALUE else 5,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    androidx.tv.material3.Text(
+                        stringResource(
+                            if (sinopseAberta) R.string.night_phone_read_less else R.string.night_phone_read_more,
+                        ),
+                        color = P2Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { sinopseAberta = !sinopseAberta }
+                            .padding(vertical = 4.dp),
+                    )
+                }
+            }
+            if (details.cast.isNotEmpty()) {
+                Spacer(Modifier.height(18.dp))
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    androidx.tv.material3.Text(
+                        stringResource(R.string.content_media_cast),
+                        color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    // Names only: no cast photos to download/decode on a weak phone.
+                    androidx.tv.material3.Text(
+                        details.cast.joinToString(", ") { it.name },
+                        color = P2Muted, fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(16.dp).size(44.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Color.Black.copy(alpha = 0.45f))
+                .clickable { onExit() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(R.drawable.ic_night_close), null, Modifier.size(22.dp),
+                colorFilter = ColorFilter.tint(Color.White),
+            )
+        }
+    }
 }

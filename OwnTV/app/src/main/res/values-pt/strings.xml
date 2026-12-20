@@ -246,4 +246,12 @@
     <string name="night_vod_source_separator"> | </string>
     <string name="night_vod_source_reserve">Reserva</string>
     <string name="night_vod_sources_hint_tv">Para baixo escolhe a fonte, OK reproduz</string>
+    <string name="night_vod_sources_available" tools:ignore="PluralsCandidate">%1$d disponíveis</string>
+    <string name="night_vod_sources_tab">%1$s · %2$d</string>
+    <string name="night_vod_sources_others">Outras</string>
+    <string name="night_vod_source_numbered">Fonte %1$d</string>
+    <string name="night_vod_source_recommended">Recomendada</string>
+    <string name="night_phone_synopsis">Sinopse</string>
+    <string name="night_phone_read_more">Ler mais</string>
+    <string name="night_phone_read_less">Ler menos</string>
 </resources>
