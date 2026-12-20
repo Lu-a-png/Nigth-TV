@@ -243,6 +243,7 @@ private fun NightLauncher(
             val ids = sourceDao.observeAll().first().filter { it.syncMovies }.map { it.id }
             if (ids.isEmpty()) emptyList()
             else dao.snapshotRecent(ids, 80)
+                .sortedByDescending { !it.posterUrl.isNullOrBlank() }
                 .distinctBy { it.nameKey to (it.year ?: it.parsedYear) }.take(12)
         }.getOrDefault(emptyList())
         recentSeries = runCatching {
@@ -253,6 +254,7 @@ private fun NightLauncher(
             val ids = sourceDao.observeAll().first().filter { it.syncSeries }.map { it.id }
             if (ids.isEmpty()) emptyList()
             else dao.snapshotRecent(ids, 80)
+                .sortedByDescending { !it.posterUrl.isNullOrBlank() }
                 .distinctBy { it.nameKey to (it.year ?: it.parsedYear) }.take(12)
         }.getOrDefault(emptyList())
     }
@@ -1104,7 +1106,9 @@ private fun PhoneLauncher(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(recentMovies, key = { "phone-movie-${it.id}" }) { movie ->
                         Column(Modifier.width(110.dp).clickable {
-                            openPlayer(if (coverage.second) "movies" else "sources")
+                            val act = context as? android.app.Activity
+                            if (act != null) act.openPlayerMovie(movie)
+                            else openPlayer(if (coverage.second) "movies" else "sources")
                         }) {
                             if (!movie.posterUrl.isNullOrBlank()) {
                                 AsyncImage(
@@ -1116,8 +1120,16 @@ private fun PhoneLauncher(
                             } else {
                                 Box(
                                     Modifier.width(110.dp).height(165.dp)
-                                        .background(Color(0xE614263F), RoundedCornerShape(14.dp)),
-                                )
+                                        .background(Color(0xE614263F), RoundedCornerShape(14.dp))
+                                        .padding(10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        movie.name, color = Color(0xFF9FB0C8), fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold, maxLines = 4,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
@@ -1155,8 +1167,16 @@ private fun PhoneLauncher(
                             } else {
                                 Box(
                                     Modifier.width(110.dp).height(165.dp)
-                                        .background(Color(0xE614263F), RoundedCornerShape(14.dp)),
-                                )
+                                        .background(Color(0xE614263F), RoundedCornerShape(14.dp))
+                                        .padding(10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        series.name, color = Color(0xFF9FB0C8), fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold, maxLines = 4,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
@@ -1230,4 +1250,21 @@ internal fun isLowRamDevice(context: android.content.Context): Boolean {
     val am = context.getSystemService(android.app.ActivityManager::class.java) ?: return false
     val info = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
     return am.isLowRamDevice || info.totalMem in 1 until 2_000_000_000L
+}
+
+
+private fun android.app.Activity.openPlayerMovie(
+    movie: tv.own.owntv.core.database.entity.MovieEntity,
+) {
+    runCatching {
+        startActivity(Intent(Intent.ACTION_VIEW).apply {
+            component = tv.own.owntv.core.brand.AppIconSwitcher.launchComponent(this@openPlayerMovie)
+            data = tv.own.owntv.core.launcher.LauncherDeepLink.Movie(
+                sourceId = movie.sourceId, itemId = movie.id,
+            ).toUri()
+            putExtra(NightPrefs.EXTRA_OPEN_PLAYER, true)
+        })
+    }.onFailure {
+        android.widget.Toast.makeText(this, R.string.night_open_failed, android.widget.Toast.LENGTH_LONG).show()
+    }
 }
