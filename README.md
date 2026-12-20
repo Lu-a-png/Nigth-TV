@@ -44,10 +44,13 @@ avisos e licenças originais (arquivos `LICENSE` em `OwnTV/` e `OwnTV_Core/`).
 - **Formato de lista próprio Night1**: pasta de arquivos de texto com canais, filmes e séries
   separados, fontes reserva dentro do bloco de cada título, coleções e sinopse.
 - **12 resolvedores** que buscam o endereço fresco na hora de tocar.
-- **Fontes com nome, teste e memória**: cada fonte mostra a origem (Fonte 1 · Mega · Dublado),
+- **Fontes com apelido, ícone, teste e memória**: cada fonte tem apelido e ícone próprios,
   dá para testar sem entrar no filme e a fonte que funcionou volta primeiro com selo.
+  Fonte direta aparece só como "Direto", sem endereço.
 - **Celular**: tela de detalhe nova com progresso (Continuar), abas Dublado/Legendado contadas,
-  recentes na Home e no launcher, voltar do canal mantendo a categoria.
+  recentes na Home e no launcher abrindo a página do título, voltar do canal mantendo a categoria.
+- **Importação**: títulos repetidos com anos diferentes não se apagam mais; catálogos grandes
+  importam até o fim.
 
 ---
 
