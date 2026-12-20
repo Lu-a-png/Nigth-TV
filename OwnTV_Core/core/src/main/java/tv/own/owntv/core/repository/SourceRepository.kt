@@ -155,6 +155,18 @@ class SourceRepository(
         /** User-requested clean resync: allows this run to remove titles the provider no longer lists. */
         forcePrune: Boolean = false,
         onProgress: (ImportStage) -> Unit,
+    ): SyncResult = syncMutex.withLock {
+        // One sync at a time, process-wide: concurrent syncs (default-list seed racing a
+        // user import, worker racing a manual resync) prune categories/seasons while the
+        // other inserts content pointing at them -> FOREIGN KEY constraint failed (787).
+        syncLocked(source, contentTypes, forcePrune, onProgress)
+    }
+
+    private suspend fun syncLocked(
+        source: SourceEntity,
+        contentTypes: SyncContentTypes,
+        forcePrune: Boolean,
+        onProgress: (ImportStage) -> Unit,
     ): SyncResult {
         val startedAt = SystemClock.elapsedRealtime()
         Log.i(TAG, "sync wrapper start sourceId=${source.id} type=${source.type} contentTypes=$contentTypes")
@@ -213,6 +225,7 @@ class SourceRepository(
         const val TAG = "SourceRepository"
         /** Class-wide: SourceRepository is a Koin singleton, but keep the lock global regardless. */
         val relinkMutex = Mutex()
+        val syncMutex = Mutex()
     }
 }
 
