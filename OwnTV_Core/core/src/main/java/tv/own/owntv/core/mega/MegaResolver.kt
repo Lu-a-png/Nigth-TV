@@ -77,6 +77,7 @@ class MegaResolver(private val http: HttpClient) {
             cache[chave]?.let { if (it.expiraEpochSec - agora > 600) return it.url }
         }
         val destino = resolverSemCache(parsed)
+        tv.own.owntv.core.resolvers.ResolverHeaders.put(megaUrl, "Referer: https://mxdrop.st/")
         val expira = EXPIRACAO.find(destino)?.groupValues?.get(1)?.toLongOrNull() ?: (agora + 1800)
         synchronized(cache) { cache[chave] = CacheEntry(destino, expira) }
         return destino

@@ -1147,7 +1147,7 @@ class SeriesViewModel(
                 title = episode.name.takeIf { it.isNotBlank() },
                 subtitle = show.name,
                 userAgent = source?.userAgent,
-                httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(episode.httpHeaders, source),
+                httpHeaders = listOfNotNull(tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(episode.httpHeaders, source), tv.own.owntv.core.resolvers.ResolverHeaders.get(episode.streamUrl)).joinToString(System.lineSeparator()).takeIf { it.isNotBlank() },
                 startPositionMs = savedPositionMs(episode),
             )
             if (pid != null && settings.savesHistory(pid, MediaType.EPISODE)) {
@@ -1336,7 +1336,7 @@ class SeriesViewModel(
                     title = episode.name.takeIf { it.isNotBlank() },
                     subtitle = show.name,
                     userAgent = source?.userAgent,
-                    httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(episode.httpHeaders, source),
+                    httpHeaders = listOfNotNull(tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(episode.httpHeaders, source), tv.own.owntv.core.resolvers.ResolverHeaders.get(episode.streamUrl)).joinToString(System.lineSeparator()).takeIf { it.isNotBlank() },
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
                 )
                 if (pid != null && settings.savesHistory(pid, MediaType.EPISODE)) {
@@ -1382,7 +1382,7 @@ class SeriesViewModel(
                         resolveUrl = if (streamUrlResolver.needsResolve(source, ep.streamUrl)) {
                             { streamUrlResolver.resolve(source, ep.streamUrl, vod = true, episode = ep.episodeNumber) }
                         } else null,
-                        httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(ep.httpHeaders, source),
+                        httpHeaders = listOfNotNull(tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(ep.httpHeaders, source), tv.own.owntv.core.resolvers.ResolverHeaders.get(ep.streamUrl)).joinToString(System.lineSeparator()).takeIf { it.isNotBlank() },
                         drmConfig = ep.drmConfig,
                         manifestType = ep.manifestType,
                         jellyfinSourceId = source?.id?.takeIf { jellyfin },

@@ -805,7 +805,7 @@ class MovieViewModel(
                 url = url,
                 title = movie.name,
                 userAgent = source?.userAgent,
-                httpHeaders = SourceOverrides.headersWithReferer(movie.httpHeaders, source),
+                httpHeaders = listOfNotNull(SourceOverrides.headersWithReferer(movie.httpHeaders, source), tv.own.owntv.core.resolvers.ResolverHeaders.get(movie.streamUrl)).joinToString(System.lineSeparator()).takeIf { it.isNotBlank() },
                 startPositionMs = savedPositionMs(movie),
             )
             if (pid != null && settings.savesHistory(pid, MediaType.MOVIE)) {
@@ -1008,7 +1008,7 @@ class MovieViewModel(
                     url = url,
                     title = movie.name,
                     userAgent = source?.userAgent,
-                    httpHeaders = SourceOverrides.headersWithReferer(movie.httpHeaders, source),
+                    httpHeaders = listOfNotNull(SourceOverrides.headersWithReferer(movie.httpHeaders, source), tv.own.owntv.core.resolvers.ResolverHeaders.get(movie.streamUrl)).joinToString(System.lineSeparator()).takeIf { it.isNotBlank() },
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
                 )
                 if (pid != null && settings.savesHistory(pid, MediaType.MOVIE)) {
@@ -1034,7 +1034,7 @@ class MovieViewModel(
                 isLive = false,
                 startPositionMs = startPositionMs,
                 userAgent = sourceUa,
-                httpHeaders = SourceOverrides.headersWithReferer(movie.httpHeaders, source),
+                httpHeaders = listOfNotNull(SourceOverrides.headersWithReferer(movie.httpHeaders, source), tv.own.owntv.core.resolvers.ResolverHeaders.get(movie.streamUrl)).joinToString(System.lineSeparator()).takeIf { it.isNotBlank() },
                 vodEngineOverride = SourceOverrides.vodEngineOf(source),
                 drmConfig = movie.drmConfig,
                 manifestType = movie.manifestType,
