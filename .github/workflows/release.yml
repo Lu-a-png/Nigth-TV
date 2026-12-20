@@ -34,7 +34,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME#v}"
           IFS=. read -r MA MI PA SUB <<< "$TAG"
-          CODE=$((10000000 + MA * 1000000 + MI * 10000 + PA * 100 + ${SUB:-0}))
+          CODE=$((10000000 + MA * 1000000 + MI * 10000 + PA * 100 + 10#${SUB:-0}))
           echo "name=$TAG" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
 
