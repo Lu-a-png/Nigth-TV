@@ -176,10 +176,12 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
         // Night TV: default channel list from the maintainer's GitHub, seeded once when
         // the user has no playlist yet. Updating the list there updates every install.
         appScope.launch {
-            runCatching {
+            // Throwable, not runCatching: an Error from the seed sync (e.g. a linkage
+            // error in a minified release) must never kill the process at startup.
+            try {
                 val choice = getSharedPreferences("night_launcher", MODE_PRIVATE)
                     .getString("night_default_list_choice", null)
-                if (choice == "off") return@runCatching
+                if (choice == "off") return@launch
                 val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
                 val profileDao = GlobalContext.get().get<tv.own.owntv.core.database.dao.ProfileDao>()
                 val active = settings.activeProfileId.first()
@@ -199,6 +201,10 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
                         series = tv.own.owntv.core.sync.SyncScopeChoice.Off,
                     )
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                android.util.Log.w("OwnTVApp", "default list seed failed", t)
             }
         }
         // Night TV: drop the downloaded update APK once installed (it is ~90 MB).

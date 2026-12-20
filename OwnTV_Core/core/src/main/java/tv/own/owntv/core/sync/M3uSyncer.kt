@@ -63,7 +63,7 @@ internal class M3uSyncer(
     private val localFile = LocalPlaylistFile(context)
 
     suspend fun sync(s: SourceEntity, progress: SyncCounters, stats: SyncStatsCollector) =
-        syncEntries(s, progress, stats) { onEntry ->
+        syncEntries(s, progress, stats, incompleteTypes = { emptySet() }) { onEntry ->
             val isLocal = s.url.startsWith("/") || s.url.startsWith("file://") || s.url.startsWith("content://")
             if (isLocal) {
                 localFile.open(s.url).use { input -> m3u.parse(input, onEntry) }
@@ -85,7 +85,7 @@ internal class M3uSyncer(
         progress: SyncCounters,
         stats: SyncStatsCollector,
         /** Types whose feed was partial (e.g. a Night1 letter file failed): their prune is skipped. */
-        incompleteTypes: () -> Set<MediaType> = { emptySet() },
+        incompleteTypes: () -> Set<MediaType>,
         feed: suspend (onEntry: suspend (tv.own.owntv.core.parser.M3uEntry) -> Unit) -> tv.own.owntv.core.parser.M3uHeader,
     ) {
         val channelsStart = System.currentTimeMillis()
