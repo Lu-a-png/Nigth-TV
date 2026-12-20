@@ -1271,8 +1271,11 @@ class LiveViewModel(
     fun sourceOf(channel: ChannelEntity): SourceEntity? = sourceById[channel.sourceId]
 
     /** The channel's own headers plus its playlist's Referer, unless the channel names one itself. */
-    private fun headersFor(channel: ChannelEntity): String? =
-        SourceOverrides.headersWithReferer(channel.httpHeaders, sourceById[channel.sourceId])
+    private fun headersFor(channel: ChannelEntity): String? {
+        val base = SourceOverrides.headersWithReferer(channel.httpHeaders, sourceById[channel.sourceId])
+        val resolved = tv.own.owntv.core.resolvers.ResolverHeaders.get(channel.streamUrl)
+        return listOfNotNull(base, resolved).joinToString("\n").takeIf { it.isNotBlank() }
+    }
 
     /**
      * Tune [channel] into a Multiview tile's own engine.

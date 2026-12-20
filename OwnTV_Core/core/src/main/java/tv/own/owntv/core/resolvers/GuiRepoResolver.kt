@@ -29,8 +29,9 @@ class GuiRepoResolver(private val http: HttpClient) {
                 userAgent = RESOLVER_UA,
                 timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
             )
-            return streamUrlDe(json)
-                ?: throw IOException("guirepo sem stream para $id")
+            val chosen = streamDe(json) ?: throw IOException("guirepo sem stream para $id")
+            chosen.second?.let { ResolverHeaders.put(url, it) }
+            return chosen.first
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -44,17 +45,25 @@ class GuiRepoResolver(private val http: HttpClient) {
         fun parse(url: String): String? =
             URL.matchEntire(url.trim())?.groupValues?.get(1)?.lowercase()
 
-        /** URL direta primeiro (proxy do addon exige headers e cai); proxy só se for a única. */
-        fun streamUrlDe(json: String): String? {
+        fun streamUrlDe(json: String): String? = streamDe(json)?.first
+
+        /** URL direta primeiro; proxy só se for a única, com os proxyHeaders dele. */
+        fun streamDe(json: String): Pair<String, String?>? {
             val streams = runCatching { JSONObject(json) }.getOrNull()
                 ?.optJSONArray("streams") ?: return null
-            var proxy: String? = null
+            var proxy: Pair<String, String?>? = null
             for (i in 0 until streams.length()) {
-                val url = streams.optJSONObject(i)?.optString("url").orEmpty()
+                val item = streams.optJSONObject(i) ?: continue
+                val url = item.optString("url").orEmpty()
                 if (!url.startsWith("http")) continue
+                val req = item.optJSONObject("behaviorHints")
+                    ?.optJSONObject("proxyHeaders")?.optJSONObject("request")
+                val headers = req?.keys()?.asSequence()
+                    ?.joinToString("\n") { k -> "$k: ${req.optString(k)}" }
+                    ?.takeIf { it.isNotBlank() }
                 if (url.contains("guirepo-tv-addon.guirepo.workers.dev")) {
-                    if (proxy == null) proxy = url
-                } else return url
+                    if (proxy == null) proxy = url to headers
+                } else return url to headers
             }
             return proxy
         }
