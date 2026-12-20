@@ -1974,6 +1974,12 @@ internal fun NightPhoneMediaDetails(
                                             if (recomendada) DetailOnAccent else DetailAccent,
                                             Modifier.size(18.dp), filled = true,
                                         )
+                                        tv.own.owntv.ui.components.OwnTVIcon(
+                                            tv.own.owntv.ui.components.OwnTVIcon.STAR,
+                                            vodSourceBadgeColor(fonte.value.streamUrl),
+                                            Modifier.size(14.dp).align(Alignment.TopEnd),
+                                            filled = true,
+                                        )
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     val dubbedLabel = stringResource(R.string.night_vod_source_dubbed)
@@ -2294,3 +2300,21 @@ private fun NightPhoneDetailsError(onRetry: (() -> Unit)?, onExit: () -> Unit) {
         }
     }
 }
+
+
+private fun vodSourceBadgeColor(streamUrl: String): Color =
+    when (streamUrl.substringBefore("://", "").lowercase()) {
+        "mega" -> Color(0xFF38BDF8)
+        "gold" -> Color(0xFFFACC15)
+        "peliculaplay" -> Color(0xFFA78BFA)
+        "tvplay" -> Color(0xFF34D399)
+        "tvvio" -> Color(0xFF22D3EE)
+        "ntctv" -> Color(0xFFF59E0B)
+        "guirepo" -> Color(0xFF60A5FA)
+        "iracema" -> Color(0xFFF472B6)
+        "pobreflix" -> Color(0xFFFB923C)
+        "seriesflix" -> Color(0xFF818CF8)
+        "filmeflix" -> Color(0xFF2DD4BF)
+        "megafilmeshd1" -> Color(0xFFEF4444)
+        else -> Color(0xFF9FB0C8)
+    }
