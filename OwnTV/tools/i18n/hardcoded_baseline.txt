@@ -15,7 +15,7 @@
 5	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_$channelId
 4	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_${channel.id}
 2	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_launcher
-3	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	\0
+5	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	\0
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	%d:%02d
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	%d:%02d:%02d
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	skeleton
@@ -87,21 +87,8 @@
 1	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	epg_offset
 1	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_
 2	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	\0
-2	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	://
+1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	://
 2	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Direto
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Direto · $host
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Filmeflix
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Gold
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	GuiRepo
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Iracema
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Mega
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	MegafilmesHD1
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	NTCTV
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Peliculaplay
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Pobreflix
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Seriesflix
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	TVPlay
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	TVVio
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	filmeflix
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	gold
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	guirepo
@@ -118,7 +105,6 @@
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	seriesflix
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	tvplay
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	tvvio
-1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	www.
 1	app/src/main/java/tv/own/owntv/player/PlayerHudDialogs.kt	·
 2	app/src/main/java/tv/own/owntv/player/PlayerHudDialogs.kt	—
 1	app/src/main/java/tv/own/owntv/ui/components/ColorPicker.kt	#%06X
