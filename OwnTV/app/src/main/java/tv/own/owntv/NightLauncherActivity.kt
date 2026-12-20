@@ -1155,7 +1155,9 @@ private fun PhoneLauncher(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(recentSeries, key = { "phone-series-${it.id}" }) { series ->
                         Column(Modifier.width(110.dp).clickable {
-                            openPlayer(if (coverage.third) "series" else "sources")
+                            val act = context as? android.app.Activity
+                            if (act != null) act.openPlayerSeries(series)
+                            else openPlayer(if (coverage.third) "series" else "sources")
                         }) {
                             if (!series.posterUrl.isNullOrBlank()) {
                                 AsyncImage(
@@ -1261,6 +1263,23 @@ private fun android.app.Activity.openPlayerMovie(
             component = tv.own.owntv.core.brand.AppIconSwitcher.launchComponent(this@openPlayerMovie)
             data = tv.own.owntv.core.launcher.LauncherDeepLink.Movie(
                 sourceId = movie.sourceId, itemId = movie.id,
+            ).toUri()
+            putExtra(NightPrefs.EXTRA_OPEN_PLAYER, true)
+        })
+    }.onFailure {
+        android.widget.Toast.makeText(this, R.string.night_open_failed, android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+
+
+private fun android.app.Activity.openPlayerSeries(
+    series: tv.own.owntv.core.database.entity.SeriesEntity,
+) {
+    runCatching {
+        startActivity(Intent(Intent.ACTION_VIEW).apply {
+            component = tv.own.owntv.core.brand.AppIconSwitcher.launchComponent(this@openPlayerSeries)
+            data = tv.own.owntv.core.launcher.LauncherDeepLink.Episode(
+                seriesSourceId = series.sourceId, seriesItemId = series.id,
             ).toUri()
             putExtra(NightPrefs.EXTRA_OPEN_PLAYER, true)
         })

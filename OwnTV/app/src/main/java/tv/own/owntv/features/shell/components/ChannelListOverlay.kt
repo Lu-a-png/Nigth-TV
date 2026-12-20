@@ -400,7 +400,7 @@ fun PhoneChannelListOverlay(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(painterResource(R.drawable.ic_night_list), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(accent))
+                tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.LIST, accent, Modifier.size(24.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -423,7 +423,7 @@ fun PhoneChannelListOverlay(
                         .semantics { contentDescription = closeLabel },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Image(painterResource(R.drawable.ic_night_close), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(Color.White))
+                    tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.CLOSE, Color.White, Modifier.size(20.dp))
                 }
             }
             if (railItems.isNotEmpty()) {
@@ -483,7 +483,7 @@ fun PhoneChannelListOverlay(
                                 )
                             }
                             ChannelLogoTile(logoUrl = channel.displayLogoUrl, modifier = Modifier.size(52.dp), fill = Color.Transparent) {
-                                Image(painterResource(R.drawable.ic_night_tv), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(muted))
+                                tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.LIVE_TV, muted, Modifier.size(26.dp))
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
@@ -497,11 +497,11 @@ fun PhoneChannelListOverlay(
                                 }
                             }
                             if (channel.id in favoriteIds) {
-                                Image(painterResource(R.drawable.ic_night_heart), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(accent))
+                                tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.FAVORITE, accent, Modifier.size(18.dp), filled = true)
                                 Spacer(Modifier.width(8.dp))
                             }
                             if (playing) {
-                                Image(painterResource(R.drawable.ic_night_play), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(accent))
+                                tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.PLAY, accent, Modifier.size(18.dp), filled = true)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     stringResource(R.string.shell_now_playing),
