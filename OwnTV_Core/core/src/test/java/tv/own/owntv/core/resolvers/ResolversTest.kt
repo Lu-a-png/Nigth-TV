@@ -380,4 +380,53 @@ class ResolversTest {
             assertTrue(expected.message!!.contains("dublado indisponível"))
         }
     }
+
+    @Test
+    fun `peliculaplay filme e episodio resolvem pelo NEXT_DATA`() = runBlocking {
+        val media = "https://media-limit-xr8a2.peliculaplay.com/x/microframe-sd.m3u8?hdnts=exp=1999999999"
+        fun pagina(url: String) = """<script id="__NEXT_DATA__" type="application/json">
+            {"props":{"pageProps":{"mediaInfoList":[
+              {"currentDefinition":"GROOT_LD","mediaUrl":"https://media-limit-xr8a2.peliculaplay.com/x/ld.m3u8"},
+              {"currentDefinition":"GROOT_SD","mediaUrl":"$url"}
+            ]}}}</script>""".trimIndent()
+        val fake = FakeHttp { url ->
+            when {
+                url == "https://peliculaplay.com/pt/detail/movie/abc123" -> 200 to pagina(media)
+                url == "https://peliculaplay.com/pt/detail/drama/xyz789/3" -> 200 to pagina(media)
+                else -> 404 to ""
+            }
+        }
+        val resolver = PeliculaplayResolver(fake.client())
+        assertEquals(media, resolver.resolve("peliculaplay://movie/abc123"))
+        assertEquals(media, resolver.resolve("peliculaplay://drama/xyz789/3"))
+        // Cache: repetir o filme não busca de novo.
+        assertEquals(media, resolver.resolve("peliculaplay://movie/abc123"))
+        assertEquals(2, fake.requests.size)
+    }
+
+    @Test
+    fun `peliculaplay cai pro dominio reserva e falha limpo sem media`() = runBlocking {
+        val media = "https://media-limit-xr8a2.peliculaplay.com/x/microframe-sd.m3u8?hdnts=exp=1999999999"
+        val fake = FakeHttp { url ->
+            when {
+                url.startsWith("https://peliculaplay.com/") -> 403 to "blocked"
+                url == "https://ver.123pelicula.com/pt/detail/movie/abc123" ->
+                    200 to """<script id="__NEXT_DATA__" type="application/json">
+                        {"props":{"pageProps":{"mediaInfoList":[
+                          {"currentDefinition":"GROOT_SD","mediaUrl":"$media"}]}}}</script>""".trimIndent()
+                else -> 404 to ""
+            }
+        }
+        val resolver = PeliculaplayResolver(fake.client())
+        assertEquals(media, resolver.resolve("peliculaplay://movie/abc123"))
+
+        val semMedia = PeliculaplayResolver(FakeHttp { 200 to "<html>sem dados</html>" }.client())
+        try {
+            semMedia.resolve("peliculaplay://movie/abc123")
+            fail("sem mediaInfoList devia falhar limpo")
+        } catch (expected: IOException) {
+            assertTrue(expected.message!!.contains("não resolveu"))
+        }
+        assertNull(PeliculaplayResolver.parse("peliculaplay://movie/abc/2"))
+    }
 }

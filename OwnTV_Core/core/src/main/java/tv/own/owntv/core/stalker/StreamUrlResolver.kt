@@ -31,6 +31,8 @@ class StreamUrlResolver(
     private val pobreflixResolver: tv.own.owntv.core.resolvers.PobreflixResolver? = null,
     /** seriesflix:// — mesmo desenho do pobreflix, domínio irmão. */
     private val seriesflixResolver: tv.own.owntv.core.resolvers.PobreflixResolver? = null,
+    /** peliculaplay:// (página de detalhe → __NEXT_DATA__ → HLS); null em testes antigos. */
+    private val peliculaplayResolver: tv.own.owntv.core.resolvers.PeliculaplayResolver? = null,
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
     /** Whole-chain ceiling for one scheme resolve ([resolveScheme]); a test passes its own. */
@@ -68,7 +70,8 @@ class StreamUrlResolver(
             storedUrl.startsWith("gold://", ignoreCase = true) ||
             // domeflix mp4 is the primary path; embedplayer HLS is only the fallback.
             storedUrl.startsWith("megafilmeshd1://", ignoreCase = true) -> "mp4"
-        storedUrl.startsWith("filmeflix://", ignoreCase = true) -> "m3u8"
+        storedUrl.startsWith("filmeflix://", ignoreCase = true) ||
+            storedUrl.startsWith("peliculaplay://", ignoreCase = true) -> "m3u8"
         else -> null
     }
 
@@ -155,6 +158,10 @@ class StreamUrlResolver(
         storedUrl.startsWith("seriesflix://", ignoreCase = true) ->
             (seriesflixResolver
                 ?: throw java.io.IOException("seriesflix:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("peliculaplay://", ignoreCase = true) ->
+            (peliculaplayResolver
+                ?: throw java.io.IOException("peliculaplay:// sem resolvedor: $storedUrl"))
                 .resolve(storedUrl)
         else -> throw java.io.IOException("esquema sem resolvedor: $storedUrl")
     }
@@ -346,7 +353,7 @@ class StreamUrlResolver(
         /** Night1 resolver schemes; [isSchemeUrl] is the single gate every play path checks. */
         val SCHEMES = listOf(
             "mega://", "gold://", "filmeflix://", "megafilmeshd1://",
-            "pobreflix://", "seriesflix://",
+            "pobreflix://", "seriesflix://", "peliculaplay://",
         )
 
         /** A day of guide is a handful of pages; the cap only stops a portal that miscounts its totals. */

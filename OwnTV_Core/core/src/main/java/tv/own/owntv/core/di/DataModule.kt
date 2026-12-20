@@ -126,6 +126,7 @@ val dataModule = module {
     // Slug→id caches persist in filesDir; resolved URLs never leave memory.
     single { tv.own.owntv.core.resolvers.EmbedPlayerResolver(get()) }
     single { tv.own.owntv.core.resolvers.FilmeFlixResolver(get()) }
+    single { tv.own.owntv.core.resolvers.PeliculaplayResolver(get()) }
     single {
         tv.own.owntv.core.resolvers.MegaFilmesHd1Resolver(
             get(), get(),
@@ -154,6 +155,7 @@ val dataModule = module {
         tv.own.owntv.core.stalker.StreamUrlResolver(
             get(), get(), get(), get(), get(), get(),
             get(org.koin.core.qualifier.named("seriesflix")),
+            get(),
         )
     }
     // The portal's own guide — the only EPG a Stalker portal that publishes no XMLTV has.
