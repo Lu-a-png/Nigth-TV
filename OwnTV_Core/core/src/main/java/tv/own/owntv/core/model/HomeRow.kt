@@ -11,14 +11,16 @@ enum class HomeRow {
 
     /** Sports Hub: followed matches, drawn only while one is live or kicks off within the hour. */
     LIVE_SPORTS,
+
+    /** Newest films/series by release year, high on Home so the page is never half-empty. */
+    RECENT_MOVIES,
+    RECENT_SERIES,
     RECENT_CHANNELS,
     FAVORITE_CHANNELS,
     FAVORITE_MOVIES,
     FAVORITE_SERIES,
     CONTINUE_MOVIES,
-    CONTINUE_SERIES,
-    RECENT_MOVIES,
-    RECENT_SERIES;
+    CONTINUE_SERIES;
 
     val implemented: Boolean get() = true
 }
