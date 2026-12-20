@@ -122,9 +122,18 @@ class SourceRepository(
      * are keyed by content, not by a foreign key, so without this they outlived the playlist forever.
      */
     suspend fun deleteSource(source: SourceEntity) {
+        // Snapshot first: user-data rows key on volatile itemIds, so deleting the
+        // content without purging them orphans favorites/history/progress forever.
+        val snapshot = runCatching { userData.exportForSource(source.id) }.getOrNull()
         sourceDao.delete(source)
         runCatching { playbackQuirkDao.deleteBySource(source.id) }
         runCatching { playbackPrefsDao.deleteBySource(source.id) }
+        if (snapshot != null) {
+            relinkMutex.withLock {
+                runCatching { userData.relinkAfterSync(snapshot, purge = true) }
+                    .onFailure { Log.w(TAG, "userData purge after deleteSource failed sourceId=${source.id}", it) }
+            }
+        }
     }
 
     /**
@@ -135,11 +144,18 @@ class SourceRepository(
      * which assumes empty tables). Content before categories — same order the syncers clear in.
      */
     suspend fun clearSourceContent(sourceId: Long) {
+        val snapshot = runCatching { userData.exportForSource(sourceId) }.getOrNull()
         channelDao.clearSource(sourceId)
         movieDao.clearSource(sourceId)
         seriesDao.clearSource(sourceId) // seasons/episodes cascade
         listOf(tv.own.owntv.core.model.MediaType.LIVE, tv.own.owntv.core.model.MediaType.MOVIE, tv.own.owntv.core.model.MediaType.SERIES)
             .forEach { categoryDao.clear(sourceId, it) }
+        if (snapshot != null) {
+            relinkMutex.withLock {
+                runCatching { userData.relinkAfterSync(snapshot, purge = true) }
+                    .onFailure { Log.w(TAG, "userData purge after clearSourceContent failed sourceId=$sourceId", it) }
+            }
+        }
     }
 
     /**
@@ -165,6 +181,12 @@ class SourceRepository(
             .onSuccess { Log.i(TAG, "userData export sourceId=${source.id} rows=${it.length()} ${it.typeCounts()} ms=${SystemClock.elapsedRealtime() - snapshotStartedAt}") }
             .onFailure { Log.w(TAG, "userData export failed sourceId=${source.id} ms=${SystemClock.elapsedRealtime() - snapshotStartedAt}", it) }
             .getOrNull()
+        // No valid snapshot, no sync: clearing/renumbering ids without one orphans
+        // favorites/history/progress with no way back. Preserve everything and fail.
+        if (snapshot == null) {
+            Log.w(TAG, "sync aborted sourceId=${source.id}: user-data snapshot failed")
+            return SyncResult.Failed(SNAPSHOT_ABORT_MESSAGE)
+        }
         val coreStartedAt = SystemClock.elapsedRealtime()
         val (result, _) = syncManager.sync(source, onProgress, contentTypes, forcePrune)
         Log.i(TAG, "core sync sourceId=${source.id} result=${result.name()} ms=${SystemClock.elapsedRealtime() - coreStartedAt}")
@@ -180,8 +202,8 @@ class SourceRepository(
         // Serialized: parallel source syncs (startup refresh runs every source at once) must not
         // relink/purge against each other's mid-flight state.
         relinkMutex.withLock {
-            runCatching { userData.relinkAfterSync(snapshot ?: org.json.JSONArray(), purge = purge) }
-                .onSuccess { Log.i(TAG, "userData relink sourceId=${source.id} rows=${snapshot?.length() ?: 0} purge=$purge ms=${SystemClock.elapsedRealtime() - relinkStartedAt}") }
+            runCatching { userData.relinkAfterSync(snapshot, purge = purge) }
+                .onSuccess { Log.i(TAG, "userData relink sourceId=${source.id} rows=${snapshot.length()} purge=$purge ms=${SystemClock.elapsedRealtime() - relinkStartedAt}") }
                 .onFailure { Log.w(TAG, "userData relink failed sourceId=${source.id} ms=${SystemClock.elapsedRealtime() - relinkStartedAt}", it) }
         }
         // Episodes are fetched lazily on show-open, never by the syncer, so a resync would otherwise
@@ -211,6 +233,7 @@ class SourceRepository(
 
     private companion object {
         const val TAG = "SourceRepository"
+        const val SNAPSHOT_ABORT_MESSAGE = "user-data snapshot failed; sync aborted to preserve favorites/history/progress"
         /** Class-wide: SourceRepository is a Koin singleton, but keep the lock global regardless. */
         val relinkMutex = Mutex()
     }

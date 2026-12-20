@@ -4071,14 +4071,18 @@
 1	technical	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	Success
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	core sync sourceId=${source.id} result=${result.name()} ms=${SystemClock.elapsedRealtime() - coreStartedAt}
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	episode cache invalidate failed sourceId=${source.id}
+1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	sync aborted sourceId=${source.id}: user-data snapshot failed
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	sync wrapper end sourceId=${source.id} result=${result.name()} totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	sync wrapper start sourceId=${source.id} type=${source.type} contentTypes=$contentTypes
 1	technical	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	t
 1	technical	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	types=$counts
+1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	user-data snapshot failed; sync aborted to preserve favorites/history/progress
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	userData export failed sourceId=${source.id} ms=${SystemClock.elapsedRealtime() - snapshotStartedAt}
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	userData export sourceId=${source.id} rows=${it.length()} ${it.typeCounts()} ms=${SystemClock.elapsedRealtime() - snapshotStartedAt}
+1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	userData purge after clearSourceContent failed sourceId=$sourceId
+1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	userData purge after deleteSource failed sourceId=${source.id}
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	userData relink failed sourceId=${source.id} ms=${SystemClock.elapsedRealtime() - relinkStartedAt}
-1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	userData relink sourceId=${source.id} rows=${snapshot?.length() ?: 0} purge=$purge ms=${SystemClock.elapsedRealtime() - relinkStartedAt}
+1	log	core/src/main/java/tv/own/owntv/core/repository/SourceRepository.kt	userData relink sourceId=${source.id} rows=${snapshot.length()} purge=$purge ms=${SystemClock.elapsedRealtime() - relinkStartedAt}
 1	protocol	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	#EXTM3U
 1	protocol	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	Expired
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	SourceTester
@@ -6365,8 +6369,9 @@
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uVodResort.kt	M3uVodResort
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uVodResort.kt	m3uVodResort check failed
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uVodResort.kt	m3uVodResort sourceId=${source.id} — video files in Live TV, re-syncing
+1	log	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	Night1 arquivo falhou, prune do tipo pulado: ${url.substringAfterLast('/')} (${e.message})
 1	log	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	Night1 indice sourceId=${s.id} formato=${indice.formato} versao=${indice.versao}
-1	log	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	Night1 opcional ausente (404): ${url.substringAfterLast('/')}
+1	log	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	Night1 sync parcial sourceId=${s.id} tipos sem prune=$incomplete
 1	file-path	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	canais.txt
 1	technical	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	canais=${indice.canais} filmes=${indice.filmes} series=${indice.series}
 1	file-path	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	filmes-$letra.txt
