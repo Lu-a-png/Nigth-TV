@@ -38,21 +38,16 @@ fun vodSourceOrigin(streamUrl: String): String {
         "mega" -> "Mega"
         "gold" -> "Gold"
         "peliculaplay" -> "Peliculaplay"
-        "tvplay" -> "TVPlay"
-        "tvvio" -> "TVVio"
-        "ntctv" -> "NTCTV"
-        "guirepo" -> "GuiRepo"
+        "tvplay" -> "TV Play"
+        "tvvio" -> "TV Vio"
+        "ntctv" -> "NTC TV"
+        "guirepo" -> "Gui Repo"
         "iracema" -> "Iracema"
-        "pobreflix" -> "Pobreflix"
-        "seriesflix" -> "Seriesflix"
-        "filmeflix" -> "Filmeflix"
-        "megafilmeshd1" -> "MegafilmesHD1"
-        "http", "https" -> {
-            val host = streamUrl.substringAfter("://").substringBefore('/')
-                .substringBefore('?').substringAfterLast('@').substringBefore(':')
-                .lowercase().removePrefix("www.")
-            if (host.isBlank()) "Direto" else "Direto · $host"
-        }
+        "pobreflix" -> "Pobre Flix"
+        "seriesflix" -> "Series Flix"
+        "filmeflix" -> "Filme Flix"
+        "megafilmeshd1" -> "Mega Filmes HD1"
+        "http", "https" -> "Direto"
         "" -> "Direto"
         else -> scheme.replaceFirstChar { it.uppercase() }
     }

@@ -103,7 +103,7 @@ class VodSourcesTest {
         assertEquals("Seriesflix", vodSourceOrigin("seriesflix://1"))
         assertEquals("Filmeflix", vodSourceOrigin("filmeflix://1"))
         assertEquals("MegafilmesHD1", vodSourceOrigin("megafilmeshd1://1"))
-        assertEquals("Direto · cdn.exemplo.com", vodSourceOrigin("https://www.cdn.exemplo.com:8080/f.mp4?token=x"))
+        assertEquals("Direto", vodSourceOrigin("https://www.cdn.exemplo.com:8080/f.mp4?token=x"))
         assertEquals("Direto", vodSourceOrigin(""))
     }
 
