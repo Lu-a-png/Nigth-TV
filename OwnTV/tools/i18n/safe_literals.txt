@@ -154,8 +154,6 @@
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Lu-a-png/Nigth-TV
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Night TV
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Night TV Canais
-1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	OwnTVApp
-1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	default list seed failed
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
 1	protocol	app/src/main/java/tv/own/owntv/OwnTVApp.kt	night_auto_validate
