@@ -121,6 +121,7 @@ val appModule = module {
     // arguments for the same reason as the binding below.
     viewModel {
         SeriesViewModel(
+            appContext = get(),
             seriesDao = get(), catalogPriority = get(), categoryDao = get(), favoriteDao = get(),
             historyDao = get(), userDataWriter = get(), progressDao = get(), profileDao = get(),
             sourceDao = get(), seriesRepository = get(), settings = get(), customize = get(),

@@ -21,7 +21,76 @@ data class VodSourceOption(
     val streamUrl: String,
     val manifestType: String? = null,
     val isReserve: Boolean = false,
+    /** This is the source that last played successfully for this title/episode. */
+    val remembered: Boolean = false,
 )
+
+enum class VodSourceTestState { UNTESTED, TESTING, OK, FAILED }
+
+/**
+ * Short origin name for a stored source URL: the resolver scheme when there is
+ * one (Mega, Peliculaplay, TVPlay…), else the direct host. Never the full URL,
+ * so no token or panel path reaches the screen.
+ */
+fun vodSourceOrigin(streamUrl: String): String {
+    val scheme = streamUrl.substringBefore("://", "").lowercase()
+    return when (scheme) {
+        "mega" -> "Mega"
+        "gold" -> "Gold"
+        "peliculaplay" -> "Peliculaplay"
+        "tvplay" -> "TVPlay"
+        "tvvio" -> "TVVio"
+        "ntctv" -> "NTCTV"
+        "guirepo" -> "GuiRepo"
+        "iracema" -> "Iracema"
+        "pobreflix" -> "Pobreflix"
+        "seriesflix" -> "Seriesflix"
+        "filmeflix" -> "Filmeflix"
+        "megafilmeshd1" -> "MegafilmesHD1"
+        "http", "https" -> {
+            val host = streamUrl.substringAfter("://").substringBefore('/')
+                .substringBefore('?').substringAfterLast('@').substringBefore(':')
+                .lowercase().removePrefix("www.")
+            if (host.isBlank()) "Direto" else "Direto · $host"
+        }
+        "" -> "Direto"
+        else -> scheme.replaceFirstChar { it.uppercase() }
+    }
+}
+
+/** [rememberedUrl] first, the rest in their original order; unknown/absent = unchanged. */
+fun <T> vodRememberedFirst(sources: List<T>, rememberedUrl: String?, urlOf: (T) -> String): List<T> {
+    if (rememberedUrl.isNullOrBlank()) return sources
+    val index = sources.indexOfFirst { urlOf(it) == rememberedUrl }
+    if (index <= 0) return sources
+    return listOf(sources[index]) + sources.filterIndexed { i, _ -> i != index }
+}
+
+/**
+ * Verdict of one light source test: the scheme resolved (or was already a
+ * playable URL) and the endpoint answered 2xx/3xx/405, or a ranged GET proved
+ * bytes. Anything else — resolve failure, 4xx/5xx, no answer — is FAILED.
+ * Pure so the fake-resolver flow is unit-testable without network.
+ */
+fun vodSourceTestVerdict(resolvedUrl: String?, httpCode: Int?): VodSourceTestState = when {
+    resolvedUrl.isNullOrBlank() -> VodSourceTestState.FAILED
+    httpCode == null -> VodSourceTestState.FAILED
+    httpCode in 200..399 || httpCode == 405 -> VodSourceTestState.OK
+    else -> VodSourceTestState.FAILED
+}
+
+/** One source test with an injected resolver/probe (the real ones in the VMs, fakes in tests). */
+suspend fun vodTestSource(
+    storedUrl: String,
+    resolve: suspend (String) -> String?,
+    probe: suspend (String) -> Int?,
+): VodSourceTestState {
+    val resolved = runCatching { resolve(storedUrl) }.getOrNull()
+        ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+        ?: return VodSourceTestState.FAILED
+    val code = runCatching { probe(resolved) }.getOrNull()
+    return vodSourceTestVerdict(resolved, code)
+}
 
 enum class VodSourceAudio { DUBBED, SUBTITLED }
 
@@ -112,11 +181,11 @@ fun vodSourceLabel(option: VodSourceOption): String {
         )
     }
     val separator = stringResource(R.string.night_vod_source_separator)
-    return when {
-        option.isReserve && audio.isNotEmpty() ->
-            stringResource(R.string.night_vod_source_reserve) + separator + audio.joinToString(separator)
-        option.isReserve -> stringResource(R.string.night_vod_source_reserve)
-        audio.isNotEmpty() -> audio.joinToString(separator)
-        else -> stringResource(R.string.night_vod_source_main)
+    val parts = buildList {
+        if (option.isReserve) add(stringResource(R.string.night_vod_source_reserve))
+        add(vodSourceOrigin(option.streamUrl))
+        addAll(audio)
+        if (option.remembered) add(stringResource(R.string.night_vod_source_worked))
     }
+    return parts.joinToString(separator)
 }

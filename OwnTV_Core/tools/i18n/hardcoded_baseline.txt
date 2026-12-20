@@ -178,6 +178,9 @@
 1	core/src/main/java/tv/own/owntv/core/network/DnsConfig.kt	https://dns.google/dns-query
 1	core/src/main/java/tv/own/owntv/core/network/DnsConfig.kt	https://dns.quad9.net/dns-query
 1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36
+1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	cdn11embed.xyz
+1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	multtv.tv.br
+1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	ntcstudios.com.br
 1	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	descricao
 1	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	descrição
 1	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	sinopse
@@ -188,6 +191,53 @@
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	user_output_formats
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	10
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	5
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	(?i)^guirepo://([a-z0-9][a-z0-9_-]*)$
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo sem stream para $id
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo://
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo:// inválido: $url
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	guirepo://$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	http
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	https://guirepo-tv-addon.guirepo.workers.dev/stream/channel/grtv:ch:$id.json
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	streams
+1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	(?i)^iracema://([0-9]+)$
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	http
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	https://iracemaflix-addon.eu.cc/stream/tv/xtream-tv-source-clbtw-$id.json
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	iracema sem stream para $id
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	iracema://
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	iracema:// inválido: $url
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	iracema://$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	streams
+1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	(?i)^ntctv://([a-z0-9][a-z0-9_-]*)$
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	http
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	https://ntcstudios.com.br/ntctv/stream/tv/$id.json
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	ntctv sem stream para $id
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	ntctv://
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	ntctv:// inválido: $url
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	ntctv://$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	streams
+1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	$BASE/stream/tv/tvplay:$id.json
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	(?i)^tvplay://([a-z0-9][a-z0-9-]*)$
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	http
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	https://c69e439124f3-tvplay.baby-beamup.club/c-eyJsaXZlZ2lybHMiOmZhbHNlfQ
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	streams
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	tvplay sem stream para $id
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	tvplay://
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	tvplay:// inválido: $tvplayUrl
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	tvplay://$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	$BASE/stream/tv/ec:$id.json
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	(?i)^tvvio://([a-z0-9][a-z0-9_-]*)$
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	http
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	https://tvvio.megaembed-frost.workers.dev
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	streams
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	tvvio sem stream para $id
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	tvvio://
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	tvvio:// inválido: $tvvioUrl
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	tvvio://$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	url
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	auto_frame_rate_reset_416
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	dns_doh_url
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	dns_enabled
@@ -224,9 +274,19 @@
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	archive guide lookup failed ch=$channelRemoteId
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/$programmeId.mpg
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/${channelRemoteId}_${startMs / 1000}_$durationS.mpg
+3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	guirepo://
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	guirepo:// sem resolvedor: $storedUrl
+3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	iracema://
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	iracema:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mega:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mp4
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	no archive programme id for ch=$channelRemoteId — trying the legacy cmd
+3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	ntctv://
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	ntctv:// sem resolvedor: $storedUrl
+3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvplay://
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvplay:// sem resolvedor: $storedUrl
+3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvvio://
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvvio:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	yyyy-MM-dd
 1	core/src/main/java/tv/own/owntv/core/storage/DocumentVolumes.kt	primary
 1	core/src/main/java/tv/own/owntv/core/storage/MediaFolders.kt	/document/

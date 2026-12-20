@@ -429,4 +429,152 @@ class ResolversTest {
         }
         assertNull(PeliculaplayResolver.parse("peliculaplay://movie/abc/2"))
     }
+
+    // --- tvplay:// ---------------------------------------------------------
+
+    @Test
+    fun `tvplay resolve fresco e ignora item de apoio`() = runBlocking {
+        val media = "https://d1-abc.cdn11embed.xyz/hbo/index.m3u8"
+        val fake = FakeHttp { url ->
+            if (url.endsWith("/stream/tv/tvplay:hbo.json")) {
+                200 to """{"streams":[
+                  {"name":"TVPlay (direto)","url":"$media",
+                   "behaviorHints":{"proxyHeaders":{"request":{"User-Agent":"Chrome","Referer":"https://x.playerembcanais.com/hbo/"}}}},
+                  {"name":"TVPlay","externalUrl":"https://livepix.gg/exemplo"}
+                ],"cacheMaxAge":30}"""
+            } else {
+                404 to ""
+            }
+        }
+        val resolver = TvPlayResolver(fake.client())
+        assertEquals(media, resolver.resolve("tvplay://hbo"))
+        // Sem cache: endereço gira ~30 s, repetir busca de novo.
+        assertEquals(media, resolver.resolve("tvplay://hbo"))
+        assertEquals(2, fake.requests.size)
+        assertEquals("hbo", TvPlayResolver.parse("tvplay://HBO"))
+        assertEquals("amazon-prime-02", TvPlayResolver.parse("tvplay://amazon-prime-02"))
+        assertNull(TvPlayResolver.parse("tvplay://hbo/extra"))
+        assertNull(TvPlayResolver.parse("tvplay://"))
+    }
+
+    @Test
+    fun `tvplay sem stream falha limpo`() = runBlocking {
+        val resolver = TvPlayResolver(FakeHttp { 200 to """{"streams":[]}""" }.client())
+        try {
+            resolver.resolve("tvplay://hbo")
+            fail("sem stream devia falhar limpo")
+        } catch (expected: IOException) {
+            assertTrue(expected.message!!.contains("não resolveu"))
+        }
+    }
+
+    // --- tvvio:// ----------------------------------------------------------
+
+    @Test
+    fun `tvvio resolve fresco e ignora item de apoio`() = runBlocking {
+        val media = "https://c69e439124f3-tvvio.baby-beamup.club/hls/ae.m3u8?exp=1&sig=abc"
+        val fake = FakeHttp { url ->
+            if (url.endsWith("/stream/tv/ec:ae.json")) {
+                200 to """{"streams":[
+                  {"title":"AE (relay)","url":"$media"},
+                  {"name":"Tvvio","externalUrl":"https://livepix.gg/exemplo"}
+                ]}"""
+            } else {
+                404 to ""
+            }
+        }
+        val resolver = TvVioResolver(fake.client())
+        assertEquals(media, resolver.resolve("tvvio://ae"))
+        // Sem cache: assinatura gira, repetir busca de novo.
+        assertEquals(media, resolver.resolve("tvvio://ae"))
+        assertEquals(2, fake.requests.size)
+        assertEquals("ae", TvVioResolver.parse("tvvio://AE"))
+        assertEquals("24h_chaves", TvVioResolver.parse("tvvio://24h_chaves"))
+        assertNull(TvVioResolver.parse("tvvio://ae/extra"))
+        assertNull(TvVioResolver.parse("tvvio://"))
+    }
+
+    @Test
+    fun `tvvio sem stream falha limpo`() = runBlocking {
+        val resolver = TvVioResolver(FakeHttp { 200 to """{"streams":[]}""" }.client())
+        try {
+            resolver.resolve("tvvio://ae")
+            fail("sem stream devia falhar limpo")
+        } catch (expected: IOException) {
+            assertTrue(expected.message!!.contains("não resolveu"))
+        }
+    }
+
+    // --- ntctv:// / guirepo:// / iracema:// --------------------------------
+
+    @Test
+    fun `ntctv resolve fresco`() = runBlocking {
+        val media = "https://ntcstudios.com.br/ntctv/play/live/ntctv-br-band-fhd.m3u8?s=1"
+        val fake = FakeHttp { url ->
+            if (url.endsWith("/ntctv/stream/tv/ntctv-br-band-fhd.json")) {
+                200 to """{"streams":[{"url":"$media"}]}"""
+            } else 404 to ""
+        }
+        val resolver = NtcTvResolver(fake.client())
+        assertEquals(media, resolver.resolve("ntctv://ntctv-br-band-fhd"))
+        assertEquals(media, resolver.resolve("ntctv://ntctv-br-band-fhd"))
+        assertEquals(2, fake.requests.size)
+        assertEquals("ntctv-br-band-fhd", NtcTvResolver.parse("ntctv://NTCTV-BR-BAND-FHD"))
+        assertNull(NtcTvResolver.parse("ntctv://a/b"))
+        assertNull(NtcTvResolver.parse("ntctv://"))
+    }
+
+    @Test
+    fun `guirepo resolve fresco e ignora item de apoio`() = runBlocking {
+        val media = "https://vipwaytvcdn.multtv.tv.br:5444/band/index.m3u8"
+        val fake = FakeHttp { url ->
+            if (url.endsWith("/stream/channel/grtv:ch:band.json")) {
+                200 to """{"streams":[
+                  {"name":"TV a Cabo","url":"$media"},
+                  {"name":"Apoio","externalUrl":"https://exemplo.invalid"}
+                ]}"""
+            } else 404 to ""
+        }
+        val resolver = GuiRepoResolver(fake.client())
+        assertEquals(media, resolver.resolve("guirepo://band"))
+        assertEquals(media, resolver.resolve("guirepo://band"))
+        assertEquals(2, fake.requests.size)
+        assertEquals("band-ba", GuiRepoResolver.parse("guirepo://BAND-BA"))
+        assertNull(GuiRepoResolver.parse("guirepo://band/extra"))
+        assertNull(GuiRepoResolver.parse("guirepo://"))
+    }
+
+    @Test
+    fun `iracema resolve fresco so pelo numero`() = runBlocking {
+        val media = "https://painel.exemplo.invalid/live/canal.m3u8"
+        val fake = FakeHttp { url ->
+            if (url.endsWith("/stream/tv/xtream-tv-source-clbtw-71764.json")) {
+                200 to """{"streams":[{"url":"$media"}]}"""
+            } else 404 to ""
+        }
+        val resolver = IracemaResolver(fake.client())
+        assertEquals(media, resolver.resolve("iracema://71764"))
+        assertEquals(media, resolver.resolve("iracema://71764"))
+        assertEquals(2, fake.requests.size)
+        assertEquals("71764", IracemaResolver.parse("iracema://71764"))
+        assertNull(IracemaResolver.parse("iracema://abc"))
+        assertNull(IracemaResolver.parse("iracema://"))
+    }
+
+    @Test
+    fun `ntctv guirepo iracema sem stream falha limpo`() = runBlocking {
+        val empty = FakeHttp { 200 to """{"streams":[]}""" }.client()
+        for (resolve in listOf<suspend () -> String>(
+            { NtcTvResolver(empty).resolve("ntctv://ntctv-br-band-fhd") },
+            { GuiRepoResolver(empty).resolve("guirepo://band") },
+            { IracemaResolver(empty).resolve("iracema://71764") },
+        )) {
+            try {
+                resolve()
+                fail("sem stream devia falhar limpo")
+            } catch (expected: IOException) {
+                assertTrue(expected.message!!.contains("não resolveu"))
+            }
+        }
+    }
 }

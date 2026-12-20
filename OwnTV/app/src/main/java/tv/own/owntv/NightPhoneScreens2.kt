@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,12 +32,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1559,14 +1565,20 @@ internal fun NightPhoneMediaDetails(
     sourceLabel: String?,
     sources: List<tv.own.owntv.features.shell.components.VodSourceOption> = emptyList(),
     onPlaySource: ((Int) -> Unit)? = null,
+    onTestSources: (suspend (List<Int>, (Int, tv.own.owntv.features.shell.components.VodSourceTestState) -> Unit) -> Unit)? = null,
+    onRememberedSourceFailed: ((Int) -> Unit)? = null,
+    progressPositionMs: Long = 0,
+    progressDurationMs: Long = 0,
+    onWatchFromStart: (() -> Unit)? = null,
+    loading: Boolean = false,
+    loadError: Boolean = false,
+    onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     BackHandler { onExit() }
-    // Layout pedido pelo dono (2026-12-19): backdrop, pôster + título limpo (sem o
-    // [id] da lista), gêneros ao lado do título, Assistir + coração, Fontes com
-    // contagem e abas Dublado/Legendado, Fonte 1..N com a primeira Recomendada,
-    // Sinopse com Ler mais. Áudio não declarado não é inventado: cai na aba
-    // "Outras", que só aparece quando existe fonte assim.
+    // Especificação do dono (2026-12-20): cores locais desta tela, backdrop 210dp,
+    // pôster sobreposto, Continuar com progresso real, Fontes com abas/teste/selo,
+    // sinopse 4 linhas, elenco só com dados. Áudio não declarado cai em "Outras".
     var sinopseAberta by rememberSaveable(details.title) { mutableStateOf(false) }
     val tituloLimpo = remember(details.title) {
         details.title.replace(Regex("""\s*\[\d+]\s*$"""), "").trim()
@@ -1599,261 +1611,687 @@ internal fun NightPhoneMediaDetails(
             },
         )
     }
-    Box(modifier.fillMaxSize().background(P2Bg)) {
-        Column(
-            Modifier.fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
-        ) {
-            val hero = details.backdropUrl?.takeIf { it.isNotBlank() }
-            if (hero != null) {
-                Box {
-                    AsyncImage(
-                        model = hero, contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-                    )
+    var testStates by remember(sources) {
+        mutableStateOf<Map<Int, tv.own.owntv.features.shell.components.VodSourceTestState>>(emptyMap())
+    }
+    var testing by remember(sources) { mutableStateOf(false) }
+    val testScope = rememberCoroutineScope()
+    var testJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { testJob?.cancel() }
+    }
+    val daAba = when (aba) {
+        0 -> dubladas
+        1 -> legendadas
+        else -> outras
+    }
+    val hasProgress = progressPositionMs > 0 && progressDurationMs > 0 &&
+        progressPositionMs < progressDurationMs
+    val watchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (!loading && !loadError) runCatching { watchFocus.requestFocus() }
+    }
+    Box(modifier.fillMaxSize().background(DetailBg)) {
+        when {
+            loading -> NightPhoneDetailsSkeleton()
+            loadError -> NightPhoneDetailsError(onRetry = onRetry, onExit = onExit)
+            else -> Column(
+                Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    // Espaço pra barra inferior flutuante não cobrir o fim.
+                    .padding(bottom = 110.dp),
+            ) {
+                Box(Modifier.fillMaxWidth().height(210.dp)) {
+                    val hero = details.backdropUrl?.takeIf { it.isNotBlank() }
+                    if (hero != null) {
+                        AsyncImage(
+                            model = hero, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                     Box(
-                        Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                            .background(
-                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    0.45f to Color.Transparent,
-                                    1f to P2Bg,
-                                ),
+                        Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0.35f to Color.Transparent,
+                                1f to DetailBg,
                             ),
+                        ),
                     )
                 }
-            } else {
-                Spacer(Modifier.height(56.dp))
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                P2Poster(details.posterUrl, R.drawable.ic_night_movies, width = 112, height = 168)
-                Column(Modifier.weight(1f)) {
-                    if (!details.subtitle.isNullOrBlank()) {
-                        androidx.tv.material3.Text(
-                            details.subtitle, color = P2Accent, fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                    }
-                    androidx.tv.material3.Text(
-                        tituloLimpo, color = Color.White, fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    )
-                    if (details.metaLine.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        androidx.tv.material3.Text(
-                            details.metaLine, color = P2Muted, fontSize = 14.sp,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (details.genres.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        androidx.compose.foundation.layout.FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            details.genres.distinct().forEach { genre ->
-                                P2Chip(genre, selected = false, enabled = false) {}
-                            }
-                        }
-                    }
-                    if (!sourceLabel.isNullOrBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        androidx.tv.material3.Text(
-                            stringResource(R.string.night_phone_source, sourceLabel),
-                            color = P2Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (onWatch != null) {
-                    Box(Modifier.weight(1f)) {
-                        P2WatchButton(stringResource(watchLabelRes)) { onWatch() }
-                    }
-                }
-                if (isFavorite != null && onToggleFavorite != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        .offset(y = (-72).dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     Box(
-                        Modifier.size(52.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(if (isFavorite) P2Accent.copy(alpha = 0.22f) else P2Card)
-                            .clickable { onToggleFavorite() },
+                        Modifier.width(112.dp).height(168.dp)
+                            .clip(RoundedCornerShape(14.dp)).background(DetailSurface),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Image(
-                            painterResource(R.drawable.ic_night_heart), null, Modifier.size(22.dp),
-                            colorFilter = ColorFilter.tint(if (isFavorite) P2Accent else Color.White),
-                        )
-                    }
-                }
-            }
-            if (sources.isNotEmpty() && onPlaySource != null) {
-                Spacer(Modifier.height(22.dp))
-                Column(
-                    Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        androidx.tv.material3.Text(
-                            stringResource(R.string.night_vod_sources),
-                            color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
-                        )
-                        androidx.tv.material3.Text(
-                            stringResource(R.string.night_vod_sources_available, sources.size),
-                            color = P2Muted, fontSize = 13.sp,
-                        )
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
-                            .background(P2Card).padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        val abas = listOf(
-                            0 to (R.string.night_vod_source_dubbed to dubladas.size),
-                            1 to (R.string.night_vod_source_subtitled to legendadas.size),
-                        ) + if (outras.isNotEmpty()) {
-                            listOf(2 to (R.string.night_vod_sources_others to outras.size))
+                        val poster = details.posterUrl?.takeIf { it.isNotBlank() }
+                        if (poster != null) {
+                            AsyncImage(
+                                model = poster, contentDescription = null,
+                                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                            )
                         } else {
-                            emptyList()
-                        }
-                        abas.forEach { (indice, rotulo) ->
-                            val selecionada = aba == indice
-                            Box(
-                                Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
-                                    .background(if (selecionada) P2Accent else Color.Transparent)
-                                    .clickable { aba = indice }
-                                    .padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                androidx.tv.material3.Text(
-                                    stringResource(R.string.night_vod_sources_tab, stringResource(rotulo.first), rotulo.second),
-                                    color = if (selecionada) Color(0xFF08111F) else Color.White,
-                                    fontSize = 14.sp,
-                                    fontWeight = if (selecionada) FontWeight.Bold else FontWeight.Normal,
-                                    maxLines = 1,
-                                )
-                            }
+                            Image(
+                                painterResource(R.drawable.ic_night_movies), null,
+                                Modifier.size(28.dp), colorFilter = ColorFilter.tint(DetailMuted),
+                            )
                         }
                     }
-                    val daAba = when (aba) {
-                        0 -> dubladas
-                        1 -> legendadas
-                        else -> outras
-                    }
-                    daAba.forEachIndexed { posicao, fonte ->
-                        val recomendada = posicao == 0
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                                .background(P2Card)
-                                .then(
-                                    if (recomendada) {
-                                        Modifier.border(1.dp, P2Accent, RoundedCornerShape(16.dp))
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .clickable { onPlaySource(fonte.index) }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                        ) {
-                            Box(
-                                Modifier.size(40.dp)
-                                    .clip(androidx.compose.foundation.shape.CircleShape)
-                                    .background(if (recomendada) P2Accent else Color.White.copy(alpha = 0.10f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                tv.own.owntv.ui.components.OwnTVIcon(
-                                    tv.own.owntv.ui.components.OwnTVIcon.PLAY,
-                                    if (recomendada) Color(0xFF08111F) else P2Accent,
-                                    Modifier.size(18.dp), filled = true,
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f).padding(top = 76.dp)) {
+                        if (!details.subtitle.isNullOrBlank()) {
                             androidx.tv.material3.Text(
-                                stringResource(R.string.night_vod_source_numbered, posicao + 1),
-                                color = Color.White, fontSize = 16.sp,
+                                details.subtitle, color = DetailAccent, fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
                             )
-                            if (recomendada) {
-                                Box(
-                                    Modifier.clip(RoundedCornerShape(999.dp)).background(P2Accent)
-                                        .padding(horizontal = 12.dp, vertical = 5.dp),
-                                ) {
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        androidx.tv.material3.Text(
+                            tituloLimpo, color = DetailText, fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val yearLine = details.yearLine.ifBlank { details.metaLine }
+                        if (yearLine.isNotBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            androidx.tv.material3.Text(
+                                yearLine, color = DetailMuted, fontSize = 14.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (details.durationLine.isNotBlank()) {
+                            Spacer(Modifier.height(2.dp))
+                            androidx.tv.material3.Text(
+                                details.durationLine, color = DetailMuted, fontSize = 14.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (details.genres.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            androidx.compose.foundation.layout.FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                details.genres.distinct().take(3).forEach { genre ->
+                                    Box(
+                                        Modifier.clip(RoundedCornerShape(999.dp))
+                                            .background(DetailSurface)
+                                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    ) {
+                                        androidx.tv.material3.Text(
+                                            genre, color = DetailText, fontSize = 13.sp, maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (!sourceLabel.isNullOrBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.night_phone_source, sourceLabel),
+                                color = DetailMuted, fontSize = 13.sp, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                Column(Modifier.offset(y = (-56).dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (onWatch != null) {
+                            Box(
+                                Modifier.weight(1f).height(52.dp)
+                                    .clip(RoundedCornerShape(999.dp)).background(DetailAccent)
+                                    .focusRequester(watchFocus)
+                                    .clickable { onWatch() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    tv.own.owntv.ui.components.OwnTVIcon(
+                                        tv.own.owntv.ui.components.OwnTVIcon.PLAY,
+                                        DetailOnAccent, Modifier.size(18.dp), filled = true,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
                                     androidx.tv.material3.Text(
-                                        stringResource(R.string.night_vod_source_recommended),
-                                        color = Color(0xFF08111F), fontSize = 12.sp,
+                                        stringResource(
+                                            if (hasProgress) R.string.night_phone_continue_tab
+                                            else watchLabelRes,
+                                        ),
+                                        color = DetailOnAccent, fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold, maxLines = 1,
                                     )
+                                }
+                            }
+                        }
+                        if (isFavorite != null && onToggleFavorite != null) {
+                            val favLabel = stringResource(R.string.night_phone_favorite)
+                            Box(
+                                Modifier.size(52.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(if (isFavorite) DetailAccent.copy(alpha = 0.22f) else DetailSurface)
+                                    .clickable(onClickLabel = favLabel) { onToggleFavorite() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Image(
+                                    painterResource(R.drawable.ic_night_heart), favLabel,
+                                    Modifier.size(22.dp),
+                                    colorFilter = ColorFilter.tint(
+                                        if (isFavorite) DetailAccent else DetailText,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                    if (hasProgress) {
+                        Spacer(Modifier.height(12.dp))
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                            Box(
+                                Modifier.fillMaxWidth().height(4.dp)
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .background(Color.White.copy(alpha = 0.18f)),
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth(
+                                        (progressPositionMs.toFloat() / progressDurationMs)
+                                            .coerceIn(0f, 1f),
+                                    ).height(4.dp).background(DetailAccent),
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.tv.material3.Text(
+                                    stringResource(
+                                        R.string.night_phone_progress_of,
+                                        detailTimeText(progressPositionMs),
+                                        detailTimeText(progressDurationMs),
+                                    ),
+                                    color = DetailMuted, fontSize = 13.sp,
+                                )
+                                if (onWatchFromStart != null) {
+                                    androidx.tv.material3.Text(
+                                        stringResource(R.string.night_phone_watch_from_start),
+                                        color = DetailAccent, fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .clickable { onWatchFromStart() }
+                                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (onPlaySource != null) {
+                        Spacer(Modifier.height(22.dp))
+                        Column(
+                            Modifier.padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.tv.material3.Text(
+                                    stringResource(R.string.night_vod_sources),
+                                    color = DetailText, fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                if (onTestSources != null && daAba.isNotEmpty()) {
+                                    Box(
+                                        Modifier.height(36.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .border(1.dp, DetailAccent, RoundedCornerShape(999.dp))
+                                            .clickable(enabled = !testing) {
+                                                testing = true
+                                                val indices = daAba.map { it.index }
+                                                testStates = testStates + indices.associateWith {
+                                                    tv.own.owntv.features.shell.components.VodSourceTestState.TESTING
+                                                }
+                                                testJob = testScope.launch {
+                                                    runCatching {
+                                                        onTestSources(indices) { index, state ->
+                                                            testStates = testStates + (index to state)
+                                                            if (state ==
+                                                                tv.own.owntv.features.shell.components.VodSourceTestState.FAILED &&
+                                                                sources.getOrNull(index)?.remembered == true
+                                                            ) {
+                                                                onRememberedSourceFailed?.invoke(index)
+                                                            }
+                                                        }
+                                                    }
+                                                    testing = false
+                                                }
+                                            }
+                                            .padding(horizontal = 16.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        androidx.tv.material3.Text(
+                                            stringResource(
+                                                if (testing) R.string.night_vod_source_testing
+                                                else R.string.night_vod_sources_test,
+                                            ),
+                                            color = DetailAccent, fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold, maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
+                                    .background(DetailSurface).padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                val abas = listOf(
+                                    0 to (R.string.night_vod_source_dubbed to dubladas.size),
+                                    1 to (R.string.night_vod_source_subtitled to legendadas.size),
+                                    2 to (R.string.night_vod_sources_others to outras.size),
+                                )
+                                abas.forEach { (indice, rotulo) ->
+                                    val selecionada = aba == indice
+                                    Box(
+                                        Modifier.weight(1f).heightIn(min = 48.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(if (selecionada) DetailAccent else Color.Transparent)
+                                            .clickable { aba = indice },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        androidx.tv.material3.Text(
+                                            stringResource(
+                                                R.string.night_vod_sources_tab,
+                                                stringResource(rotulo.first), rotulo.second,
+                                            ),
+                                            color = if (selecionada) DetailOnAccent else DetailText,
+                                            fontSize = 14.sp,
+                                            fontWeight = if (selecionada) FontWeight.Bold else FontWeight.Normal,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                            if (daAba.isEmpty()) {
+                                Column(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                        .background(DetailSurface).padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    androidx.tv.material3.Text(
+                                        stringResource(R.string.night_phone_no_sources),
+                                        color = DetailMuted, fontSize = 14.sp,
+                                    )
+                                    if (onRetry != null) {
+                                        androidx.tv.material3.Text(
+                                            stringResource(R.string.night_phone_try_again),
+                                            color = DetailAccent, fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.clickable { onRetry() }
+                                                .padding(vertical = 10.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            daAba.forEachIndexed { posicao, fonte ->
+                                val worked = fonte.value.remembered &&
+                                    testStates[fonte.index] !=
+                                    tv.own.owntv.features.shell.components.VodSourceTestState.FAILED
+                                val recomendada = posicao == 0
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(DetailSurface)
+                                        .then(
+                                            if (worked || recomendada) {
+                                                Modifier.border(1.dp, DetailAccent, RoundedCornerShape(16.dp))
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .clickable { onPlaySource(fonte.index) }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                ) {
+                                    Box(
+                                        Modifier.size(40.dp)
+                                            .clip(androidx.compose.foundation.shape.CircleShape)
+                                            .background(
+                                                if (recomendada) DetailAccent
+                                                else Color.White.copy(alpha = 0.10f),
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        tv.own.owntv.ui.components.OwnTVIcon(
+                                            tv.own.owntv.ui.components.OwnTVIcon.PLAY,
+                                            if (recomendada) DetailOnAccent else DetailAccent,
+                                            Modifier.size(18.dp), filled = true,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        androidx.tv.material3.Text(
+                                            stringResource(R.string.night_vod_source_numbered, posicao + 1) +
+                                                " · " + tv.own.owntv.features.shell.components
+                                                .vodSourceOrigin(fonte.value.streamUrl) +
+                                                tv.own.owntv.features.shell.components
+                                                .vodSourceLabelParts(fonte.value).audio
+                                                .joinToString("") { audio ->
+                                                    " · " + stringResource(
+                                                        when (audio) {
+                                                            tv.own.owntv.features.shell.components.VodSourceAudio.DUBBED ->
+                                                                R.string.night_vod_source_dubbed
+                                                            tv.own.owntv.features.shell.components.VodSourceAudio.SUBTITLED ->
+                                                                R.string.night_vod_source_subtitled
+                                                        },
+                                                    )
+                                                },
+                                            color = DetailText, fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold, maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (worked || recomendada) {
+                                            Spacer(Modifier.height(4.dp))
+                                            Box(
+                                                Modifier.clip(RoundedCornerShape(999.dp))
+                                                    .background(DetailAccent)
+                                                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                                            ) {
+                                                androidx.tv.material3.Text(
+                                                    stringResource(
+                                                        if (worked) R.string.night_vod_source_worked
+                                                        else R.string.night_vod_source_recommended,
+                                                    ),
+                                                    color = DetailOnAccent, fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold, maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    val state = testStates[fonte.index]
+                                    if (state != null &&
+                                        state != tv.own.owntv.features.shell.components.VodSourceTestState.UNTESTED
+                                    ) {
+                                        Spacer(Modifier.width(8.dp))
+                                        val (labelRes, fg, bg) = when (state) {
+                                            tv.own.owntv.features.shell.components.VodSourceTestState.OK ->
+                                                Triple(R.string.night_vod_source_test_ok, DetailOk, DetailOkBg)
+                                            tv.own.owntv.features.shell.components.VodSourceTestState.FAILED ->
+                                                Triple(R.string.night_vod_source_test_failed, DetailFail, DetailFailBg)
+                                            else ->
+                                                Triple(R.string.night_vod_source_testing, DetailTesting, DetailTestingBg)
+                                        }
+                                        Box(
+                                            Modifier.clip(RoundedCornerShape(999.dp))
+                                                .background(bg)
+                                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                                        ) {
+                                            androidx.tv.material3.Text(
+                                                stringResource(labelRes), color = fg,
+                                                fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (!details.plot.isNullOrBlank()) {
+                        Spacer(Modifier.height(22.dp))
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.night_phone_synopsis),
+                                color = DetailText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            androidx.tv.material3.Text(
+                                details.plot, color = DetailText.copy(alpha = 0.88f),
+                                fontSize = 15.sp,
+                                maxLines = if (sinopseAberta) Int.MAX_VALUE else 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            androidx.tv.material3.Text(
+                                stringResource(
+                                    if (sinopseAberta) R.string.night_phone_read_less
+                                    else R.string.night_phone_read_more,
+                                ),
+                                color = DetailAccent, fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { sinopseAberta = !sinopseAberta }
+                                    .padding(vertical = 12.dp),
+                            )
+                        }
+                    }
+                    if (details.cast.isNotEmpty()) {
+                        Spacer(Modifier.height(18.dp))
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.content_media_cast),
+                                color = DetailText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                details.cast.take(4).forEach { member ->
+                                    Column(
+                                        Modifier.width(72.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        val photo = tv.own.owntv.core.metadata.MetadataImages
+                                            .profile(member.profilePath)
+                                        Box(
+                                            Modifier.size(56.dp)
+                                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                                .background(DetailSurface),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (photo != null) {
+                                                AsyncImage(
+                                                    model = photo, contentDescription = null,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            } else {
+                                                androidx.tv.material3.Text(
+                                                    member.name.split(' ')
+                                                        .mapNotNull { it.firstOrNull() }
+                                                        .take(2).joinToString("").uppercase(),
+                                                    color = DetailMuted, fontSize = 16.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(6.dp))
+                                        androidx.tv.material3.Text(
+                                            member.name, color = DetailMuted, fontSize = 12.sp,
+                                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-            if (!details.plot.isNullOrBlank()) {
-                Spacer(Modifier.height(22.dp))
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    androidx.tv.material3.Text(
-                        stringResource(R.string.night_phone_synopsis),
-                        color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    androidx.tv.material3.Text(
-                        details.plot, color = Color.White.copy(alpha = 0.88f), fontSize = 15.sp,
-                        maxLines = if (sinopseAberta) Int.MAX_VALUE else 5,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    androidx.tv.material3.Text(
-                        stringResource(
-                            if (sinopseAberta) R.string.night_phone_read_less else R.string.night_phone_read_more,
-                        ),
-                        color = P2Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { sinopseAberta = !sinopseAberta }
-                            .padding(vertical = 4.dp),
-                    )
-                }
-            }
-            if (details.cast.isNotEmpty()) {
-                Spacer(Modifier.height(18.dp))
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    androidx.tv.material3.Text(
-                        stringResource(R.string.content_media_cast),
-                        color = P2Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    // Names only: no cast photos to download/decode on a weak phone.
-                    androidx.tv.material3.Text(
-                        details.cast.joinToString(", ") { it.name },
-                        color = P2Muted, fontSize = 13.sp,
-                    )
-                }
-            }
         }
+        val closeLabel = stringResource(R.string.night_phone_close)
         Box(
             Modifier.align(Alignment.TopEnd).padding(16.dp).size(44.dp)
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .background(Color.Black.copy(alpha = 0.45f))
-                .clickable { onExit() },
+                .clickable(onClickLabel = closeLabel) { onExit() },
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                painterResource(R.drawable.ic_night_close), null, Modifier.size(22.dp),
-                colorFilter = ColorFilter.tint(Color.White),
+                painterResource(R.drawable.ic_night_close), closeLabel, Modifier.size(22.dp),
+                colorFilter = ColorFilter.tint(DetailText),
+            )
+        }
+    }
+}
+
+private val DetailBg = Color(0xFF0B1426)
+private val DetailText = Color(0xFFF2F6FC)
+private val DetailMuted = Color(0xFF9FB0C8)
+private val DetailSurface = Color(0xFF14213A)
+private val DetailAccent = Color(0xFF38BDF8)
+private val DetailOnAccent = Color(0xFF04213A)
+private val DetailOk = Color(0xFF4ADE80)
+private val DetailOkBg = Color(0xFF14532D)
+private val DetailFail = Color(0xFFF87171)
+private val DetailFailBg = Color(0xFF450A0A)
+private val DetailTesting = Color(0xFFFBBF24)
+private val DetailTestingBg = Color(0xFF451A03)
+
+/** "40:12" / "1:37:00" from real saved progress — never invented. */
+private fun detailTimeText(ms: Long): String {
+    val totalSeconds = (ms / 1000).coerceAtLeast(0)
+    val h = totalSeconds / 3600
+    val m = (totalSeconds % 3600) / 60
+    val s = totalSeconds % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+@Composable
+private fun NightPhoneDetailsSkeleton() {
+    val context = LocalContext.current
+    val reduceMotion = remember {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+        ) == 0f
+    }
+    val alpha = if (reduceMotion) {
+        0.55f
+    } else {
+        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton")
+        val animated by transition.animateFloat(
+            initialValue = 0.35f, targetValue = 0.75f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(900),
+                androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "skeletonAlpha",
+        )
+        animated
+    }
+    val bone = DetailSurface.copy(alpha = alpha)
+    Column(
+        Modifier.fillMaxSize().padding(bottom = 110.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(210.dp).background(bone))
+        Row(
+            Modifier.padding(horizontal = 16.dp).offset(y = (-72).dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                Modifier.width(112.dp).height(168.dp)
+                    .clip(RoundedCornerShape(14.dp)).background(bone),
+            )
+            Column(
+                Modifier.weight(1f).padding(top = 84.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.fillMaxWidth(0.85f).height(22.dp).clip(RoundedCornerShape(8.dp)).background(bone))
+                Box(Modifier.fillMaxWidth(0.5f).height(16.dp).clip(RoundedCornerShape(8.dp)).background(bone))
+                Box(Modifier.fillMaxWidth(0.95f).height(16.dp).clip(RoundedCornerShape(8.dp)).background(bone))
+            }
+        }
+        Column(
+            Modifier.offset(y = (-56).dp).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier.weight(1f).height(52.dp)
+                        .clip(RoundedCornerShape(999.dp)).background(bone),
+                )
+                Box(
+                    Modifier.size(52.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape).background(bone),
+                )
+            }
+            Box(Modifier.fillMaxWidth(0.35f).height(18.dp).clip(RoundedCornerShape(8.dp)).background(bone))
+            repeat(3) {
+                Box(
+                    Modifier.fillMaxWidth().height(56.dp)
+                        .clip(RoundedCornerShape(16.dp)).background(bone),
+                )
+            }
+            Box(Modifier.fillMaxWidth(0.3f).height(18.dp).clip(RoundedCornerShape(8.dp)).background(bone))
+            repeat(3) {
+                Box(
+                    Modifier.fillMaxWidth(if (it == 2) 0.7f else 1f).height(14.dp)
+                        .clip(RoundedCornerShape(7.dp)).background(bone),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NightPhoneDetailsError(onRetry: (() -> Unit)?, onExit: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier.size(96.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(DetailSurface),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(R.drawable.ic_night_movies), null, Modifier.size(40.dp),
+                colorFilter = ColorFilter.tint(DetailMuted),
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        androidx.tv.material3.Text(
+            stringResource(R.string.night_phone_details_error_title),
+            color = DetailText, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        androidx.tv.material3.Text(
+            stringResource(R.string.night_phone_details_error_body),
+            color = DetailMuted, fontSize = 15.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Spacer(Modifier.height(28.dp))
+        if (onRetry != null) {
+            Box(
+                Modifier.fillMaxWidth().height(52.dp)
+                    .clip(RoundedCornerShape(999.dp)).background(DetailAccent)
+                    .clickable { onRetry() },
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.tv.material3.Text(
+                    stringResource(R.string.night_phone_try_again),
+                    color = DetailOnAccent, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        Box(
+            Modifier.fillMaxWidth().height(52.dp)
+                .clip(RoundedCornerShape(999.dp)).background(DetailSurface)
+                .clickable { onExit() },
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.tv.material3.Text(
+                stringResource(R.string.night_phone_back),
+                color = DetailText, fontSize = 16.sp, fontWeight = FontWeight.Bold,
             )
         }
     }

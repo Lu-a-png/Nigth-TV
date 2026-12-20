@@ -367,7 +367,8 @@ internal fun SourcesDialog(sources: HudSources, onDismiss: () -> Unit) {
             val v = list[index]
             val playing = v.channel.id == sources.playingId
             tv.own.owntv.ui.stage.StagePopupOption(
-                title = stringResource(tv.own.owntv.R.string.night_source_switch, index + 1) + " — " + v.name,
+                title = stringResource(tv.own.owntv.R.string.night_source_switch, index + 1) + " — " + v.name +
+                    " · " + tv.own.owntv.features.shell.components.vodSourceOrigin(v.channel.streamUrl),
                 subtitle = listOfNotNull(
                     v.categoryName, v.playlistName,
                     when (tv.own.owntv.NightSourceHealth.state(context, v.channel.id)) {

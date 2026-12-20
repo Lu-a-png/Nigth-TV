@@ -201,7 +201,7 @@ class HttpClient(private val client: OkHttpClient) {
          * measured 2026-12-19, same URL answering 206 to a Chrome UA. Suffix match:
          * every shard host under the CDN shares the rule.
          */
-        private val KNOWN_UA_BLOCKING_HOST_SUFFIXES = listOf("mxcontent.net", "peliculaplay.com", "123pelicula.com", "cuevana4br.com", "123flmsfree.com")
+        private val KNOWN_UA_BLOCKING_HOST_SUFFIXES = listOf("mxcontent.net", "peliculaplay.com", "123pelicula.com", "cuevana4br.com", "123flmsfree.com", "cdn11embed.xyz", "ntcstudios.com.br", "multtv.tv.br")
 
         /** True when [url]'s host is a known refuser of [DEFAULT_USER_AGENT] (see above). */
         fun knownBlocksDefaultUserAgent(url: String): Boolean {

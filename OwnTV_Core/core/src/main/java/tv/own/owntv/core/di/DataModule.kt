@@ -127,6 +127,11 @@ val dataModule = module {
     single { tv.own.owntv.core.resolvers.EmbedPlayerResolver(get()) }
     single { tv.own.owntv.core.resolvers.FilmeFlixResolver(get()) }
     single { tv.own.owntv.core.resolvers.PeliculaplayResolver(get()) }
+    single { tv.own.owntv.core.resolvers.TvPlayResolver(get()) }
+    single { tv.own.owntv.core.resolvers.TvVioResolver(get()) }
+    single { tv.own.owntv.core.resolvers.NtcTvResolver(get()) }
+    single { tv.own.owntv.core.resolvers.GuiRepoResolver(get()) }
+    single { tv.own.owntv.core.resolvers.IracemaResolver(get()) }
     single {
         tv.own.owntv.core.resolvers.MegaFilmesHd1Resolver(
             get(), get(),
@@ -155,7 +160,7 @@ val dataModule = module {
         tv.own.owntv.core.stalker.StreamUrlResolver(
             get(), get(), get(), get(), get(), get(),
             get(org.koin.core.qualifier.named("seriesflix")),
-            get(),
+            get(), get(), get(), get(), get(), get(),
         )
     }
     // The portal's own guide — the only EPG a Stalker portal that publishes no XMLTV has.

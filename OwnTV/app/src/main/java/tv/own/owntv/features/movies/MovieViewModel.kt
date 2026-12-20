@@ -88,6 +88,7 @@ import tv.own.owntv.core.live.serialize
 import tv.own.owntv.core.settings.SourceOverrides
 
 class MovieViewModel(
+    private val appContext: android.content.Context,
     private val movieDao: MovieDao,
     /** Lets the browse screen tell core's drain which category to fill first. */
     private val catalogPriority: tv.own.owntv.core.sync.CatalogPriority,
@@ -397,10 +398,16 @@ class MovieViewModel(
     private fun publishPlayingSources(sources: List<MovieEntity>, index: Int) {
         playingSourceMovies = sources
         val representative = sources.firstOrNull()
+        val remembered = representative?.let {
+            tv.own.owntv.NightVodSourceMemory.rememberedUrl(
+                appContext, tv.own.owntv.NightVodSourceMemory.movieKey(it),
+            )
+        }
         _playingSourceOptions.value = sources.map {
             tv.own.owntv.features.shell.components.VodSourceOption(
                 it.sourceLabel, it.streamUrl, it.manifestType,
                 isReserve = representative != null && it.sourceId != representative.sourceId,
+                remembered = it.streamUrl == remembered,
             )
         }
         _playingSourceIndex.value = index.coerceIn(0, (sources.size - 1).coerceAtLeast(0))
@@ -430,6 +437,18 @@ class MovieViewModel(
             var wasPlaying = false
             player.isPlaying.collect { playing ->
                 if (wasPlaying && !playing) saveProgressNow()
+                if (playing && !player.isLiveContent) {
+                    // The source on screen actually opened: remember it for this title.
+                    val ref = playingRef
+                    val current = playingSourceMovies.getOrNull(_playingSourceIndex.value)
+                    if (ref != null && current != null && playerIsOn(ref)) {
+                        tv.own.owntv.NightVodSourceMemory.recordPlayed(
+                            appContext,
+                            tv.own.owntv.NightVodSourceMemory.movieKey(ref.movie),
+                            current.streamUrl,
+                        )
+                    }
+                }
                 wasPlaying = playing
             }
         }
@@ -805,7 +824,41 @@ class MovieViewModel(
      * This is the list the details page shows and the list [play] fails over through.
      */
     suspend fun movieSources(movie: MovieEntity): List<MovieEntity> =
-        listOf(movie) + failoverCandidatesFor(movie)
+        tv.own.owntv.features.shell.components.vodRememberedFirst(
+            listOf(movie) + failoverCandidatesFor(movie),
+            tv.own.owntv.NightVodSourceMemory.rememberedUrl(
+                appContext, tv.own.owntv.NightVodSourceMemory.movieKey(movie),
+            ),
+        ) { it.streamUrl }
+
+    fun rememberedSourceUrl(movie: MovieEntity): String? =
+        tv.own.owntv.NightVodSourceMemory.rememberedUrl(
+            appContext, tv.own.owntv.NightVodSourceMemory.movieKey(movie),
+        )
+
+    /** The remembered source failed its test/play: remove the seal. */
+    fun forgetRememberedSource(movie: MovieEntity, streamUrl: String) {
+        tv.own.owntv.NightVodSourceMemory.forget(
+            appContext, tv.own.owntv.NightVodSourceMemory.movieKey(movie), streamUrl,
+        )
+    }
+
+    /** Light test of every source of a title, in list order (details page button). */
+    suspend fun testMovieSources(
+        sources: List<MovieEntity>,
+        onEach: ((Int, tv.own.owntv.features.shell.components.VodSourceTestState) -> Unit)? = null,
+    ): List<tv.own.owntv.features.shell.components.VodSourceTestState> =
+        sources.mapIndexed { index, candidate ->
+            val source = sourceDao.getById(candidate.sourceId)
+            val verdict = tv.own.owntv.NightVodSourceTester.test(candidate.streamUrl, candidate.httpHeaders, source) { url ->
+                if (tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(url)) null
+                else runCatching {
+                    streamUrlResolver.resolve(source, url, vod = true, movieId = candidate.remoteId)
+                }.getOrNull()
+            }
+            onEach?.invoke(index, verdict)
+            verdict
+        }
 
     /** The reserve sources after [movie] itself — see [movieSources]. */
     private suspend fun failoverCandidatesFor(movie: MovieEntity): List<MovieEntity> {
@@ -919,6 +972,14 @@ class MovieViewModel(
 
     fun play(movie: MovieEntity, startPositionMs: Long = 0, failover: Boolean = false) {
         viewModelScope.launch {
+            // Plain Watch starts on the source that last worked for this title.
+            if (!failover && pendingSourcePick == null) {
+                val sources = movieSources(movie)
+                if (sources.firstOrNull()?.streamUrl != movie.streamUrl) {
+                    playFromSource(movie, sources, 0, startPositionMs)
+                    return@launch
+                }
+            }
             val pid = currentProfileId()
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId))) return@launch
             if (!failover) {

@@ -70,6 +70,8 @@ data class MediaDetailsUi(
     val logoUrl: String? = null,        // title-logo artwork; null means "draw the title as text"
     val posterUrl: String? = null,      // 2:3 poster (or 16:9 still for episodes)
     val metaLine: String = "",          // "2026 · ★ 7.6 · 2h 10m"
+    val yearLine: String = "",          // phone header line 1: "1979 • ★ 3,9" (real data only)
+    val durationLine: String = "",      // phone header line 2: "1h 37min · 12 anos" (real data only)
     val genres: List<String> = emptyList(),
     val plot: String? = null,
     val cast: List<tv.own.owntv.core.metadata.CastMember> = emptyList(),
@@ -102,12 +104,26 @@ fun MediaDetailsScreen(
     sources: List<VodSourceOption> = emptyList(),
     /** Play through source index (into [sources]). */
     onPlaySource: ((Int) -> Unit)? = null,
+    /** Light-test the given source indices without playing; [onEach] reports live. */
+    onTestSources: (suspend (List<Int>, (Int, VodSourceTestState) -> Unit) -> Unit)? = null,
+    /** The remembered source failed: caller drops its seal. */
+    onRememberedSourceFailed: ((Int) -> Unit)? = null,
+    /** Saved resume point (phone details): position/duration in ms, 0 = none. */
+    progressPositionMs: Long = 0,
+    progressDurationMs: Long = 0,
+    onWatchFromStart: (() -> Unit)? = null,
+    /** Phone details loading skeleton / load error with retry. */
+    loading: Boolean = false,
+    loadError: Boolean = false,
+    onRetry: (() -> Unit)? = null,
 ) {
     // Estilo celular portrait: touch details with Watch/favourite/source; TV body untouched.
     if (tv.own.owntv.isNightPhonePortrait()) {
         tv.own.owntv.NightPhoneMediaDetails(
             details, onExit, onWatch, watchLabelRes, isFavorite, onToggleFavorite, sourceLabel,
-            sources, onPlaySource, modifier,
+            sources, onPlaySource, onTestSources, onRememberedSourceFailed,
+            progressPositionMs, progressDurationMs, onWatchFromStart,
+            loading, loadError, onRetry, modifier,
         )
         return
     }
@@ -120,6 +136,10 @@ fun MediaDetailsScreen(
     val scope = rememberCoroutineScope()
     val step = 260f
     val hasSources = sources.isNotEmpty() && onPlaySource != null
+    var testStates by remember(sources) {
+        androidx.compose.runtime.mutableStateOf<List<VodSourceTestState>>(emptyList())
+    }
+    var testing by remember(sources) { androidx.compose.runtime.mutableStateOf(false) }
     val onKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = onKey@{ e ->
         // Back is taken here: on the page's own focus node it would otherwise be spent as a focus exit,
         // which the trap cancels, and the window would never close. Closed on release.
@@ -202,10 +222,43 @@ fun MediaDetailsScreen(
                         style = stageText(16, 600), color = StageColors.Dim,
                         modifier = Modifier.padding(bottom = 16.mpx),
                     )
+                    if (onTestSources != null) {
+                        tv.own.owntv.ui.stage.StageButton(
+                            text = stringResource(
+                                if (testing) R.string.night_vod_source_testing
+                                else R.string.night_vod_sources_test,
+                            ),
+                            onClick = {
+                                if (!testing) {
+                                    testing = true
+                                    testStates = sources.map { VodSourceTestState.TESTING }
+                                    scope.launch {
+                                        runCatching {
+                                            onTestSources(sources.indices.toList()) { index, state ->
+                                                testStates = testStates.toMutableList()
+                                                    .also { if (index in it.indices) it[index] = state }
+                                            }
+                                        }.onFailure {
+                                            testStates = sources.map { VodSourceTestState.FAILED }
+                                        }
+                                        testing = false
+                                    }
+                                }
+                            },
+                            height = 60.mpx,
+                            textSize = 20,
+                            modifier = Modifier.widthIn(min = 560.mpx).padding(bottom = 12.mpx),
+                        )
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(12.mpx)) {
                         sources.forEachIndexed { index, source ->
                             tv.own.owntv.ui.stage.StageButton(
-                                text = vodSourceLabel(source),
+                                text = vodSourceLabel(source) + when (testStates.getOrNull(index)) {
+                                    VodSourceTestState.OK -> " · " + stringResource(R.string.night_vod_source_test_ok)
+                                    VodSourceTestState.FAILED -> " · " + stringResource(R.string.night_vod_source_test_failed)
+                                    VodSourceTestState.TESTING -> " · " + stringResource(R.string.night_vod_source_testing)
+                                    else -> ""
+                                },
                                 onClick = { onPlaySource?.invoke(index) },
                                 height = 60.mpx,
                                 textSize = 20,

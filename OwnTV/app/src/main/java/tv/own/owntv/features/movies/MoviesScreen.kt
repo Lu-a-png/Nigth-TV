@@ -247,15 +247,26 @@ fun MoviesScreen(
     // tap never focused the movie, so selectedMovieMeta stayed on whatever the grid last
     // focused (usually nothing) and the details opened without a synopsis.
     var detailsSources by remember { mutableStateOf<List<MovieEntity>>(emptyList()) }
-    LaunchedEffect(detailsMovie?.id) {
+    var detailsLoading by remember { mutableStateOf(false) }
+    var detailsError by remember { mutableStateOf(false) }
+    var detailsRetry by remember { mutableStateOf(0) }
+    LaunchedEffect(detailsMovie?.id, detailsRetry) {
         val m = detailsMovie
         if (m == null) {
             detailsSources = emptyList()
+            detailsLoading = false
+            detailsError = false
             return@LaunchedEffect
         }
+        detailsLoading = true
+        detailsError = false
         vm.onMovieFocused(m)
-        val loaded = runCatching { vm.movieSources(m) }.getOrDefault(listOf(m))
-        if (detailsMovie?.id == m.id) detailsSources = loaded
+        val loaded = runCatching { vm.movieSources(m) }
+        if (detailsMovie?.id == m.id) {
+            detailsLoading = false
+            loaded.onSuccess { detailsSources = it }
+                .onFailure { detailsError = true }
+        }
     }
 
     if (tv.own.owntv.isNightPhonePortrait()) {
@@ -263,6 +274,7 @@ fun MoviesScreen(
         // flow. The resume prompt and the sealed-category PIN prompt are composed here too —
         // both live after this return in the TV body, so without this they never showed.
         val phoneMarks by vm.playlistMarks.collectAsStateWithLifecycle()
+        val phoneProgress by vm.movieProgress.collectAsStateWithLifecycle()
         Box(modifier.fillMaxSize()) {
             tv.own.owntv.NightPhoneMovies(vm, lockVm, { m -> detailsMovie = m }, lockedKey, Modifier.fillMaxSize())
             detailsMovie?.let { m ->
@@ -279,6 +291,7 @@ fun MoviesScreen(
                         tv.own.owntv.features.shell.components.VodSourceOption(
                             it.sourceLabel, it.streamUrl, it.manifestType,
                             isReserve = it.sourceId != m.sourceId,
+                            remembered = it.streamUrl == vm.rememberedSourceUrl(m),
                         )
                     },
                     onPlaySource = { index ->
@@ -286,6 +299,17 @@ fun MoviesScreen(
                         detailsMovie = null
                         startMovieSource(m, picked)
                     },
+                    onRememberedSourceFailed = { index ->
+                        detailsSources.getOrNull(index)?.let { vm.forgetRememberedSource(m, it.streamUrl) }
+                    },
+                    progressPositionMs = phoneProgress[m.id]?.positionMs ?: 0,
+                    progressDurationMs = phoneProgress[m.id]?.durationMs?.takeIf { it > 0 }
+                        ?: ((m.durationSecs ?: 0) * 1000L),
+                    onWatchFromStart = { detailsMovie = null; playMovieAt(m, null, 0) },
+                    loading = detailsLoading,
+                    loadError = detailsError,
+                    onRetry = { detailsRetry++ },
+                    onTestSources = { indices, onEach -> vm.testMovieSources(indices.mapNotNull { detailsSources.getOrNull(it) }) { i, state -> indices.getOrNull(i)?.let { onEach(it, state) } } },
                 )
             }
             resumePrompt?.let { (m, source, pos) ->
@@ -1119,6 +1143,7 @@ fun MoviesScreen(
                 tv.own.owntv.features.shell.components.VodSourceOption(
                     it.sourceLabel, it.streamUrl, it.manifestType,
                     isReserve = it.sourceId != m.sourceId,
+                    remembered = it.streamUrl == vm.rememberedSourceUrl(m),
                 )
             },
             onPlaySource = { index ->
@@ -1126,6 +1151,7 @@ fun MoviesScreen(
                 detailsMovie = null
                 startMovieSource(m, picked)
             },
+            onTestSources = { indices, onEach -> vm.testMovieSources(indices.mapNotNull { detailsSources.getOrNull(it) }) { i, state -> indices.getOrNull(i)?.let { onEach(it, state) } } },
         )
     }
 
@@ -1281,6 +1307,8 @@ private fun buildMovieDetails(
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
         metaLine = metaLine(movie, meta, tmdbWins),
+        yearLine = movieYearLine(movie, meta, tmdbWins),
+        durationLine = movieDurationLine(movie),
         genres = jsonList(meta?.genresJson),
         plot = plot,
         cast = tv.own.owntv.core.metadata.MetadataCast.parse(meta?.castJson),
@@ -1324,3 +1352,27 @@ internal fun movieTitleInfo(
         cast = tv.own.owntv.core.metadata.MetadataCast.parse(meta?.castJson),
     )
 }
+
+@Composable
+private fun movieYearLine(
+    movie: MovieEntity,
+    meta: tv.own.owntv.core.database.entity.MetadataCacheEntity?,
+    tmdbWins: Boolean,
+): String {
+    val year = if (tmdbWins) meta?.year ?: movie.year else movie.year ?: meta?.year
+    val rating = if (tmdbWins) meta?.rating?.takeIf { it > 0 } ?: movie.rating?.takeIf { it > 0 }
+        else movie.rating?.takeIf { it > 0 } ?: meta?.rating?.takeIf { it > 0 }
+    return listOfNotNull(
+        year?.let { localizedInteger(it, grouping = false) },
+        rating?.let { stringResource(R.string.content_rating, it) },
+    ).joinToString(stringResource(R.string.content_metadata_separator))
+}
+
+@Composable
+private fun movieDurationLine(movie: MovieEntity): String =
+    movie.durationSecs?.takeIf { it > 0 }?.let { secs ->
+        val h = secs / 3600
+        val m = (secs % 3600) / 60
+        if (h > 0) stringResource(R.string.content_duration_hours, h, m)
+        else stringResource(R.string.content_duration_minutes, m)
+    } ?: ""

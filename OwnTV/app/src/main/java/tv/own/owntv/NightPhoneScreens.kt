@@ -742,9 +742,17 @@ internal fun NightPhoneEpisodes(
             sources = episodeSources.map {
                 tv.own.owntv.features.shell.components.VodSourceOption(
                     it.sourceLabel, it.streamUrl, it.manifestType,
+                    remembered = it.streamUrl == vm.rememberedSourceUrl(ep),
                 )
             },
             onPlaySource = { index -> playFromDetails(ep, episodeSources to index) },
+            onTestSources = { indices, onEach -> vm.testEpisodeSources(series, indices.mapNotNull { episodeSources.getOrNull(it) }) { i, state -> indices.getOrNull(i)?.let { onEach(it, state) } } },
+            onRememberedSourceFailed = { index ->
+                episodeSources.getOrNull(index)?.let { vm.forgetRememberedSource(ep, it.streamUrl) }
+            },
+            progressPositionMs = episodeProgress[ep.id]?.positionMs ?: 0,
+            progressDurationMs = episodeProgress[ep.id]?.durationMs?.takeIf { it > 0 }
+                ?: ((ep.durationSecs ?: 0) * 1000L),
         )
     }
     }

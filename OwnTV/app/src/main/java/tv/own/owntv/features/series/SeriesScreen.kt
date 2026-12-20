@@ -1980,6 +1980,7 @@ private fun EpisodeView(
             sources = episodeSources.map {
                 tv.own.owntv.features.shell.components.VodSourceOption(
                     it.sourceLabel, it.streamUrl, it.manifestType,
+                    remembered = it.streamUrl == vm.rememberedSourceUrl(ep),
                 )
             },
             onPlaySource = { index ->
@@ -1987,6 +1988,7 @@ private fun EpisodeView(
                 detailsEpisode = null
                 startEpisodeSource(ep, picked)
             },
+            onTestSources = { indices, onEach -> vm.testEpisodeSources(series, indices.mapNotNull { episodeSources.getOrNull(it) }) { i, state -> indices.getOrNull(i)?.let { onEach(it, state) } } },
         )
     }
 

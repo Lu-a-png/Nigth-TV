@@ -93,6 +93,7 @@ import tv.own.owntv.core.live.parseLiveKey
 import tv.own.owntv.core.live.serialize
 
 class SeriesViewModel(
+    private val appContext: android.content.Context,
     private val seriesDao: SeriesDao,
     /** Lets the browse screen tell core's drain which category to fill first. */
     private val catalogPriority: tv.own.owntv.core.sync.CatalogPriority,
@@ -404,8 +405,16 @@ class SeriesViewModel(
 
     private fun publishPlayingSources(sources: List<EpisodeEntity>, index: Int) {
         playingSourceEpisodes = sources
+        val remembered = sources.firstOrNull()?.let {
+            tv.own.owntv.NightVodSourceMemory.rememberedUrl(
+                appContext, tv.own.owntv.NightVodSourceMemory.episodeKey(it),
+            )
+        }
         _playingSourceOptions.value = sources.map {
-            tv.own.owntv.features.shell.components.VodSourceOption(it.sourceLabel, it.streamUrl, it.manifestType)
+            tv.own.owntv.features.shell.components.VodSourceOption(
+                it.sourceLabel, it.streamUrl, it.manifestType,
+                remembered = it.streamUrl == remembered,
+            )
         }
         _playingSourceIndex.value = index.coerceIn(0, (sources.size - 1).coerceAtLeast(0))
     }
@@ -439,6 +448,17 @@ class SeriesViewModel(
             var wasPlaying = false
             player.isPlaying.collect { playing ->
                 if (wasPlaying && !playing) saveEpisodeProgressNow()
+                if (playing && !player.isLiveContent) {
+                    val ref = playingEpisodeRef
+                    val current = playingSourceEpisodes.getOrNull(_playingSourceIndex.value)
+                    if (ref != null && current != null && playerIsOn(ref)) {
+                        tv.own.owntv.NightVodSourceMemory.recordPlayed(
+                            appContext,
+                            tv.own.owntv.NightVodSourceMemory.episodeKey(ref.episode),
+                            current.streamUrl,
+                        )
+                    }
+                }
                 wasPlaying = playing
             }
         }
@@ -1156,7 +1176,8 @@ class SeriesViewModel(
      * carrying the label that source declared. This is the list the episode details show.
      */
     fun episodeSources(episode: EpisodeEntity): List<EpisodeEntity> =
-        listOf(episode) + tv.own.owntv.core.content.AlternateSource.decode(episode.alternateSources)
+        tv.own.owntv.features.shell.components.vodRememberedFirst(
+            listOf(episode) + tv.own.owntv.core.content.AlternateSource.decode(episode.alternateSources)
             .filter { it.url != episode.streamUrl }
             .distinctBy { it.url }
             .map { alt ->
@@ -1165,7 +1186,42 @@ class SeriesViewModel(
                     drmConfig = alt.drmConfig, manifestType = alt.manifestType,
                     sourceLabel = alt.label, alternateSources = null,
                 )
+            },
+            tv.own.owntv.NightVodSourceMemory.rememberedUrl(
+                appContext, tv.own.owntv.NightVodSourceMemory.episodeKey(episode),
+            ),
+        ) { it.streamUrl }
+
+    fun rememberedSourceUrl(episode: EpisodeEntity): String? =
+        tv.own.owntv.NightVodSourceMemory.rememberedUrl(
+            appContext, tv.own.owntv.NightVodSourceMemory.episodeKey(episode),
+        )
+
+    /** The remembered source failed its test/play: remove the seal. */
+    fun forgetRememberedSource(episode: EpisodeEntity, streamUrl: String) {
+        tv.own.owntv.NightVodSourceMemory.forget(
+            appContext, tv.own.owntv.NightVodSourceMemory.episodeKey(episode), streamUrl,
+        )
+    }
+
+    /** Light test of every source of an episode, in list order (details page button). */
+    suspend fun testEpisodeSources(
+        show: SeriesEntity,
+        sources: List<EpisodeEntity>,
+        onEach: ((Int, tv.own.owntv.features.shell.components.VodSourceTestState) -> Unit)? = null,
+    ): List<tv.own.owntv.features.shell.components.VodSourceTestState> {
+        val source = sourceDao.getById(show.sourceId)
+        return sources.mapIndexed { index, candidate ->
+            val verdict = tv.own.owntv.NightVodSourceTester.test(candidate.streamUrl, candidate.httpHeaders, source) { url ->
+                if (tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(url)) null
+                else runCatching {
+                    streamUrlResolver.resolve(source, url, vod = true, episode = candidate.episodeNumber)
+                }.getOrNull()
             }
+            onEach?.invoke(index, verdict)
+            verdict
+        }
+    }
 
     /**
      * Play [episode] through the source the user picked on its details page
@@ -1210,6 +1266,14 @@ class SeriesViewModel(
     }
 
     fun playEpisodeQueue(show: SeriesEntity, rawQueue: List<EpisodeEntity>, episode: EpisodeEntity, startPositionMs: Long = 0, failover: Boolean = false) {
+        // Plain play starts on the source that last worked for this episode.
+        if (!failover && pendingSourcePick == null) {
+            val sources = episodeSources(episode)
+            if (sources.firstOrNull()?.streamUrl != episode.streamUrl) {
+                playEpisodeFromSource(show, rawQueue, episode, sources, 0, startPositionMs)
+                return
+            }
+        }
         // Autoplay must advance to the next episode, never replay this one
         // on its reserve source.
         val deduped = tv.own.owntv.core.content.VodGrouping.dedupeEpisodes(rawQueue)
