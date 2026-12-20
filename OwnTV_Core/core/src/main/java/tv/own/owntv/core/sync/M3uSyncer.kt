@@ -63,7 +63,7 @@ internal class M3uSyncer(
     private val localFile = LocalPlaylistFile(context)
 
     suspend fun sync(s: SourceEntity, progress: SyncCounters, stats: SyncStatsCollector) =
-        syncEntries(s, progress, stats) { onEntry ->
+        syncEntries(s, progress, stats, incompleteTypes = { emptySet() }) { onEntry ->
             val isLocal = s.url.startsWith("/") || s.url.startsWith("file://") || s.url.startsWith("content://")
             if (isLocal) {
                 localFile.open(s.url).use { input -> m3u.parse(input, onEntry) }
@@ -84,6 +84,8 @@ internal class M3uSyncer(
         s: SourceEntity,
         progress: SyncCounters,
         stats: SyncStatsCollector,
+        /** Types whose feed was partial (e.g. a Night1 letter file failed): their prune is skipped. */
+        incompleteTypes: () -> Set<MediaType>,
         feed: suspend (onEntry: suspend (tv.own.owntv.core.parser.M3uEntry) -> Unit) -> tv.own.owntv.core.parser.M3uHeader,
     ) {
         val channelsStart = System.currentTimeMillis()
@@ -578,8 +580,11 @@ internal class M3uSyncer(
             // Runs only after a fully successful parse (an exception above skips it), and also drops
             // legacy null-remoteId rows from the clear-then-insert era (one-time upgrade cleanup).
             // Live rows whose entry now arrives as a movie/series go first, whatever the live count.
-            M3uReclassifiedLive.prune(s.id, seenChannelKeys, seenAsVodKeys, channelDao, categoryDao)
-            if (processed > 0) {
+            val incomplete = incompleteTypes()
+            if (MediaType.LIVE !in incomplete) {
+                M3uReclassifiedLive.prune(s.id, seenChannelKeys, seenAsVodKeys, channelDao, categoryDao)
+            }
+            if (shouldPruneType(processed, MediaType.LIVE in incomplete)) {
                 support.pruneRemoteIds("M3U live", s.id, seenChannelKeys, stats, { channelDao.remoteIdsForSource(it) }) { src, ids ->
                     channelDao.deleteByRemoteIds(src, ids)
                 }
@@ -588,7 +593,7 @@ internal class M3uSyncer(
                 val renumbered = PlaylistNumbering.apply(channelDao, s.id, providerNumbered, unnumberedKeys)
                 Log.d(TAG, "M3U playlist numbering sourceId=${s.id} providerNumbered=$providerNumbered renumbered=$renumbered")
             }
-            if (moviesProcessed > 0) {
+            if (shouldPruneType(moviesProcessed, MediaType.MOVIE in incomplete)) {
                 // Reserve rows from a previous sync are about to be pruned by
                 // the merge; move user data pinned to them first. Only rows
                 // this sync did not see again: a homonym still listed as its
@@ -615,7 +620,7 @@ internal class M3uSyncer(
                     Log.i(TAG, "M3U empty movie categories removed sourceId=${s.id} count=$emptyMovieCategories")
                 }
             }
-            if (seriesProcessed > 0) {
+            if (shouldPruneType(seriesProcessed, MediaType.SERIES in incomplete)) {
                 support.pruneRemoteIds("M3U series", s.id, seenSeriesKeys, stats, { seriesDao.remoteIdsForSource(it) }) { src, ids ->
                     seriesDao.deleteByRemoteIds(src, ids)
                 }
