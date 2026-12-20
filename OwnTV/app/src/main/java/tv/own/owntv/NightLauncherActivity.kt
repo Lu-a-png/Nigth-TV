@@ -183,6 +183,12 @@ private fun NightLauncher(
         mutableStateOf(emptyList<tv.own.owntv.core.database.entity.ChannelEntity>())
     }
     var coverage by remember { mutableStateOf(Triple(true, true, true)) }
+    var recentMovies by remember {
+        mutableStateOf(emptyList<tv.own.owntv.core.database.entity.MovieEntity>())
+    }
+    var recentSeries by remember {
+        mutableStateOf(emptyList<tv.own.owntv.core.database.entity.SeriesEntity>())
+    }
     // Reload playlists/channels every time the launcher comes back to front:
     // a playlist added inside the player must show here without restarting.
     var resumeTick by remember { mutableStateOf(0) }
@@ -227,6 +233,30 @@ private fun NightLauncher(
         }.getOrDefault(emptyList())
     }
 
+    LaunchedEffect(resumeTick) {
+        // Phone launcher recent rows: newest by release year, one card per title+year.
+        recentMovies = runCatching {
+            val sourceDao: tv.own.owntv.core.database.dao.SourceDao =
+                org.koin.core.context.GlobalContext.get().get()
+            val dao: tv.own.owntv.core.database.dao.MovieDao =
+                org.koin.core.context.GlobalContext.get().get()
+            val ids = sourceDao.observeAll().first().filter { it.syncMovies }.map { it.id }
+            if (ids.isEmpty()) emptyList()
+            else dao.snapshotRecent(ids, 80)
+                .distinctBy { it.nameKey to (it.year ?: it.parsedYear) }.take(12)
+        }.getOrDefault(emptyList())
+        recentSeries = runCatching {
+            val sourceDao: tv.own.owntv.core.database.dao.SourceDao =
+                org.koin.core.context.GlobalContext.get().get()
+            val dao: tv.own.owntv.core.database.dao.SeriesDao =
+                org.koin.core.context.GlobalContext.get().get()
+            val ids = sourceDao.observeAll().first().filter { it.syncSeries }.map { it.id }
+            if (ids.isEmpty()) emptyList()
+            else dao.snapshotRecent(ids, 80)
+                .distinctBy { it.nameKey to (it.year ?: it.parsedYear) }.take(12)
+        }.getOrDefault(emptyList())
+    }
+
     LaunchedEffect(Unit) {
         apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { installedApps(context) }
     }
@@ -259,6 +289,7 @@ private fun NightLauncher(
         if (phonePortrait && state.layout == NightPrefs.Layout.PHONE) {
             PhoneLauncher(
                 now = now, channels = channels, coverage = coverage,
+                recentMovies = recentMovies, recentSeries = recentSeries,
                 openPlayer = openPlayer, openChannel = openChannel,
                 onPersonalize = { showPersonalize = true },
                 onWifi = openWifi, onSystemSettings = openSystemSettings,
@@ -927,6 +958,8 @@ private fun PhoneLauncher(
     now: Date,
     channels: List<tv.own.owntv.core.database.entity.ChannelEntity>,
     coverage: Triple<Boolean, Boolean, Boolean>,
+    recentMovies: List<tv.own.owntv.core.database.entity.MovieEntity>,
+    recentSeries: List<tv.own.owntv.core.database.entity.SeriesEntity>,
     openPlayer: (String?) -> Unit,
     openChannel: (tv.own.owntv.core.database.entity.ChannelEntity) -> Unit,
     onPersonalize: () -> Unit,
@@ -1013,7 +1046,17 @@ private fun PhoneLauncher(
                     openPlayer(if (coverage.third) "series" else "sources")
                 }
             }
-            Text(stringResource(R.string.night_phone_recent), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.night_phone_recent), color = Color.White,
+                    fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.night_phone_see_all), color = NightCyan, fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { openPlayer(if (coverage.first) "live" else "sources") },
+                )
+            }
             if (channels.isEmpty()) {
                 FavoriteTile(
                     stringResource(R.string.night_no_channels), stringResource(R.string.night_no_channels_hint),
@@ -1041,6 +1084,84 @@ private fun PhoneLauncher(
                             Text(
                                 channel.name, color = Color.White, fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            if (recentMovies.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.home_row_recent_movies), color = Color.White,
+                        fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        stringResource(R.string.night_phone_see_all), color = NightCyan, fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { openPlayer(if (coverage.second) "movies" else "sources") },
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(recentMovies, key = { "phone-movie-${it.id}" }) { movie ->
+                        Column(Modifier.width(110.dp).clickable {
+                            openPlayer(if (coverage.second) "movies" else "sources")
+                        }) {
+                            if (!movie.posterUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = movie.posterUrl, contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.width(110.dp).height(165.dp)
+                                        .clip(RoundedCornerShape(14.dp)),
+                                )
+                            } else {
+                                Box(
+                                    Modifier.width(110.dp).height(165.dp)
+                                        .background(Color(0xE614263F), RoundedCornerShape(14.dp)),
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                movie.name, color = Color.White, fontSize = 13.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            if (recentSeries.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.home_row_recent_series), color = Color.White,
+                        fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        stringResource(R.string.night_phone_see_all), color = NightCyan, fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { openPlayer(if (coverage.third) "series" else "sources") },
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(recentSeries, key = { "phone-series-${it.id}" }) { series ->
+                        Column(Modifier.width(110.dp).clickable {
+                            openPlayer(if (coverage.third) "series" else "sources")
+                        }) {
+                            if (!series.posterUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = series.posterUrl, contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.width(110.dp).height(165.dp)
+                                        .clip(RoundedCornerShape(14.dp)),
+                                )
+                            } else {
+                                Box(
+                                    Modifier.width(110.dp).height(165.dp)
+                                        .background(Color(0xE614263F), RoundedCornerShape(14.dp)),
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                series.name, color = Color.White, fontSize = 13.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
