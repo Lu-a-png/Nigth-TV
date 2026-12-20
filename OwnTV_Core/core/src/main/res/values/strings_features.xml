@@ -1031,4 +1031,8 @@
     <string name="sports_broadcasts_none">None listed</string>
     <!-- Translators: Move window (Sports settings, and moving categories, channels, films, series and favourites on TV): the arrows choose a row, OK picks it up or puts it down, and only Save or Cancel closes the window. -->
     <string name="sports_move_instructions">▲/▼ to choose · OK to pick up or put down · Save when done</string>
+    <string name="home_row_recent_movies">Recent movies</string>
+    <string name="home_row_recent_series">Recent series</string>
+    <string name="home_row_recent_movies_description">Newest movies by release year</string>
+    <string name="home_row_recent_series_description">Newest series by release year</string>
 </resources>

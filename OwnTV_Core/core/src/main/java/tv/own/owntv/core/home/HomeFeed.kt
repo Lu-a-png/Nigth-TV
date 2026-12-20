@@ -153,6 +153,8 @@ data class HomeFeed(
     val favoriteLive: List<ChannelEntity> = emptyList(),
     val favoriteMovies: List<MovieEntity> = emptyList(),
     val favoriteSeries: List<SeriesEntity> = emptyList(),
+    val recentMovies: List<MovieEntity> = emptyList(),
+    val recentSeries: List<SeriesEntity> = emptyList(),
     val config: HomeConfig = HomeConfig(),
     val recentGuide: GuideSliceState = GuideSliceState(),
     val favoriteGuide: GuideSliceState = GuideSliceState(),
@@ -250,6 +252,22 @@ class HomeFeedReader(
                 else seriesDao.snapshotFavoritesManual(profileId, ContentOrderEntity.FAV_CONTEXT, seriesIds.toList(), FAVORITE_VOD_ROW_LIMIT)
                     .filterNot { CustomizeKeys.series(it) in hidden.series.hiddenItems || (it.categoryId != null && it.categoryId in hidden.seriesCats) }
             }
+            // Recent rows: newest release years, one card per title+year (twins collapse),
+            // hidden items/categories out, same as favourites.
+            val recentMoviesAsync = async {
+                if (HomeRow.RECENT_MOVIES !in config.visibleOrder || movieIds.isEmpty()) emptyList()
+                else movieDao.snapshotRecent(movieIds.toList(), RECENT_VOD_FETCH_LIMIT)
+                    .filterNot { CustomizeKeys.movie(it) in hidden.movie.hiddenItems || (it.categoryId != null && it.categoryId in hidden.movieCats) }
+                    .distinctBy { it.nameKey to (it.year ?: it.parsedYear) }
+                    .take(RECENT_VOD_ROW_LIMIT)
+            }
+            val recentSeriesAsync = async {
+                if (HomeRow.RECENT_SERIES !in config.visibleOrder || seriesIds.isEmpty()) emptyList()
+                else seriesDao.snapshotRecent(seriesIds.toList(), RECENT_VOD_FETCH_LIMIT)
+                    .filterNot { CustomizeKeys.series(it) in hidden.series.hiddenItems || (it.categoryId != null && it.categoryId in hidden.seriesCats) }
+                    .distinctBy { it.nameKey to (it.year ?: it.parsedYear) }
+                    .take(RECENT_VOD_ROW_LIMIT)
+            }
             val heroItems = buildHeroItems(items, liveWithTs, config)
             // The two guide slices read different channel sets and never depend on each other.
             val recentGuideAsync = async {
@@ -281,6 +299,8 @@ class HomeFeedReader(
                 favoriteLive = favLive.map { names.of(it) },
                 favoriteMovies = favMoviesAsync.await().map { names.of(it) },
                 favoriteSeries = favSeriesAsync.await().map { names.of(it) },
+                recentMovies = recentMoviesAsync.await().map { names.of(it) },
+                recentSeries = recentSeriesAsync.await().map { names.of(it) },
                 config = config,
                 recentGuide = recentGuideAsync.await().let { it.copy(channels = it.channels.map { ch -> names.of(ch) }) },
                 favoriteGuide = favoriteGuideAsync.await().let { it.copy(channels = it.channels.map { ch -> names.of(ch) }) },
@@ -534,3 +554,5 @@ private const val SLICE_WINDOW_MS = 360 * 60_000L
 private const val HALF_HOUR_MS = 30 * 60_000L
 private const val RECENT_LIVE_ROW_LIMIT = 20
 private const val FAVORITE_VOD_ROW_LIMIT = 50
+private const val RECENT_VOD_ROW_LIMIT = 30
+private const val RECENT_VOD_FETCH_LIMIT = 160

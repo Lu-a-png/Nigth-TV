@@ -647,6 +647,34 @@ fun HomeScreen(
                                 modifier = rowModifier,
                             )
 
+                            HomeRow.RECENT_MOVIES -> FavoritePosterRow(
+                                title = row.displayTitle(),
+                                items = state.recentMovies,
+                                key = { it.id },
+                                name = { it.name },
+                                poster = { it.posterUrl },
+                                start = contentStart,
+                                onItemClick = onOpenMovie,
+                                onFocus = onNonHeroFocused,
+                                firstItemFocusRequester = firstItemFocusRequester,
+                                track = track,
+                                modifier = rowModifier,
+                            )
+
+                            HomeRow.RECENT_SERIES -> FavoritePosterRow(
+                                title = row.displayTitle(),
+                                items = state.recentSeries,
+                                key = { it.id },
+                                name = { it.name },
+                                poster = { it.posterUrl },
+                                start = contentStart,
+                                onItemClick = onOpenSeries,
+                                onFocus = onNonHeroFocused,
+                                firstItemFocusRequester = firstItemFocusRequester,
+                                track = track,
+                                modifier = rowModifier,
+                            )
+
                             HomeRow.CONTINUE_SERIES -> ContinuePosterRow(
                                 title = row.displayTitle(),
                                 items = state.continueSeries,
@@ -809,6 +837,8 @@ private fun rowHasData(row: HomeRow, state: HomeUiState, sportsCards: Int): Bool
     HomeRow.FAVORITE_SERIES -> state.favoriteSeries.isNotEmpty()
     HomeRow.CONTINUE_MOVIES -> state.continueMovies.isNotEmpty()
     HomeRow.CONTINUE_SERIES -> state.continueSeries.isNotEmpty()
+    HomeRow.RECENT_MOVIES -> state.recentMovies.isNotEmpty()
+    HomeRow.RECENT_SERIES -> state.recentSeries.isNotEmpty()
 }
 
 private fun rowCanRender(row: HomeRow, state: HomeUiState, showHeroFallback: Boolean, sportsCards: Int): Boolean =

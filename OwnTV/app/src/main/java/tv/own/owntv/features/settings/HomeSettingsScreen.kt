@@ -256,6 +256,8 @@ private val HomeRow.icon: OwnTVIcon get() = when (this) {
     HomeRow.FAVORITE_SERIES -> OwnTVIcon.SERIES
     HomeRow.CONTINUE_MOVIES -> OwnTVIcon.MOVIES
     HomeRow.CONTINUE_SERIES -> OwnTVIcon.SERIES
+    HomeRow.RECENT_MOVIES -> OwnTVIcon.MOVIES
+    HomeRow.RECENT_SERIES -> OwnTVIcon.SERIES
 }
 
 @Composable

@@ -266,6 +266,13 @@ interface SeriesDao {
     @Query("SELECT * FROM series WHERE sourceId IN (:sourceIds) ORDER BY addedAt DESC, sortOrder DESC, id DESC")
     fun pagingAllDateAdded(sourceIds: List<Long>): PagingSource<Int, SeriesEntity>
 
+    /** Newest titles first for Home's recent rows: release year, then when the list added it. */
+    @Query(
+        "SELECT * FROM series WHERE sourceId IN (:sourceIds) AND COALESCE(year, parsedYear) IS NOT NULL " +
+            "ORDER BY COALESCE(year, parsedYear) DESC, addedAt DESC, sortOrder DESC, id DESC LIMIT :limit",
+    )
+    suspend fun snapshotRecent(sourceIds: List<Long>, limit: Int): List<SeriesEntity>
+
     @Query("SELECT * FROM series WHERE categoryId = :categoryId ORDER BY addedAt DESC, sortOrder DESC, id DESC")
     fun pagingByCategoryDateAdded(categoryId: Long): PagingSource<Int, SeriesEntity>
 

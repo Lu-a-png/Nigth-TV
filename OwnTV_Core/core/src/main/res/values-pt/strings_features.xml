@@ -582,4 +582,8 @@
     <string name="sports_broadcasts_find_first">Use Encontrar canais para listar os canais do seu guia que mostram esta partida.</string>
     <string name="sports_broadcasts_none">Nenhuma listada</string>
     <string name="sports_move_instructions">▲/▼ para escolher · OK para pegar ou soltar · Salvar ao terminar</string>
+    <string name="home_row_recent_movies">Filmes recentes</string>
+    <string name="home_row_recent_series">Séries recentes</string>
+    <string name="home_row_recent_movies_description">Filmes mais novos pelo ano de lançamento</string>
+    <string name="home_row_recent_series_description">Séries mais novas pelo ano de lançamento</string>
 </resources>
