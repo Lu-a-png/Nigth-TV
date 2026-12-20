@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="night_app_name">Night TV</string>
     <string name="night_unavailable">--</string>
     <string name="night_percent_unavailable">--%</string>
