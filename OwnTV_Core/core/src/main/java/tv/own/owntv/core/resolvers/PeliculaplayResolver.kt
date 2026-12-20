@@ -24,8 +24,10 @@ import java.io.IOException
  * (provável amarra de IP/sessão): resolver e tocar no mesmo aparelho, com o
  * mesmo UA de navegador no play (host media-*.peliculaplay.com está na lista
  * de bloqueadores de UA do player), é o desenho — prova final no aparelho.
- * Domínios reserva com o mesmo paramIds, nesta ordem: peliculaplay.com →
- * ver.123pelicula.com (provado respondendo igual) → irmãos vest como
+ * Domínios com o mesmo paramIds, nesta ordem: es.cuevana4br.com e
+ * ww1.123flmsfree.com primeiro (segmento 206 provado em 2026-12-19; o
+ * peliculaplay.com resolve mas o segmento deu 403 no aparelho dele, Rauls
+ * T1) → peliculaplay.com → ver.123pelicula.com → irmãos vest como
  * tentativa (playspelis/cuevana.life/solo-latino, não provados). O domínio
  * que respondeu é lembrado na sessão. Sem mediaInfoList = falha limpa pra
  * próxima fonte do bloco.
@@ -94,8 +96,10 @@ class PeliculaplayResolver(private val http: HttpClient) {
         private const val CACHE_MARGIN_SEC = 60 * 60L
         private const val FALLBACK_TTL_SEC = 24 * 60 * 60L
 
-        /** Principal, reserva provado e irmãos vest como tentativa, nesta ordem. */
+        /** Segmento provado primeiro, principal e reservas depois, nesta ordem. */
         private val DOMINIOS = listOf(
+            "es.cuevana4br.com",
+            "ww1.123flmsfree.com",
             "peliculaplay.com",
             "ver.123pelicula.com",
             "playspelis.com",

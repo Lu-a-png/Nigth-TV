@@ -3251,6 +3251,7 @@
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	(?i)(://[^/]+/(?:live|movie|series|vod|timeshift)/)([^/]+)/([^/]+)/
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	(?i)(username|password|user|pass|token|data|auth|signature|sig|key|mac)=[^&]*
 1	technical	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	.$it
+1	technical	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	123flmsfree.com
 1	technical	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	123pelicula.com
 1	uri	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	://
 2	protocol	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	Content-Encoding
@@ -3266,6 +3267,7 @@
 2	protocol	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	User-Agent
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	VLC/3.0.20 LibVLC/3.0.20
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	contentEncoding=${response.header("Content-Encoding").orEmpty()}
+1	technical	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	cuevana4br.com
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	deltaBytes=$bytesDelta deltaMs=$timeDelta kbps=$kbps
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	elapsedMs=${now - startedAt}
 1	log	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	headersMs=${headersAt - startedAt}
@@ -4174,6 +4176,7 @@
 1	regex	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	__NEXT_DATA__"[^>]*>(.*?)</script>
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	cuevana.life
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	currentDefinition
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	es.cuevana4br.com
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	exp
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	http
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	https://
@@ -4191,6 +4194,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	pt-BR,pt;q=0.9
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	solo-latino.com
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	ver.123pelicula.com
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	ww1.123flmsfree.com
 1	empty	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$caminho|${System.currentTimeMillis() / 1000}
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme dublado indisponível nesta fonte: ${parsed.slug}
