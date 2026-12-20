@@ -1170,7 +1170,7 @@ class LiveTuneController(
         liveBuffer = source?.liveLatencyMode?.let { mode ->
             LiveBuffer.Override(LiveBuffer.effectiveSeconds(LiveLatency.fromName(mode), source.liveLatencyCustomSecs))
         },
-        httpHeaders = SourceOverrides.headersWithReferer(channel.httpHeaders, source),
+        httpHeaders = listOfNotNull(SourceOverrides.headersWithReferer(channel.httpHeaders, source), tv.own.owntv.core.resolvers.ResolverHeaders.get(channel.streamUrl)).joinToString(System.lineSeparator()).takeIf { it.isNotBlank() },
         drmConfig = channel.drmConfig,
         manifestType = channel.manifestType,
         directSource = channel.directSource,
