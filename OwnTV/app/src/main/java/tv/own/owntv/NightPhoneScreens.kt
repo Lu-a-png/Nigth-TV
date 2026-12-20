@@ -172,6 +172,9 @@ private fun timeText(ms: Long): String = DateFormat.getTimeInstance(DateFormat.S
 
 /** Live TV, example 1: search, category chips, preview on top with EPG, tappable channel list. */
 @Composable
+/** Process-wide: the phone Live screen is disposed on section switches, losing saveable state. */
+private var phoneLiveEnteredOnce = false
+
 internal fun NightPhoneLive(
     vm: LiveViewModel,
     lockVm: CategoryLockViewModel,
@@ -196,10 +199,9 @@ internal fun NightPhoneLive(
     // Phone entry starts on the full list, not a restored TV category (which could hold one
     // grouped channel); tapping a chip after that is the user's choice and stays — including
     // coming back from fullscreen, which must land on the category the channel came from.
-    var phoneEntered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (!phoneEntered) {
-            phoneEntered = true
+        if (!phoneLiveEnteredOnce) {
+            phoneLiveEnteredOnce = true
             if (lockedKey == null && selectedKey != LiveKey.All) vm.select(LiveKey.All)
         }
     }
