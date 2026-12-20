@@ -44,15 +44,19 @@ class GuiRepoResolver(private val http: HttpClient) {
         fun parse(url: String): String? =
             URL.matchEntire(url.trim())?.groupValues?.get(1)?.lowercase()
 
-        /** Primeira URL http(s) de `streams[]` (item de apoio só tem externalUrl). */
+        /** URL direta primeiro (proxy do addon exige headers e cai); proxy só se for a única. */
         fun streamUrlDe(json: String): String? {
             val streams = runCatching { JSONObject(json) }.getOrNull()
                 ?.optJSONArray("streams") ?: return null
+            var proxy: String? = null
             for (i in 0 until streams.length()) {
                 val url = streams.optJSONObject(i)?.optString("url").orEmpty()
-                if (url.startsWith("http")) return url
+                if (!url.startsWith("http")) continue
+                if (url.contains("guirepo-tv-addon.guirepo.workers.dev")) {
+                    if (proxy == null) proxy = url
+                } else return url
             }
-            return null
+            return proxy
         }
     }
 }
