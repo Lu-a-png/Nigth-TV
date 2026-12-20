@@ -214,7 +214,11 @@ fun HomeScreen(
     // A Keep watching card plays its preview only after 3 s of continuous focus (the dwell below).
     var previewIndex by remember { mutableIntStateOf(-1) }
     var focusedHeroIndex by remember { mutableIntStateOf(-1) }
-    val orderedRows = state.config.visibleOrder
+    // Recent films/series rows are phone-only (Williams, 2026-12-19): TV Home stays as it was.
+    val nightPhone = tv.own.owntv.isNightPhonePortrait()
+    val orderedRows = state.config.visibleOrder.filter {
+        nightPhone || (it != HomeRow.RECENT_MOVIES && it != HomeRow.RECENT_SERIES)
+    }
     val heroVisible = HomeRow.HERO in orderedRows
     val hasNonHeroContent = orderedRows.any { it != HomeRow.HERO && rowHasData(it, state, sportsCards.size) }
     val showHeroFallback = heroVisible && state.heroItems.isEmpty() && !hasNonHeroContent
