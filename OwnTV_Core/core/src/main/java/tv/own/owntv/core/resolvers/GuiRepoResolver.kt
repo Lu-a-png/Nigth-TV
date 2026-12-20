@@ -30,7 +30,7 @@ class GuiRepoResolver(private val http: HttpClient) {
                 timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
             )
             val chosen = streamDe(json) ?: throw IOException("guirepo sem stream para $id")
-            chosen.second?.let { ResolverHeaders.put(url, it) }
+            chosen.second?.let { ResolverHeaders.put(url, it); ResolverHeaders.put(chosen.first, it) }
             return chosen.first
         } catch (e: CancellationException) {
             throw e
@@ -40,7 +40,7 @@ class GuiRepoResolver(private val http: HttpClient) {
     }
 
     companion object {
-        private val URL = Regex("""(?i)^guirepo://([a-z0-9][a-z0-9_-]*)$""")
+        private val URL = Regex("""(?i)^guirepo://([a-z0-9][a-z0-9_-]*)/?(?:\?.*)?$""")
 
         fun parse(url: String): String? =
             URL.matchEntire(url.trim())?.groupValues?.get(1)?.lowercase()
