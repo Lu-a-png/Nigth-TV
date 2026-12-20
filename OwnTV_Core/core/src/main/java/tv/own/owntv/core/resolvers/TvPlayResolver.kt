@@ -49,6 +49,7 @@ class TvPlayResolver(private val http: HttpClient) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            Log.w("NightResolver", "falhou: " + e.message)
             throw resolverFailure("tvplay://$id", e)
         }
     }
