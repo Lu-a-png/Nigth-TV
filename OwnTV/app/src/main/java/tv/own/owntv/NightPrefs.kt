@@ -166,4 +166,5 @@ object NightPrefs {
 object NightNavigation {
     @Volatile var pendingSettingsTab: String? = null
     @Volatile var fromLauncher: Boolean = false
+    @Volatile var pendingMovieDetailId: Long? = null
 }

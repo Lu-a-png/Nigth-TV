@@ -184,6 +184,14 @@ fun MoviesScreen(
     var creatingCategory by remember { mutableStateOf(false) }
     // Fullscreen TMDB details window; null = closed.
     var detailsMovie by remember { mutableStateOf<MovieEntity?>(null) }
+    LaunchedEffect(Unit) {
+        val pendingId = tv.own.owntv.NightNavigation.pendingMovieDetailId
+        if (pendingId != null) {
+            tv.own.owntv.NightNavigation.pendingMovieDetailId = null
+            val sel = vm.selectedMovie.value
+            if (sel != null && sel.id == pendingId) detailsMovie = sel
+        }
+    }
     // "Set TMDB name" dialog target; null = closed.
     var setTmdbNameMovie by remember { mutableStateOf<MovieEntity?>(null) }
     // In-app trailer playback; non-null = fullscreen player open with this YouTube key.

@@ -1029,9 +1029,10 @@ fun OwnTVShell(
             }
             else -> when (val launch = launcherIntegrationRepository.resolveLaunch(pid, deepLink)) {
                 is LauncherLaunch.Movie -> {
+                    // Recentes/launcher: abre a página do filme; tocar e voltar cai nela.
+                    tv.own.owntv.NightNavigation.pendingMovieDetailId = launch.movie.id
+                    movieVm.onMovieFocused(launch.movie)
                     onSelectSection(MainSection.MOVIES)
-                    movieVm.play(launch.movie, launch.startPositionMs)
-                    openFullscreen(MainSection.MOVIES)
                     onDeepLinkConsumed()
                 }
                 is LauncherLaunch.Episode -> {
