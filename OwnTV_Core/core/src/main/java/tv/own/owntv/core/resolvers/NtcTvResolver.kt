@@ -1,5 +1,6 @@
 package tv.own.owntv.core.resolvers
 
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 import tv.own.owntv.core.network.HttpClient
@@ -28,8 +29,11 @@ class NtcTvResolver(private val http: HttpClient) {
                 userAgent = RESOLVER_UA,
                 timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
             )
-            return streamUrlDe(json)
+            val chosen = streamDe(json)
                 ?: throw IOException("ntctv sem stream para $id")
+            chosen.second?.let { ResolverHeaders.put(url, it); ResolverHeaders.put(chosen.first, it) }
+            Log.d("NightResolver", "headers=" + (chosen.second?.lineSequence()?.count() ?: 0))
+            return chosen.first
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -38,18 +42,31 @@ class NtcTvResolver(private val http: HttpClient) {
     }
 
     companion object {
-        private val URL = Regex("""(?i)^ntctv://([a-z0-9][a-z0-9_-]*)$""")
+        private val URL = Regex("""(?i)^ntctv://([a-z0-9][a-z0-9_-]*)/?(?:\?.*)?$""")
 
         fun parse(url: String): String? =
             URL.matchEntire(url.trim())?.groupValues?.get(1)?.lowercase()
 
-        /** Primeira URL http(s) de `streams[]` (item de apoio só tem externalUrl). */
-        fun streamUrlDe(json: String): String? {
+        fun streamUrlDe(json: String): String? = streamDe(json)?.first
+
+        /** Primeira URL http(s) de `streams[]` com os proxyHeaders dela. */
+        fun streamDe(json: String): Pair<String, String?>? {
             val streams = runCatching { JSONObject(json) }.getOrNull()
                 ?.optJSONArray("streams") ?: return null
             for (i in 0 until streams.length()) {
-                val url = streams.optJSONObject(i)?.optString("url").orEmpty()
-                if (url.startsWith("http")) return url
+                val item = streams.optJSONObject(i) ?: continue
+                val url = item.optString("url").orEmpty()
+                if (!url.startsWith("http")) continue
+                val req = item.optJSONObject("behaviorHints")
+                    ?.optJSONObject("proxyHeaders")?.optJSONObject("request")
+                val headers = req?.keys()?.asSequence()
+                    ?.mapNotNull { k ->
+                        val v = req.optString(k).takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        "$k: $v"
+                    }
+                    ?.joinToString(System.lineSeparator())
+                    ?.takeIf { it.isNotBlank() }
+                return url to headers
             }
             return null
         }
