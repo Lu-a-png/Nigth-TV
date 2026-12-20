@@ -148,7 +148,7 @@ private fun megaAudioLabel(url: String): String? {
  * before the honest error. Four bounds that walk; the full list stays pickable by hand
  * on the details page / in the player, and a manual pick starts a fresh walk.
  */
-const val MAX_AUTO_FAILOVER_SOURCES = 4
+const val MAX_AUTO_FAILOVER_SOURCES = 12
 
 /** True while automatic failover may still take another reserve: [reservesTaken] so far. */
 fun vodAutoFailoverAllowed(reservesTaken: Int): Boolean =
