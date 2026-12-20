@@ -1,5 +1,6 @@
 package tv.own.owntv.core.resolvers
 
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 import tv.own.owntv.core.network.HttpClient
@@ -31,6 +32,7 @@ class GuiRepoResolver(private val http: HttpClient) {
             )
             val chosen = streamDe(json) ?: throw IOException("guirepo sem stream para $id")
             chosen.second?.let { ResolverHeaders.put(url, it); ResolverHeaders.put(chosen.first, it) }
+            Log.d("NightResolver", "headers=" + (chosen.second?.lineSequence()?.count() ?: 0))
             return chosen.first
         } catch (e: CancellationException) {
             throw e
