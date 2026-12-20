@@ -113,7 +113,18 @@ val appModule = module {
             get(),
         )
     }
-    viewModelOf(::MovieViewModel)
+    // 23 constructor parameters — past viewModelOf arity; named arguments like SeriesViewModel.
+    viewModel {
+        MovieViewModel(
+            appContext = get(), movieDao = get(), catalogPriority = get(), categoryDao = get(),
+            favoriteDao = get(), historyDao = get(), userDataWriter = get(), progressDao = get(),
+            profileDao = get(), sourceDao = get(), settings = get(), customize = get(),
+            player = get(), downloadManager = get(), launcherIntegrationRepository = get(),
+            contentOrderDao = get(), customCategoryDao = get(), metadata = get(),
+            externalPlayerLauncher = get(), streamUrlResolver = get(), subtitleController = get(),
+            skip = get(), jellyfinProgress = get(),
+        )
+    }
     viewModelOf(::SportsViewModel)
     viewModelOf(::SportsSettingsViewModel)
     viewModelOf(::PlayerButtonsSettingsViewModel)
