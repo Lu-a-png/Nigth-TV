@@ -2,6 +2,7 @@ package tv.own.owntv
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1960,26 +1961,15 @@ internal fun NightPhoneMediaDetails(
                                         .clickable { onPlaySource(fonte.index) }
                                         .padding(horizontal = 14.dp, vertical = 10.dp),
                                 ) {
+                                    val badgeColor = vodSourceBadgeColor(fonte.value.streamUrl)
                                     Box(
                                         Modifier.size(40.dp)
                                             .clip(androidx.compose.foundation.shape.CircleShape)
-                                            .background(
-                                                if (recomendada) DetailAccent
-                                                else Color.White.copy(alpha = 0.10f),
-                                            ),
+                                            .background(badgeColor.copy(alpha = 0.14f))
+                                            .border(1.5.dp, badgeColor, androidx.compose.foundation.shape.CircleShape),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        tv.own.owntv.ui.components.OwnTVIcon(
-                                            tv.own.owntv.ui.components.OwnTVIcon.PLAY,
-                                            if (recomendada) DetailOnAccent else DetailAccent,
-                                            Modifier.size(18.dp), filled = true,
-                                        )
-                                        tv.own.owntv.ui.components.OwnTVIcon(
-                                            tv.own.owntv.ui.components.OwnTVIcon.STAR,
-                                            vodSourceBadgeColor(fonte.value.streamUrl),
-                                            Modifier.size(14.dp).align(Alignment.TopEnd),
-                                            filled = true,
-                                        )
+                                        VodSourceIcon(fonte.value.streamUrl, badgeColor, Modifier.size(24.dp))
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     val dubbedLabel = stringResource(R.string.night_vod_source_dubbed)
@@ -2318,3 +2308,61 @@ private fun vodSourceBadgeColor(streamUrl: String): Color =
         "megafilmeshd1" -> Color(0xFFEF4444)
         else -> Color(0xFF9FB0C8)
     }
+
+
+@Composable
+private fun VodSourceIcon(streamUrl: String, color: Color, modifier: Modifier = Modifier) {
+    val scheme = streamUrl.substringBefore("://", "").lowercase()
+    Canvas(modifier) {
+        val u = size.minDimension / 36f
+        fun p(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * u, y * u)
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 2.2f * u,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round,
+        )
+        fun line(vararg pts: Pair<Float, Float>, close: Boolean = false) {
+            val path = androidx.compose.ui.graphics.Path()
+            pts.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x * u, y * u) else path.lineTo(x * u, y * u) }
+            if (close) path.close()
+            drawPath(path, color, style = stroke)
+        }
+        when (scheme) {
+            "mega" -> { line(8f to 28f, 14f to 14f, 20f to 22f, 26f to 8f)
+                listOf(8f to 28f, 14f to 14f, 20f to 22f, 26f to 8f).forEach { drawCircle(color, 2f * u, p(it.first, it.second)) } }
+            "gold" -> line(18f to 6f, 21f to 15f, 30f to 15f, 23f to 21f, 25f to 30f, 18f to 24f, 11f to 30f, 13f to 21f, 6f to 15f, 15f to 15f, close = true)
+            "peliculaplay" -> line(18f to 5f, 20f to 16f, 31f to 18f, 20f to 20f, 18f to 31f, 16f to 20f, 5f to 18f, 16f to 16f, close = true)
+            "tvplay" -> { line(6f to 26f, 18f to 8f, 30f to 26f); line(12f to 20f, 24f to 20f) }
+            "tvvio" -> { line(12f to 6f, 12f to 24f); line(24f to 6f, 24f to 24f); line(12f to 12f, 24f to 12f); line(9f to 30f, 27f to 30f) }
+            "ntctv" -> { val path = androidx.compose.ui.graphics.Path()
+                path.moveTo(18f * u, 30f * u)
+                path.cubicTo(8f * u, 22f * u, 8f * u, 10f * u, 18f * u, 6f * u)
+                path.cubicTo(28f * u, 10f * u, 28f * u, 22f * u, 18f * u, 30f * u)
+                drawPath(path, color, style = stroke) }
+            "guirepo" -> { line(18f to 4f, 18f to 32f); line(6f to 18f, 30f to 18f); line(14f to 10f, 18f to 4f, 22f to 10f) }
+            "iracema" -> { line(8f to 8f, 28f to 28f); line(28f to 8f, 8f to 28f) }
+            "pobreflix" -> line(8f to 28f, 8f to 16f, 18f to 8f, 28f to 16f, 28f to 28f)
+            "seriesflix" -> line(6f to 18f, 18f to 6f, 30f to 18f, 18f to 30f, close = true)
+            "filmeflix" -> { line(18f to 30f, 18f to 14f)
+                val path = androidx.compose.ui.graphics.Path()
+                path.moveTo(18f * u, 14f * u); path.cubicTo(12f * u, 14f * u, 9f * u, 10f * u, 9f * u, 5f * u)
+                path.cubicTo(14f * u, 5f * u, 18f * u, 8f * u, 18f * u, 14f * u)
+                path.cubicTo(18f * u, 8f * u, 22f * u, 5f * u, 27f * u, 5f * u)
+                path.cubicTo(27f * u, 10f * u, 24f * u, 14f * u, 18f * u, 14f * u)
+                drawPath(path, color, style = stroke) }
+            "megafilmeshd1" -> { val path = androidx.compose.ui.graphics.Path()
+                path.moveTo(18f * u, 4f * u)
+                path.cubicTo(22f * u, 12f * u, 28f * u, 15f * u, 26f * u, 23f * u)
+                path.cubicTo(24f * u, 29f * u, 12f * u, 29f * u, 10f * u, 23f * u)
+                path.cubicTo(8f * u, 15f * u, 14f * u, 12f * u, 18f * u, 4f * u)
+                drawPath(path, color, style = stroke) }
+            else -> { // Direto: globo com seta
+                drawCircle(color, 12f * u, p(18f, 18f), style = stroke)
+                line(6f to 18f, 30f to 18f)
+                drawArc(color, -90f, 180f, false, p(12f, 6f), androidx.compose.ui.geometry.Size(12f * u, 24f * u), style = stroke)
+                drawArc(color, 90f, 180f, false, p(12f, 6f), androidx.compose.ui.geometry.Size(12f * u, 24f * u), style = stroke)
+                line(23f to 11f, 31f to 4f); line(26f to 4f, 31f to 4f, 31f to 9f)
+            }
+        }
+    }
+}
