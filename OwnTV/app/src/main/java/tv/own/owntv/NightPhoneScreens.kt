@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -193,8 +194,15 @@ internal fun NightPhoneLive(
     val firstChannel = channels.itemSnapshotList.items.firstOrNull { it != null }
     val shown = chosen ?: previewChannel ?: firstChannel
     // Phone entry starts on the full list, not a restored TV category (which could hold one
-    // grouped channel); tapping a chip after that is the user's choice and stays.
-    LaunchedEffect(Unit) { if (lockedKey == null && selectedKey != LiveKey.All) vm.select(LiveKey.All) }
+    // grouped channel); tapping a chip after that is the user's choice and stays — including
+    // coming back from fullscreen, which must land on the category the channel came from.
+    var phoneEntered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!phoneEntered) {
+            phoneEntered = true
+            if (lockedKey == null && selectedKey != LiveKey.All) vm.select(LiveKey.All)
+        }
+    }
     LaunchedEffect(firstChannel?.id) {
         if (chosen == null && previewChannel == null) firstChannel?.let { vm.onChannelFocused(it) }
     }
