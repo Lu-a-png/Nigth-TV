@@ -149,11 +149,7 @@ class AutoRefresh(
         includeStartup: Boolean,
     ): Boolean = when (refresh.mode) {
         PlaylistAutoRefresh.OFF -> false
-        // STARTUP is cold-start only, but a phone under memory pressure cold-starts on
-        // every entry from the launcher — without a floor that re-syncs a huge list
-        // every time the user opens Films. Recently synced stays synced.
-        PlaylistAutoRefresh.STARTUP -> includeStartup &&
-            (lastSyncAt == null || now - lastSyncAt >= STARTUP_MIN_INTERVAL_MS)
+        PlaylistAutoRefresh.STARTUP -> includeStartup
         else -> (now - (lastSyncAt ?: 0L)) >= (refresh.thresholdMs ?: Long.MAX_VALUE)
     }
 
@@ -165,8 +161,7 @@ class AutoRefresh(
         includeStartup: Boolean,
     ): Boolean = when (refresh.mode) {
         EpgAutoRefresh.OFF -> false
-        EpgAutoRefresh.STARTUP -> includeStartup &&
-            (lastSyncAt == null || now - lastSyncAt >= STARTUP_MIN_INTERVAL_MS)
+        EpgAutoRefresh.STARTUP -> includeStartup
         // MANUAL's threshold is its day count; every other mode carries its own. Identical shape to
         // [shouldRefresh], which is the point of the parity.
         else -> (now - (lastSyncAt ?: 0L)) >= (refresh.thresholdMs ?: Long.MAX_VALUE)
@@ -178,7 +173,5 @@ class AutoRefresh(
         const val REASON = "auto_refresh"
         /** Minimum gap between resume-triggered checks (rotation, rapid background/foreground). */
         private const val RESUME_THROTTLE_MS = 60_000L
-        /** Floor between STARTUP-mode syncs of the same playlist. */
-        private const val STARTUP_MIN_INTERVAL_MS = 6 * 3600_000L
     }
 }

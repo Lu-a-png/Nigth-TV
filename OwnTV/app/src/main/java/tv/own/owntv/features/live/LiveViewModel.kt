@@ -998,20 +998,6 @@ class LiveViewModel(
         _selected.value = previous
     }
 
-    private var phoneLiveEntered = false
-
-    /**
-     * Phone Live TV entry: first entry of the session starts on the full list, not a restored
-     * category; later entries (back from fullscreen, section switches) keep the user's category.
-     * The flag lives here because the phone screen is disposed on every section switch, which
-     * also drops its saveable state.
-     */
-    fun phoneLiveEntry() {
-        if (phoneLiveEntered) return
-        phoneLiveEntered = true
-        if (lockedKey == null && _selected.value != LiveKey.All) show(LiveKey.All)
-    }
-
     /** The user picks [key]: it is shown and remembered (see [LiveCategoryMemory]). Ignored under a pin. */
     fun select(key: LiveKey) {
         if (lockedKey != null) return
