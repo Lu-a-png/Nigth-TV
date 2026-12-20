@@ -1976,6 +1976,8 @@ internal fun NightPhoneMediaDetails(
                                         )
                                     }
                                     Spacer(Modifier.width(12.dp))
+                                    val dubbedLabel = stringResource(R.string.night_vod_source_dubbed)
+                                    val subtitledLabel = stringResource(R.string.night_vod_source_subtitled)
                                     Column(Modifier.weight(1f)) {
                                         androidx.tv.material3.Text(
                                             stringResource(R.string.night_vod_source_numbered, posicao + 1) +
@@ -1984,14 +1986,10 @@ internal fun NightPhoneMediaDetails(
                                                 tv.own.owntv.features.shell.components
                                                 .vodSourceLabelParts(fonte.value).audio
                                                 .joinToString("") { audio ->
-                                                    " · " + stringResource(
-                                                        when (audio) {
-                                                            tv.own.owntv.features.shell.components.VodSourceAudio.DUBBED ->
-                                                                R.string.night_vod_source_dubbed
-                                                            tv.own.owntv.features.shell.components.VodSourceAudio.SUBTITLED ->
-                                                                R.string.night_vod_source_subtitled
-                                                        },
-                                                    )
+                                                    " · " + when (audio) {
+                                                        tv.own.owntv.features.shell.components.VodSourceAudio.DUBBED -> dubbedLabel
+                                                        tv.own.owntv.features.shell.components.VodSourceAudio.SUBTITLED -> subtitledLabel
+                                                    }
                                                 },
                                             color = DetailText, fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold, maxLines = 2,
