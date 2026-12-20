@@ -322,6 +322,11 @@ internal class M3uSyncer(
             // key → series row id for shows already written during this parse, so a second flush of
             // the same show appends instead of colliding on the unique (sourceId, remoteId) index.
             val flushedShows = HashMap<String, Long>()
+            // Remakes share name|group but are distinct accumulator entries (keyed by year):
+            // the 2nd+ occurrence gets a #n remoteId, else the REPLACE upsert deletes the
+            // first row in the same batch and its seasons hit the FK (787).
+            val seriesFinalKeys = HashMap<String, String>()
+            val seriesKeyCounts = HashMap<String, Int>()
             val flushedShowHashes = HashMap<String, Int>()
 
             suspend fun writeEpisodes(seriesId: Long, show: M3uShowAccumulator): Int {
@@ -383,7 +388,15 @@ internal class M3uSyncer(
                 ctx.ensureActive()
                 val start = SystemClock.elapsedRealtime()
                 val shows = seriesAccumulator.values.toList()
-                val showKeys = shows.map { show -> "${show.name}$KEY_SEPARATOR${show.group.orEmpty()}" }
+                val showKeys = shows.map { show ->
+                    val identity = show.name.lowercase() + KEY_SEPARATOR + (show.year?.toString() ?: "")
+                    seriesFinalKeys.getOrPut(identity) {
+                        val base = "${show.name}$KEY_SEPARATOR${show.group.orEmpty()}"
+                        val n = (seriesKeyCounts[base] ?: 0) + 1
+                        seriesKeyCounts[base] = n
+                        if (n == 1) base else "$base#$n"
+                    }
+                }
                 val existing = rescueGenreListKeys(
                     rescueTruncatedKeys(
                         seriesHashLookup().byRemoteId,
@@ -398,9 +411,8 @@ internal class M3uSyncer(
                 val changed = ArrayList<Pair<SeriesEntity, M3uShowAccumulator>>() // entity already rekeyed to local id
                 val appended = ArrayList<Pair<SeriesEntity, M3uShowAccumulator>>() // continued from an earlier flush
                 var skipped = 0
-                shows.forEach { show ->
-                    // Accumulator entries are unique per show name, so name|group needs no counter.
-                    val key = "${show.name}$KEY_SEPARATOR${show.group.orEmpty()}"
+                shows.forEachIndexed { index, show ->
+                    val key = showKeys[index]
                     seenSeriesKeys.add(key)
                     val entity = SeriesEntity(
                         sourceId = s.id,
