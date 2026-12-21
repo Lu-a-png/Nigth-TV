@@ -109,6 +109,7 @@ class PeliculaplayResolver(private val http: HttpClient) {
             "ww20.321moviesfree.com",
             "latino.solo-latino.com",
             "video.playspelis.com",
+            "flixlat.com",
         )
 
         /** Qualidade preferida: SD é o 720p provado; FD/LD só se SD faltar. */

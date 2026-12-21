@@ -4198,6 +4198,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	currentDefinition
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	es.cuevana4br.com
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	exp
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	flixlat.com
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	http
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	https://
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	latino.solo-latino.com
