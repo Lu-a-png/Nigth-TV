@@ -2993,6 +2993,7 @@
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$base$codigo
 2	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$dominio/
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	$dominio/index.php?app=videobox&module=video&controller=view&do=playerData&id=$id
+1	json	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${it.scheme}://${it.host}/
 1	url	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.esquema}://${parsed.id} (${parsed.audio}) não resolveu em nenhum domínio/host
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	${parsed.id}:${parsed.audio}
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	&
@@ -3006,7 +3007,7 @@
 1	regex	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	MDCore\\.wurl="([^"]+)
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36
 2	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	Referer
-1	json	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	Referer: https://mxdrop.st/
+1	json	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	Referer: $origem
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	UTF-8
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	X-Requested-With
 1	technical	core/src/main/java/tv/own/owntv/core/mega/MegaResolver.kt	XMLHttpRequest

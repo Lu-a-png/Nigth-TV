@@ -34,7 +34,7 @@ import java.net.URLDecoder
  */
 class MegaResolver(private val http: HttpClient) {
 
-    private data class CacheEntry(val url: String, val expiraEpochSec: Long)
+    private data class CacheEntry(val url: String, val expiraEpochSec: Long, val referer: String)
 
     private val cache = HashMap<String, CacheEntry>()
 
@@ -71,15 +71,22 @@ class MegaResolver(private val http: HttpClient) {
         // mega:// and gold:// are the same bank/id (see class doc): one cache entry for both,
         // so failing over from a mega:// source to its gold:// twin (or a reconnect) reuses
         // the URL already minted instead of resolving the same title again.
-        tv.own.owntv.core.resolvers.ResolverHeaders.put(megaUrl, "Referer: https://mxdrop.st/")
         val chave = "${parsed.id}:${parsed.audio}"
         val agora = System.currentTimeMillis() / 1000
         synchronized(cache) {
-            cache[chave]?.let { if (it.expiraEpochSec - agora > 600) return it.url }
+            cache[chave]?.let {
+                if (it.expiraEpochSec - agora > 600) {
+                    tv.own.owntv.core.resolvers.ResolverHeaders.put(megaUrl, it.referer)
+                    tv.own.owntv.core.resolvers.ResolverHeaders.put(it.url, it.referer)
+                    return it.url
+                }
+            }
         }
-        val destino = resolverSemCache(parsed)
+        val (destino, referer) = resolverSemCache(parsed)
+        tv.own.owntv.core.resolvers.ResolverHeaders.put(megaUrl, referer)
+        tv.own.owntv.core.resolvers.ResolverHeaders.put(destino, referer)
         val expira = EXPIRACAO.find(destino)?.groupValues?.get(1)?.toLongOrNull() ?: (agora + 1800)
-        synchronized(cache) { cache[chave] = CacheEntry(destino, expira) }
+        synchronized(cache) { cache[chave] = CacheEntry(destino, expira, referer) }
         return destino
     }
 
@@ -89,7 +96,7 @@ class MegaResolver(private val http: HttpClient) {
 
     /** Primário pelo esquema, reserva no outro domínio (mesmo id, banco provado igual);
      *  o último domínio que respondeu vai primeiro. */
-    private suspend fun resolverSemCache(parsed: Parsed): String {
+    private suspend fun resolverSemCache(parsed: Parsed): Pair<String, String> {
         val porEsquema = if (parsed.esquema == "gold") {
             listOf(BASE_GOLD, BASE)
         } else {
@@ -115,7 +122,7 @@ class MegaResolver(private val http: HttpClient) {
         )
     }
 
-    private suspend fun resolverNoDominio(dominio: String, id: String, audio: String): String {
+    private suspend fun resolverNoDominio(dominio: String, id: String, audio: String): Pair<String, String> {
         val ep = "$dominio/index.php?app=videobox&module=video&controller=view&do=playerData&id=$id"
         val json = JSONObject(
             http.getText(
@@ -137,7 +144,11 @@ class MegaResolver(private val http: HttpClient) {
             val codigo = codigos[host.nome]?.takeIf { it.isNotBlank() && it != "hide" } ?: continue
             val extrator = host.extrator ?: continue // host conhecido, extrator ainda não provado
             try {
-                return extrator.extrair(bases[host.nome] ?: host.basePadrao, codigo, dominio)
+                val base = bases[host.nome] ?: host.basePadrao
+                val destino = extrator.extrair(base, codigo, dominio)
+                val origem = runCatching { java.net.URI(base) }.getOrNull()
+                    ?.let { "${it.scheme}://${it.host}/" } ?: base
+                return destino to "Referer: $origem"
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
