@@ -107,6 +107,8 @@ class PeliculaplayResolver(private val http: HttpClient) {
             "solo-latino.com",
             "www3.dramasfree.com",
             "ww20.321moviesfree.com",
+            "latino.solo-latino.com",
+            "video.playspelis.com",
         )
 
         /** Qualidade preferida: SD é o 720p provado; FD/LD só se SD faltar. */
