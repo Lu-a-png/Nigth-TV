@@ -4215,6 +4215,8 @@
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	solo-latino.com
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	ver.123pelicula.com
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	ww1.123flmsfree.com
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	ww20.321moviesfree.com
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	www3.dramasfree.com
 1	empty	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$caminho|${System.currentTimeMillis() / 1000}
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme dublado indisponível nesta fonte: ${parsed.slug}
