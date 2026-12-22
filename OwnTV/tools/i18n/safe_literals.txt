@@ -1044,6 +1044,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Fênix
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Lyra
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Polaris
+1	json	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Pólux
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Rigel
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Sirius
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Spica
@@ -1051,6 +1052,7 @@
 1	regex	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	audio
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	dub
+1	json	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	fenix
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	fhd
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	full hd
 1	url	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	gold://

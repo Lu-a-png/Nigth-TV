@@ -48,6 +48,7 @@ fun vodSourceOrigin(streamUrl: String): String {
         "filmeflix" -> "Spica"
         "megafilmeshd1" -> "Fênix"
         "kingcine" -> "Castor"
+        "fenix" -> "Pólux"
         "http", "https" -> "Direto"
         "" -> "Direto"
         else -> scheme.replaceFirstChar { it.uppercase() }
