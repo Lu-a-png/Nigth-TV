@@ -125,6 +125,8 @@ object Night1Parser {
                         "ep" -> parseEpisodio(valor)?.let { b.episodios.add(it) }
                         // 1 linha por série: app monta temporada/episódio no play.
                         "fonte-serie" -> parseFonte(valor)?.let { b.fontesSerie.add(it) }
+                        // Grade da série: 1:12, 2:10 — descoberta de episódios.
+                        "temporadas" -> b.grade.addAll(parseGrade(valor))
                         else -> Unit // chave futura/desconhecida: ignora
                     }
                 }
@@ -147,6 +149,7 @@ object Night1Parser {
         val fontes = ArrayList<Fonte>()
         val episodios = ArrayList<Episodio>()
         val fontesSerie = ArrayList<Fonte>()
+        val grade = ArrayList<Pair<Int, Int>>()
     }
 
     private data class Fonte(
@@ -227,6 +230,16 @@ object Night1Parser {
 
     private val EPISODIO = Regex("""(\d+)\s*[xX]\s*(\d+)""")
 
+    /** `1:12, 2:10` → pares (temporada, episódio) de 1 até a contagem. */
+    private fun parseGrade(valor: String): List<Pair<Int, Int>> =
+        valor.split(',').flatMap { parte ->
+            val seg = parte.trim().split(':')
+            val t = seg.getOrNull(0)?.trim()?.toIntOrNull()
+            val qtd = seg.getOrNull(1)?.trim()?.toIntOrNull()
+            if (t == null || qtd == null || t <= 0 || qtd <= 0 || qtd > 2000) emptyList()
+            else (1..qtd).map { t to it }
+        }
+
     /** `kingcine://tt123 | dub` + 2x5 → `kingcine://tt123:2:5?audio=dub`. */
     private fun montarFonteSerie(fs: Fonte, temporada: Int, numero: Int): String {
         val base = fs.url.substringBefore('?').trimEnd('/')
@@ -255,7 +268,8 @@ object Night1Parser {
                 }
                 // fonte-serie: 1 linha na lista vira fonte de cada episódio
                 // conhecido do bloco, com o código montado SxE + áudio.
-                val eps = b.episodios.distinctBy { it.temporada to it.numero }
+                val conhecidos = b.episodios.map { it.temporada to it.numero }.toSet()
+                val eps = if (b.fontesSerie.isEmpty()) emptyList() else (conhecidos + b.grade).distinct().map { (t, n) -> Episodio(t, n, b.fontesSerie.first()) }
                 b.fontesSerie.forEach { fs ->
                     eps.forEach { ep ->
                         val rotulo = "%s S%02dE%02d".format(nome, ep.temporada, ep.numero)
