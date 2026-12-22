@@ -1039,6 +1039,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Altair
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Antares
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Capela
+1	json	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Castor
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Deneb
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Fênix
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Lyra
@@ -1053,6 +1054,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	fhd
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	full hd
 1	url	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	gold://
+1	json	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	kingcine
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	leg
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	mega://
 1	url	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	pobreflix://

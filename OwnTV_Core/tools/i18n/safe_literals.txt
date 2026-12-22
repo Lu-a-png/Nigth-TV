@@ -4151,6 +4151,44 @@
 1	log	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	headers=
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	proxyHeaders
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	request
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	\0
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	$BASE${parsed.path}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	$k: $v
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	(?i)^kingcine://(tt\\d+)(?::(\\d+):(\\d+))?/?(?:\\?(.*))?$
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	(?i)^kingcine://tv/([a-z0-9][a-z0-9._-]*)/?(?:\\?.*)?$
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	/stream/movie/$tt.json
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	/stream/series/$tt:$season:$episode.json
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	/stream/tv/kc-tv:${it.groupValues[1].lowercase()}.json
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	1080
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	2160
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	240
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	360
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	480
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	4k
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	720
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	NightResolver
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	audio=
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	behaviorHints
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	dual
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	dub
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	dublado
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	falhou:
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	headers=
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	http
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	https://109-111-47-75.sslip.io
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	kingcine sem stream para ${parsed.path}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	kingcine://
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	kingcine:// inválido: $kingUrl
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	leg
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	legenda
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	legendado
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	name
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	proxyHeaders
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	request
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	streams
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	title
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	url
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	🇧🇷
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	${ids.tmdb.orEmpty()}|${ids.imdb.orEmpty()}|${System.currentTimeMillis() / 1000}
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	${parsed.tipo}/${parsed.slug}
 1	regex	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	(?:filme|movie|serie|tv)/(\\d+)
@@ -6062,6 +6100,8 @@
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	filmeflix:// sem resolvedor: $storedUrl
 3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	gold://
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	itv
+2	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	kingcine://
+1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	kingcine:// sem resolvedor: $storedUrl
 1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	m3u8
 3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mega://
 3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	megafilmeshd1://
