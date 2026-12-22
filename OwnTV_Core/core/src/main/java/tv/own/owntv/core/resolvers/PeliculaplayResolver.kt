@@ -28,7 +28,10 @@ import java.io.IOException
  * ww1.123flmsfree.com primeiro (segmento 206 provado em 2026-12-19; o
  * peliculaplay.com resolve mas o segmento deu 403 no aparelho dele, Rauls
  * T1) → peliculaplay.com → ver.123pelicula.com → irmãos vest como
- * tentativa (playspelis/cuevana.life/solo-latino, não provados). O domínio
+ * tentativa (playspelis/cuevana.life/solo-latino, não provados) → espelhos
+ * do mesmo catálogo somados em 2026-12-21 (dramasfree/321moviesfree/
+ * latino.solo-latino/video.playspelis/flixlat; 12 domínios no total, prova
+ * de segmento no aparelho ainda pendente). O domínio
  * que respondeu é lembrado na sessão. Sem mediaInfoList = falha limpa pra
  * próxima fonte do bloco.
  */
@@ -110,6 +113,9 @@ class PeliculaplayResolver(private val http: HttpClient) {
             "latino.solo-latino.com",
             "video.playspelis.com",
             "flixlat.com",
+            "es.cuevanalatino.net",
+            "play.cuevana19.com",
+            "h5.swplayer.com",
         )
 
         /** Qualidade preferida: SD é o 720p provado; FD/LD só se SD faltar. */
