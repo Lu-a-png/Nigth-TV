@@ -98,9 +98,9 @@ class MegaResolver(private val http: HttpClient) {
      *  o último domínio que respondeu vai primeiro. */
     private suspend fun resolverSemCache(parsed: Parsed): Pair<String, String> {
         val porEsquema = if (parsed.esquema == "gold") {
-            listOf(BASE_GOLD, BASE)
+            listOf(BASE_GOLD, BASE) + RESERVAS
         } else {
-            listOf(BASE, BASE_GOLD)
+            listOf(BASE, BASE_GOLD) + RESERVAS
         }
         val dominios = ultimoDominioBom?.let { bom -> listOf(bom) + porEsquema.filter { it != bom } }
             ?: porEsquema
@@ -176,6 +176,15 @@ class MegaResolver(private val http: HttpClient) {
         private const val HTTP_TIMEOUT_MS = 10_000L
         private const val BASE = "https://www.megafilmeshd.city"
         private const val BASE_GOLD = "https://www.pobreflixtv.gold"
+
+        /** Domínios reserva do mesmo banco (garfos confirmados 2026-12-22). */
+        private val RESERVAS = listOf(
+            "https://www.seriesflixtv.garden",
+            "https://www.redecanaishd.city",
+            "https://www.overflix.codes",
+            "https://www.netcinetv.garden",
+            "https://www.megacinetv.garden",
+        )
         private const val UA = "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
         private val WURL = Regex("""MDCore\.wurl="([^"]+)"""")

@@ -116,6 +116,7 @@ class PeliculaplayResolver(private val http: HttpClient) {
             "es.cuevanalatino.net",
             "play.cuevana19.com",
             "h5.swplayer.com",
+            "play.cuevana.life",
         )
 
         /** Qualidade preferida: SD é o 720p provado; FD/LD só se SD faltar. */
