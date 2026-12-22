@@ -123,6 +123,8 @@ object Night1Parser {
                         }
                         "fonte" -> parseFonte(valor)?.let { b.fontes.add(it) }
                         "ep" -> parseEpisodio(valor)?.let { b.episodios.add(it) }
+                        // 1 linha por série: app monta temporada/episódio no play.
+                        "fonte-serie" -> parseFonte(valor)?.let { b.fontesSerie.add(it) }
                         else -> Unit // chave futura/desconhecida: ignora
                     }
                 }
@@ -144,6 +146,7 @@ object Night1Parser {
         val colecoes = ArrayList<String>()
         val fontes = ArrayList<Fonte>()
         val episodios = ArrayList<Episodio>()
+        val fontesSerie = ArrayList<Fonte>()
     }
 
     private data class Fonte(
@@ -224,6 +227,14 @@ object Night1Parser {
 
     private val EPISODIO = Regex("""(\d+)\s*[xX]\s*(\d+)""")
 
+    /** `kingcine://tt123 | dub` + 2x5 → `kingcine://tt123:2:5?audio=dub`. */
+    private fun montarFonteSerie(fs: Fonte, temporada: Int, numero: Int): String {
+        val base = fs.url.substringBefore('?').trimEnd('/')
+        val audio = fs.label?.lowercase()?.takeIf { it == "dub" || it == "leg" }
+        return if (audio != null) "$base:$temporada:$numero?audio=$audio"
+        else "$base:$temporada:$numero"
+    }
+
     private suspend fun emitir(b: Bloco, onEntry: suspend (M3uEntry) -> Unit) {
         val nome = b.nome.trim()
         if (nome.isBlank()) return
@@ -237,9 +248,21 @@ object Night1Parser {
             Tipo.FILME -> b.fontes.forEach { f ->
                 onEntry(entry(nome, f, b, type = "movie", tvgId = null))
             }
-            Tipo.SERIE -> b.episodios.forEach { ep ->
-                val rotulo = "%s S%02dE%02d".format(nome, ep.temporada, ep.numero)
-                onEntry(entry(rotulo, ep.fonte, b, type = "series", tvgId = null))
+            Tipo.SERIE -> {
+                b.episodios.forEach { ep ->
+                    val rotulo = "%s S%02dE%02d".format(nome, ep.temporada, ep.numero)
+                    onEntry(entry(rotulo, ep.fonte, b, type = "series", tvgId = null))
+                }
+                // fonte-serie: 1 linha na lista vira fonte de cada episódio
+                // conhecido do bloco, com o código montado SxE + áudio.
+                val eps = b.episodios.distinctBy { it.temporada to it.numero }
+                b.fontesSerie.forEach { fs ->
+                    eps.forEach { ep ->
+                        val rotulo = "%s S%02dE%02d".format(nome, ep.temporada, ep.numero)
+                        val montada = fs.copy(url = montarFonteSerie(fs, ep.temporada, ep.numero))
+                        onEntry(entry(rotulo, montada, b, type = "series", tvgId = null))
+                    }
+                }
             }
         }
     }
