@@ -95,14 +95,14 @@ class VodSourcesTest {
     }
 
     @Test fun `origin name comes from scheme or direct host`() {
-        assertEquals("Mega", vodSourceOrigin("mega://123?audio=dub"))
-        assertEquals("Gold", vodSourceOrigin("gold://123"))
-        assertEquals("Peliculaplay", vodSourceOrigin("peliculaplay://movie/1"))
-        assertEquals("TVPlay", vodSourceOrigin("tvplay://hbo"))
-        assertEquals("Pobreflix", vodSourceOrigin("pobreflix://1"))
-        assertEquals("Seriesflix", vodSourceOrigin("seriesflix://1"))
-        assertEquals("Filmeflix", vodSourceOrigin("filmeflix://1"))
-        assertEquals("MegafilmesHD1", vodSourceOrigin("megafilmeshd1://1"))
+        assertEquals("Órion", vodSourceOrigin("mega://123?audio=dub"))
+        assertEquals("Vega", vodSourceOrigin("gold://123"))
+        assertEquals("Sirius", vodSourceOrigin("peliculaplay://movie/1"))
+        assertEquals("Altair", vodSourceOrigin("tvplay://hbo"))
+        assertEquals("Capela", vodSourceOrigin("pobreflix://1"))
+        assertEquals("Deneb", vodSourceOrigin("seriesflix://1"))
+        assertEquals("Spica", vodSourceOrigin("filmeflix://1"))
+        assertEquals("Fênix", vodSourceOrigin("megafilmeshd1://1"))
         assertEquals("Direto", vodSourceOrigin("https://www.cdn.exemplo.com:8080/f.mp4?token=x"))
         assertEquals("Direto", vodSourceOrigin(""))
     }
@@ -163,6 +163,6 @@ class VodSourcesTest {
         val reopened = vodRememberedFirst(detail, remembered) { it }
         assertEquals(remembered, reopened.first())
         assertEquals(listOf(detail[0], detail[2]), reopened.drop(1))
-        assertEquals("Peliculaplay", vodSourceOrigin(reopened.first()))
+        assertEquals("Sirius", vodSourceOrigin(reopened.first()))
     }
 }

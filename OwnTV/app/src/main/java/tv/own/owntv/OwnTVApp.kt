@@ -258,7 +258,7 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
      * the same player-style User-Agent and connection pooling our IPTV requests use (some panels reject
      * default UAs). Crossfade (120 ms, off on low-RAM) smooths the grid as images stream in. The memory
      * cache stays well below Coil's default ~25% — on a 4K TV every megabyte belongs to the video
-     * pipeline, not to channel-logo bitmaps: 15% of the heap up to 64 MB, and 10% on low-RAM devices.
+     * pipeline, not to channel-logo bitmaps: 15% of the heap up to 64 MB, and 6% on low-RAM devices.
      */
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         val am = context.getSystemService(android.app.ActivityManager::class.java)
@@ -341,7 +341,7 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
     }
 }
 
-/** 15% of the heap, capped at 64 MB; low-RAM devices keep 10%. Night RAM profile scales it. */
+/** 15% of the heap, capped at 64 MB; low-RAM devices keep 6%. Night RAM profile scales it. */
 internal fun imageMemoryCacheBytes(
     heapBytes: Long,
     lowRam: Boolean,

@@ -122,7 +122,17 @@ class SettingsSearchCoverageTest {
         assertTrue("could not read the root rows", rootRows.size > 20)
 
         fun normalize(res: String) = res.removePrefix("R.string.").removePrefix("settings_").removePrefix("quick_")
-        val present = Regex("""R\.string\.[a-z_0-9]+""").findAll(searchBlock).map { normalize(it.value) }.toSet()
+        // Some entries are built by helper functions called from the search block (Navigation,
+        // menu labels, live layout…); their titles live in the helper body, outside the block.
+        val helperBodies = Regex("""private fun (\w+)\(""").findAll(source).mapNotNull { m ->
+            val name = m.groupValues[1]
+            if (!Regex("""(?<![a-zA-Z])$name\(""").containsMatchIn(searchBlock)) return@mapNotNull null
+            val end = source.indexOf("\nprivate fun ", m.range.first + 1)
+                .let { if (it < 0) source.length else it }
+            source.substring(m.range.first, end)
+        }.joinToString("\n")
+        val present = Regex("""R\.string\.[a-z_0-9]+""").findAll(searchBlock + helperBodies)
+            .map { normalize(it.value) }.toSet()
         assertEquals(
             "settings root rows with no search entry — they cannot be found by name",
             emptyList<String>(),

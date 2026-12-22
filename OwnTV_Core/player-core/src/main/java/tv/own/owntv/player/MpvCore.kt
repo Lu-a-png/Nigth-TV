@@ -35,9 +35,11 @@ internal interface MpvCore {
 internal class LibMpvCore private constructor(private val lib: MPVLib) : MpvCore {
     override fun init() = lib.init()
     override fun destroy() = lib.destroy()
-    override fun attachSurface(surface: Surface) = lib.attachSurface(surface)
+    // libmpv 2026.12.1 returns attach success / command result; the MpvCore contract stays Unit
+    // (callers do not branch on them yet), so the values are deliberately discarded here.
+    override fun attachSurface(surface: Surface) { lib.attachSurface(surface) }
     override fun detachSurface() = lib.detachSurface()
-    override fun command(cmd: Array<String>) = lib.command(cmd)
+    override fun command(cmd: Array<String>) { lib.command(cmd) }
     override fun setOptionString(name: String, value: String): Int = lib.setOptionString(name, value)
     override fun getPropertyInt(property: String): Int? = lib.getPropertyInt(property)
     override fun setPropertyInt(property: String, value: Int) = lib.setPropertyInt(property, value)

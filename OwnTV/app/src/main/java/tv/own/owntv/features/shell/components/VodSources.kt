@@ -29,7 +29,7 @@ enum class VodSourceTestState { UNTESTED, TESTING, OK, FAILED }
 
 /**
  * Short origin name for a stored source URL: the resolver scheme when there is
- * one (Mega, Peliculaplay, TVPlay…), else the direct host. Never the full URL,
+ * one (shown under a star name — Órion, Sirius, Altair…), else the direct host. Never the full URL,
  * so no token or panel path reaches the screen.
  */
 fun vodSourceOrigin(streamUrl: String): String {

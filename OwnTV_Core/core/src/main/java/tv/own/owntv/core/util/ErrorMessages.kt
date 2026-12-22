@@ -43,6 +43,12 @@ sealed interface FriendlySyncFailure {
  * translating either the throw sites or these needles would silently break classification.
  */
 fun classifySyncFailure(raw: String?, online: Boolean): FriendlySyncFailure = when {
+    // Local-file failures are independent of the network: a missing M3U file must say so
+    // even offline, not send the user to check their Wi-Fi.
+    raw?.contains("playlist_file_unavailable", ignoreCase = true) == true ->
+        FriendlySyncFailure.PlaylistFileUnavailable
+    raw?.contains("playlist_path_unsupported", ignoreCase = true) == true ->
+        FriendlySyncFailure.PlaylistPathUnsupported
     !online -> FriendlySyncFailure.Offline
     raw.isNullOrBlank() -> FriendlySyncFailure.Generic
     raw.containsAny("timeout", "timed out") -> FriendlySyncFailure.Timeout
@@ -66,8 +72,6 @@ fun classifySyncFailure(raw: String?, online: Boolean): FriendlySyncFailure = wh
     raw.containsAny("END_TAG", "START_TAG", "XmlPull", "PullParser", "ParserException") -> FriendlySyncFailure.MalformedGuide
     raw.contains("Guide channels match no playlist channel") -> FriendlySyncFailure.GuideMatchesNoChannel
     raw.containsAny("Portal returned no guide", "no programmes in the guide window") -> FriendlySyncFailure.GuideEmpty
-    raw.contains("playlist_file_unavailable", ignoreCase = true) -> FriendlySyncFailure.PlaylistFileUnavailable
-    raw.contains("playlist_path_unsupported", ignoreCase = true) -> FriendlySyncFailure.PlaylistPathUnsupported
     else -> FriendlySyncFailure.Unknown(raw)
 }
 

@@ -1,5 +1,11 @@
 # Registro de versões — Night TV
 
+## 0.3.53
+
+- Motor de reprodução atualizado: core 1.0.73 e libmpv 2026.12.1, a base nova do OwnTV original, mantendo ExoPlayer + mpv e todas as funções.
+- Arquivo M3U local que não abre mais mostra o erro certo ("arquivo não abriu, escolha de novo"), mesmo sem conexão — antes dizia "sem conexão".
+- Suíte de testes do aplicativo alinhada e completa: 309/309 verdes.
+
 ## 0.3.25
 
 - Toque nas configurações do celular corrigido: seletores abrem com as opções visíveis, steppers e segmentados respondem ao toque e diálogos fecham tocando em volta ou no X.
