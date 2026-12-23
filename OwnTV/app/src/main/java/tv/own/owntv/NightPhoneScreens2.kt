@@ -2306,6 +2306,12 @@ private fun vodSourceBadgeColor(streamUrl: String): Color =
         "seriesflix" -> Color(0xFF818CF8)
         "filmeflix" -> Color(0xFF2DD4BF)
         "megafilmeshd1" -> Color(0xFFEF4444)
+        "kingcine" -> Color(0xFFFBBF24)
+        "fenix" -> Color(0xFFF97316)
+        "tokudrive" -> Color(0xFFA78BFA)
+        "retina" -> Color(0xFF38BDF8)
+        "nika" -> Color(0xFFF9A8D4)
+        "kydra" -> Color(0xFF4ADE80)
         else -> Color(0xFF9FB0C8)
     }
 
@@ -2356,6 +2362,24 @@ private fun VodSourceIcon(streamUrl: String, color: Color, modifier: Modifier = 
                 path.cubicTo(24f * u, 29f * u, 12f * u, 29f * u, 10f * u, 23f * u)
                 path.cubicTo(8f * u, 15f * u, 14f * u, 12f * u, 18f * u, 4f * u)
                 drawPath(path, color, style = stroke) }
+            "kingcine" -> { line(8f to 24f, 14f to 12f, 20f to 20f, 26f to 10f)
+                listOf(8f to 24f, 14f to 12f, 20f to 20f, 26f to 10f).forEach { drawCircle(color, 2.2f * u, p(it.first, it.second)) }
+                line(8f to 30f, 26f to 30f) }
+            "fenix" -> { val path = androidx.compose.ui.graphics.Path()
+                path.moveTo(18f * u, 32f * u)
+                path.cubicTo(10f * u, 24f * u, 12f * u, 14f * u, 18f * u, 4f * u)
+                path.cubicTo(24f * u, 14f * u, 26f * u, 24f * u, 18f * u, 32f * u)
+                drawPath(path, color, style = stroke)
+                drawCircle(color, 3f * u, p(18f, 22f), style = stroke) }
+            "tokudrive" -> { line(18f to 5f, 28f to 13f, 24f to 28f, 12f to 28f, 8f to 13f, close = true)
+                drawCircle(color, 3.5f * u, p(18f, 18f), style = stroke) }
+            "retina" -> { drawCircle(color, 11f * u, p(18f, 18f), style = stroke)
+                drawCircle(color, 4.5f * u, p(18f, 18f))
+                drawCircle(color, 1.6f * u, p(21f, 14f)) }
+            "nika" -> { line(18f to 6f, 18f to 30f); line(8f to 12f, 28f to 24f); line(28f to 12f, 8f to 24f)
+                drawCircle(color, 3f * u, p(18f, 18f), style = stroke) }
+            "kydra" -> { line(6f to 22f, 14f to 10f, 20f to 18f, 30f to 8f)
+                line(14f to 10f, 14f to 26f); line(20f to 18f, 20f to 30f) }
             else -> { // Direto: globo com seta
                 drawCircle(color, 12f * u, p(18f, 18f), style = stroke)
                 line(6f to 18f, 30f to 18f)
