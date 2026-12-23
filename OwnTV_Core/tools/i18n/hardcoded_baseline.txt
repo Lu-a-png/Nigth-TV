@@ -224,6 +224,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	request
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	streams
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	\0
 1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	$BASE/stream/tv/tvplay:$id.json
 1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	$k: $v
 1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	(?i)^tvplay://([a-z0-9][a-z0-9-]*)/?(?:\\?.*)?$

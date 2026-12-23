@@ -49,6 +49,7 @@ fun vodSourceOrigin(streamUrl: String): String {
         "megafilmeshd1" -> "Fênix"
         "kingcine" -> "Castor"
         "fenix" -> "Pólux"
+        "tokudrive" -> "Acrux"
         "http", "https" -> "Direto"
         "" -> "Direto"
         else -> scheme.replaceFirstChar { it.uppercase() }

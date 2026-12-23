@@ -4372,6 +4372,41 @@
 1	regex	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	[?&]${Regex.escape(param)}=(\\d+)
 1	regex	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	\\/
 1	url	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	https?://[^\\s"'\\\\<>]+\\.(?:m3u8|mp4)(?:\\?[^\\s"'\\\\<>]*)?
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	$BASE${parsed.path}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	$k: $v
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	(?i)^tokudrive://([a-z0-9][a-z0-9._-]*)/?(?:\\?.*)?$
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	/stream/$tipo/$id.json
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	1080
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	2160
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	240
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	360
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	480
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	4k
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	720
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	NightResolver
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	behaviorHints
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	dual
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	dub
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	dublado
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	falhou:
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	headers=
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	http
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	https://addon.tokusatsus.com
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	legenda
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	legendado
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	movie
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	name
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	proxyHeaders
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	request
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	series
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	streams
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	td_movie
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	title
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	tokudrive sem stream para ${parsed.path}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	tokudrive://
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	tokudrive:// inválido: $tokudriveUrl
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	url
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	🇧🇷
 2	log	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	NightResolver
 1	log	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	falhou:
 1	log	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	headers=
@@ -6162,6 +6197,8 @@
 2	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix://
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix:// sem resolvedor: $storedUrl
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	shortEpg is Stalker-only
+2	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tokudrive://
+1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tokudrive:// sem resolvedor: $storedUrl
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tv_archive
 2	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	vod
 1	file-path	core/src/main/java/tv/own/owntv/core/storage/MediaFolders.kt	$SERIES/${StorageAccess.sanitize(showName)}/$SEASON_PREFIX $seasonNumber
