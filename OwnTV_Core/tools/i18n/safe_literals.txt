@@ -4372,6 +4372,12 @@
 1	regex	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	[?&]${Regex.escape(param)}=(\\d+)
 1	regex	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	\\/
 1	url	core/src/main/java/tv/own/owntv/core/resolvers/ResolverSupport.kt	https?://[^\\s"'\\\\<>]+\\.(?:m3u8|mp4)(?:\\?[^\\s"'\\\\<>]*)?
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	(?i)^retina://(tt\\d+)/?(?:\\?.*)?$
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	NightResolver
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	dub
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	falhou:
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	https://mc-filmes.com/
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	retina:// invalido
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	$BASE${parsed.path}
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	$k: $v
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	(?i)^tokudrive://([a-z0-9][a-z0-9._-]*)/?(?:\\?.*)?$
@@ -6194,6 +6200,8 @@
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	pobreflix:// sem resolvedor: $storedUrl
 1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolução estourou ${schemeBudgetMs}ms: ${storedUrl.substringBefore('?')}
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolveCatchup is Stalker-only
+2	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	retina://
+1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	retina:// sem resolvedor: $storedUrl
 2	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix://
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix:// sem resolvedor: $storedUrl
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	shortEpg is Stalker-only
