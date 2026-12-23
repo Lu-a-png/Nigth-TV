@@ -157,7 +157,17 @@ class StreamUrlResolver(
      * proven healthy chain (filmeflix ajax+embed measured 14–18 s).
      */
     private suspend fun resolveScheme(storedUrl: String): String =
-        kotlinx.coroutines.withTimeoutOrNull(if (storedUrl.startsWith("embedmovies://", true)) 45_000L else schemeBudgetMs) { resolveSchemeUnbounded(storedUrl) }
+        kotlinx.coroutines.withTimeoutOrNull(
+            when {
+                storedUrl.startsWith("embedmovies://", true) -> 45_000L
+                storedUrl.startsWith("kingcine://", true) -> 45_000L
+                storedUrl.startsWith("fenix://", true) -> 30_000L
+                storedUrl.startsWith("nika://", true) -> 30_000L
+                storedUrl.startsWith("kydra://", true) -> 30_000L
+                storedUrl.startsWith("tokudrive://", true) -> 30_000L
+                else -> schemeBudgetMs
+            },
+        ) { resolveSchemeUnbounded(storedUrl) }
             ?: throw java.io.IOException(
                 "resolução estourou ${schemeBudgetMs}ms: ${storedUrl.substringBefore('?')}",
             )
