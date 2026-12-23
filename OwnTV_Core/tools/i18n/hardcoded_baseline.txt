@@ -211,6 +211,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	iracema://$id
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	streams
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/NikaResolver.kt	\0
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	$k: $v
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	(?i)^ntctv://([a-z0-9][a-z0-9_-]*)/?(?:\\?.*)?$
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	behaviorHints

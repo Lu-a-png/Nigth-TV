@@ -49,6 +49,7 @@ class StreamUrlResolver(
     private val fenixResolver: tv.own.owntv.core.resolvers.FenixResolver? = null,
     private val tokuDriveResolver: tv.own.owntv.core.resolvers.TokuDriveResolver? = null,
     private val retinaResolver: tv.own.owntv.core.resolvers.RetinaResolver? = null,
+    private val nikaResolver: tv.own.owntv.core.resolvers.NikaResolver? = null,
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
     /** Whole-chain ceiling for one scheme resolve ([resolveScheme]); a test passes its own. */
@@ -219,6 +220,10 @@ class StreamUrlResolver(
         storedUrl.startsWith("retina://", ignoreCase = true) ->
             (retinaResolver
                 ?: throw java.io.IOException("retina:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("nika://", ignoreCase = true) ->
+            (nikaResolver
+                ?: throw java.io.IOException("nika:// sem resolvedor: $storedUrl"))
                 .resolve(storedUrl)
         else -> throw java.io.IOException("esquema sem resolvedor: $storedUrl")
     }
@@ -411,7 +416,7 @@ class StreamUrlResolver(
         val SCHEMES = listOf(
             "mega://", "gold://", "filmeflix://", "megafilmeshd1://",
             "pobreflix://", "seriesflix://", "peliculaplay://", "tvplay://", "tvvio://",
-            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://",
+            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://",
         )
 
         /** A day of guide is a handful of pages; the cap only stops a portal that miscounts its totals. */
