@@ -6287,7 +6287,7 @@
 2	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	0
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Portal listed no file for episode ${ref.episodeId}
 3	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Stalker source ${source.id} has no valid MAC
-2	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	embedmovies://
+3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	embedmovies://
 1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	esquema sem resolvedor: $storedUrl
 2	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fenix://
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fenix:// sem resolvedor: $storedUrl

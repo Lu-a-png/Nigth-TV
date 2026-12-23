@@ -132,7 +132,7 @@ class EmbedMoviesResolver(private val http: HttpClient) {
             }
         }
         // VIP primeiro: master com variantes; WatchPlay de reserva.
-        return lista.sortedBy { if (it.embed.contains("watchplay")) 1 else 0 }
+        return lista.sortedBy { if (it.embed.contains("watchplay")) 0 else 1 }
     }
 
     private suspend fun resolveOpcao(opcao: Opcao, playerPage: String): Pair<String, String> {
