@@ -4102,6 +4102,44 @@
 1	json	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	num_of_devices
 1	json	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	status
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	test sourceId=${source.id} type=${source.type} -> ${result::class.simpleName}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	$embed/${parsed.season}/${parsed.episode}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	$host/player/index.php?data=$hash&do=getVideo
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	&
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	&amp;
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	&season=${parsed.season}&episode=${parsed.episode}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	&season=null&episode=null
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	(KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	/
+3	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	://
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	<iframe[^>]+src="([^"]+)
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	Accept-Language
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	NightResolver
+3	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	Referer
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	Sec-Fetch-Dest
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	User-Agent: $UA_DESKTOP Referer: $pagina Origin: $origem
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	X-Requested-With
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	XMLHttpRequest
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	budget
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	danger
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	data
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embed
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embed_id
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies getVideo vazio
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies sem hash
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies sem iframe
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies sem opcao
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies sem playlist
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies sem titulo
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies://
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies:// inválido: $embedUrl
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedplayer2.xyz
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	falhou:
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	hash
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	headers=
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	hls
+4	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://embedmovies.org/
 3	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	Referer
 2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	X-Requested-With
 2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	XMLHttpRequest
@@ -6249,6 +6287,7 @@
 2	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	0
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Portal listed no file for episode ${ref.episodeId}
 3	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Stalker source ${source.id} has no valid MAC
+2	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	embedmovies://
 1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	esquema sem resolvedor: $storedUrl
 2	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fenix://
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fenix:// sem resolvedor: $storedUrl

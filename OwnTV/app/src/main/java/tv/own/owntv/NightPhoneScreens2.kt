@@ -2312,6 +2312,7 @@ private fun vodSourceBadgeColor(streamUrl: String): Color =
         "retina" -> Color(0xFF38BDF8)
         "nika" -> Color(0xFFF9A8D4)
         "kydra" -> Color(0xFF4ADE80)
+        "embedmovies" -> Color(0xFF60A5FA)
         else -> Color(0xFF9FB0C8)
     }
 
@@ -2380,6 +2381,9 @@ private fun VodSourceIcon(streamUrl: String, color: Color, modifier: Modifier = 
                 drawCircle(color, 3f * u, p(18f, 18f), style = stroke) }
             "kydra" -> { line(6f to 22f, 14f to 10f, 20f to 18f, 30f to 8f)
                 line(14f to 10f, 14f to 26f); line(20f to 18f, 20f to 30f) }
+            "embedmovies" -> { drawCircle(color, 4f * u, p(18f, 18f))
+                drawArc(color, -60f, 120f, false, p(8f, 8f), androidx.compose.ui.geometry.Size(20f * u, 20f * u), style = stroke)
+                drawArc(color, 120f, 120f, false, p(8f, 8f), androidx.compose.ui.geometry.Size(20f * u, 20f * u), style = stroke) }
             else -> { // Direto: globo com seta
                 drawCircle(color, 12f * u, p(18f, 18f), style = stroke)
                 line(6f to 18f, 30f to 18f)

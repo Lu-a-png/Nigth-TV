@@ -191,6 +191,29 @@
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	user_output_formats
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	10
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	5
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	(?i)^embedmovies://(\\d+)(?::(\\d+):(\\d+))?/?(?:\\?.*)?$
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	\\/
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://embedmovies.org/inc/Ajax.php
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://playerflix.ink/inc/Ajax.php?type=movie&id=$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://playerflix.ink/inc/Ajax.php?type=tv&id=$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https?://[^\\s"'<>]+playlist\\.m3u8[^\\s"'<>]*
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	iframe
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	movie
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	myembed.biz
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	options
+2	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	playerflix.ink
+2	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	pt-BR,pt;q=0.9
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	r
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	results
+2	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	search
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	securedLink
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	tmdb_id
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	tv
+2	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	type
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	vaiquecol.com
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	videoSource
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	watchplay
+2	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	watchplay.shop
 1	core/src/main/java/tv/own/owntv/core/resolvers/FenixResolver.kt	\0
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	\0
 1	core/src/main/java/tv/own/owntv/core/resolvers/GuiRepoResolver.kt	$k: ${req.optString(k)}
@@ -291,6 +314,7 @@
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	archive guide lookup failed ch=$channelRemoteId
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/$programmeId.mpg
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/${channelRemoteId}_${startMs / 1000}_$durationS.mpg
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	embedmovies:// sem resolvedor: $storedUrl
 3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	guirepo://
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	guirepo:// sem resolvedor: $storedUrl
 3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	iracema://
