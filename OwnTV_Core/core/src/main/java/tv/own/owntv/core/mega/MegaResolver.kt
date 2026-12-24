@@ -184,6 +184,15 @@ class MegaResolver(private val http: HttpClient) {
             "https://www.overflix.codes",
             "https://www.netcinetv.garden",
             "https://www.megacinetv.garden",
+            "https://megafilmeshd.golf",
+            "https://megafilmeshd.diy",
+            "https://pobreflixtv.codes",
+            "https://pobreflixtv.social",
+            "https://pobreflixtv.singles",
+            "https://overflix.ltd",
+            "https://overflix.cafe",
+            "https://overflix.living",
+            "https://netcine.boats",
         )
         private const val UA = "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"

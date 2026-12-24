@@ -135,7 +135,7 @@ val dataModule = module {
     single { tv.own.owntv.core.resolvers.KingCineResolver(get()) }
     single { tv.own.owntv.core.resolvers.FenixResolver(get()) }
     single { tv.own.owntv.core.resolvers.TokuDriveResolver(get()) }
-    single { tv.own.owntv.core.resolvers.RetinaResolver(get()) }
+    single { tv.own.owntv.core.resolvers.RetinaResolver(get(), get()) }
     single { tv.own.owntv.core.resolvers.NikaResolver(get()) }
     single { tv.own.owntv.core.resolvers.KydraResolver(get()) }
     single { tv.own.owntv.core.resolvers.EmbedMoviesResolver(get()) }

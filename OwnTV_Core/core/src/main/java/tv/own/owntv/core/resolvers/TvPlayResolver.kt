@@ -36,13 +36,25 @@ class TvPlayResolver(private val http: HttpClient) {
         val id = parse(tvplayUrl)
             ?: throw IOException("tvplay:// inválido: $tvplayUrl")
         try {
-            val json = http.getText(
-                "$BASE/stream/tv/tvplay:$id.json",
-                userAgent = RESOLVER_UA,
-                timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
-            )
-            val chosen = streamDe(json)
-                ?: throw IOException("tvplay sem stream para $id")
+            var chosen: Pair<String, String?>? = null
+            var ultimoErro: Exception? = null
+            for (base in BASES) {
+                try {
+                    val json = http.getText(
+                        "$base/stream/tv/tvplay:$id.json",
+                        userAgent = RESOLVER_UA,
+                        timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
+                    )
+                    chosen = streamDe(json)
+                    if (chosen != null) break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ultimoErro = e
+                }
+            }
+            val chosen = chosen
+                ?: throw (ultimoErro ?: IOException("tvplay sem stream para $id"))
             chosen.second?.let { ResolverHeaders.put(tvplayUrl, it); ResolverHeaders.put(chosen.first, it) }
             Log.d("NightResolver", "headers=" + (chosen.second?.lineSequence()?.count() ?: 0))
             return chosen.first
@@ -56,8 +68,10 @@ class TvPlayResolver(private val http: HttpClient) {
 
     companion object {
         /** Base do addon (subdomínio com hash + config codificada, livegirls:false). */
-        private const val BASE =
-            "https://c69e439124f3-tvplay.baby-beamup.club/c-eyJsaXZlZ2lybHMiOmZhbHNlfQ"
+        private val BASES = listOf(
+            "https://c69e439124f3-tvplay.baby-beamup.club/c-eyJsaXZlZ2lybHMiOmZhbHNlfQ",
+            "https://tvplay.megaembed-frost.workers.dev/c-eyJsaXZlZ2lybHMiOmZhbHNlfQ",
+        )
 
         private val URL = Regex("""(?i)^tvplay://([a-z0-9][a-z0-9-]*)/?(?:\?.*)?$""")
 

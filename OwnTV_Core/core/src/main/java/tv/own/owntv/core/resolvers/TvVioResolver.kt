@@ -33,13 +33,25 @@ class TvVioResolver(private val http: HttpClient) {
         val id = parse(tvvioUrl)
             ?: throw IOException("tvvio:// inválido: $tvvioUrl")
         try {
-            val json = http.getText(
-                "$BASE/stream/tv/ec:$id.json",
-                userAgent = RESOLVER_UA,
-                timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
-            )
-            val chosen = streamDe(json)
-                ?: throw IOException("tvvio sem stream para $id")
+            var chosen: Pair<String, String?>? = null
+            var ultimoErro: Exception? = null
+            for (base in BASES) {
+                try {
+                    val json = http.getText(
+                        "$base/stream/tv/ec:$id.json",
+                        userAgent = RESOLVER_UA,
+                        timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
+                    )
+                    chosen = streamDe(json)
+                    if (chosen != null) break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ultimoErro = e
+                }
+            }
+            val chosen = chosen
+                ?: throw (ultimoErro ?: IOException("tvvio sem stream para $id"))
             chosen.second?.let { ResolverHeaders.put(tvvioUrl, it); ResolverHeaders.put(chosen.first, it) }
             Log.d("NightResolver", "headers=" + (chosen.second?.lineSequence()?.count() ?: 0))
             return chosen.first
@@ -53,7 +65,10 @@ class TvVioResolver(private val http: HttpClient) {
 
     companion object {
         /** Base do addon (Worker; manifest em /manifest.json, sem config). */
-        private const val BASE = "https://tvvio.megaembed-frost.workers.dev"
+        private val BASES = listOf(
+            "https://tvvio.megaembed-frost.workers.dev",
+            "https://c69e439124f3-tvvio.baby-beamup.club",
+        )
 
         private val URL = Regex("""(?i)^tvvio://([a-z0-9][a-z0-9_-]*)/?(?:\?.*)?$""")
 

@@ -86,22 +86,40 @@ class PobreflixResolver(
                 return partes[0]
             }
         }
-        val paginaUrl = if (parsed.temporada == null) {
-            "$siteBase/filme/${parsed.slug}"
+        val bases = if (scheme == "pobreflix") {
+            listOf(siteBase, "https://www.pobreflixtv.now")
         } else {
-            "$siteBase/serie/${parsed.slug}/temporada-${parsed.temporada}/episodio-${parsed.episodio}"
+            listOf(siteBase)
         }
-        val html = http.getText(
-            paginaUrl,
-            userAgent = RESOLVER_UA,
-            timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
-            headers = mapOf(
-                "Referer" to "$siteBase/",
-                "Accept-Language" to "pt-BR",
-            ),
-        )
-        val caminho = PLENOFLU_PATH.find(html)?.groupValues?.get(1)
-            ?: throw IOException("$scheme título sem player plenoflu: ${parsed.slug}")
+        var caminho: String? = null
+        var ultimoErro: Exception? = null
+        for (base in bases) {
+            try {
+                val paginaUrl = if (parsed.temporada == null) {
+                    "$base/filme/${parsed.slug}"
+                } else {
+                    "$base/serie/${parsed.slug}/temporada-${parsed.temporada}/episodio-${parsed.episodio}"
+                }
+                val html = http.getText(
+                    paginaUrl,
+                    userAgent = RESOLVER_UA,
+                    timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
+                    headers = mapOf(
+                        "Referer" to "$base/",
+                        "Accept-Language" to "pt-BR",
+                    ),
+                )
+                caminho = PLENOFLU_PATH.find(html)?.groupValues?.get(1)
+                if (caminho != null) break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ultimoErro = e
+            }
+        }
+        val caminho = caminho
+            ?: throw (ultimoErro
+                ?: IOException("$scheme título sem player plenoflu: ${parsed.slug}"))
         caminhoCache.put(chave, "$caminho|${System.currentTimeMillis() / 1000}")
         return caminho
     }

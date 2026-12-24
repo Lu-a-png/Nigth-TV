@@ -138,15 +138,29 @@ class EmbedMoviesResolver(private val http: HttpClient) {
     private suspend fun resolveOpcao(opcao: Opcao, playerPage: String): Pair<String, String> {
         val origem = "https://" + playerPage.substringAfter("://").substringBefore('/') + "/"
         if (opcao.embed.contains("watchplay.shop")) {
-            val html = http.getText(
+            val urls = listOf(
                 opcao.embed,
-                userAgent = UA_DESKTOP,
-                headers = mapOf("Referer" to origem),
-                timeoutMs = TIMEOUT_MS,
-            )
-            val playlist = PLAYLIST.find(html.replace("\\/", "/"))?.value
-                ?: throw IOException("embedmovies sem playlist")
-            return playlist to headersReproducao(opcao.embed)
+                opcao.embed.replace("v1.watchplay.shop", "v2.watchplay.shop"),
+            ).distinct()
+            var ultimoErro: Exception? = null
+            for (url in urls) {
+                try {
+                    val html = http.getText(
+                        url,
+                        userAgent = UA_DESKTOP,
+                        headers = mapOf("Referer" to origem),
+                        timeoutMs = TIMEOUT_MS,
+                    )
+                    val playlist = PLAYLIST.find(html.replace("\\/", "/"))?.value
+                        ?: throw IOException("embedmovies sem playlist")
+                    return playlist to headersReproducao(url)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ultimoErro = e
+                }
+            }
+            throw ultimoErro ?: IOException("embedmovies sem playlist")
         }
         val hash = opcao.embedId.takeIf { it.length == 32 }
             ?: throw IOException("embedmovies sem hash")

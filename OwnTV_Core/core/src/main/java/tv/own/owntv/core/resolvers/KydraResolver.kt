@@ -31,13 +31,25 @@ class KydraResolver(private val http: HttpClient) {
         val parsed = parse(kydraUrl)
             ?: throw IOException("kydra:// inválido: $kydraUrl")
         try {
-            val json = http.getText(
-                "$BASE${parsed.path}",
-                userAgent = RESOLVER_UA,
-                timeoutMs = TIMEOUT_MS,
-            )
-            val chosen = streamDe(json, parsed.audio)
-                ?: throw IOException("kydra sem stream para ${parsed.path}")
+            var chosen: Pair<String, String?>? = null
+            var ultimoErro: Exception? = null
+            for (base in BASES) {
+                try {
+                    val json = http.getText(
+                        "$base${parsed.path}",
+                        userAgent = RESOLVER_UA,
+                        timeoutMs = TIMEOUT_MS,
+                    )
+                    chosen = streamDe(json, parsed.audio)
+                    if (chosen != null) break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ultimoErro = e
+                }
+            }
+            val chosen = chosen
+                ?: throw (ultimoErro ?: IOException("kydra sem stream para ${parsed.path}"))
             chosen.second?.let {
                 ResolverHeaders.put(kydraUrl, it)
                 ResolverHeaders.put(chosen.first, it)
@@ -55,7 +67,10 @@ class KydraResolver(private val http: HttpClient) {
     data class Parsed(val path: String, val audio: String?)
 
     companion object {
-        private const val BASE = "https://kydra-web-addon-ljv0.onrender.com"
+        private val BASES = listOf(
+            "https://kydra-addon.vercel.app",
+            "https://kydra-web-addon-ljv0.onrender.com",
+        )
 
         /** Latência medida 15–25 s agregando origens; teto folgado. */
         private const val TIMEOUT_MS = 15_000L

@@ -116,17 +116,27 @@ class MegaFilmesHd1Resolver(
     }
 
     private suspend fun buscarIdsNaPagina(parsed: Parsed): Ids {
-        val pagina = try {
-            http.getText(
-                "https://megafilmeshd1.com/${parsed.tipo}/${parsed.slug}",
-                userAgent = RESOLVER_UA,
-                timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
-                headers = mapOf("Referer" to "https://megafilmeshd1.com/"),
-            )
-        } catch (e: HttpClient.HttpStatusException) {
-            if (e.code == 404) idsCache.remove(chaveIds(parsed))
-            throw e
+        var pagina: String? = null
+        var ultimoErro: Exception? = null
+        for (base in listOf("https://megafilmeshd1.com", "https://megafilmeseserieshd.xyz")) {
+            try {
+                pagina = http.getText(
+                    "$base/${parsed.tipo}/${parsed.slug}",
+                    userAgent = RESOLVER_UA,
+                    timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
+                    headers = mapOf("Referer" to "$base/"),
+                )
+                break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpClient.HttpStatusException) {
+                if (e.code == 404) idsCache.remove(chaveIds(parsed))
+                ultimoErro = e
+            } catch (e: Exception) {
+                ultimoErro = e
+            }
         }
+        val pagina = pagina ?: throw (ultimoErro ?: IOException("megafilmeshd1 sem pagina"))
         val ids = idsDaPagina(pagina)
         if (ids.tmdb == null && ids.imdb == null) {
             throw IOException("megafilmeshd1 página sem player.php: ${parsed.slug}")
