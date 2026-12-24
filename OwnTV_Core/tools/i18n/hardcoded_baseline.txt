@@ -250,6 +250,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	request
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	streams
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$caminhoFinal|${System.currentTimeMillis() / 1000}
 1	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	\\/
 1	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	https?://[^\\s"'<>]+playlist\\.m3u8[^\\s"'<>]*
 1	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	\0

@@ -4460,7 +4460,6 @@
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$base/
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$base/filme/${parsed.slug}
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$base/serie/${parsed.slug}/temporada-${parsed.temporada}/episodio-${parsed.episodio}
-1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$caminho|${System.currentTimeMillis() / 1000}
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme dublado indisponível nesta fonte: ${parsed.slug}
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme dublado sem embeds no plenoflu: ${parsed.slug}
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$scheme filme sem IMDb no plenoflu: ${parsed.slug}

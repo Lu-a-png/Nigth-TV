@@ -48,14 +48,14 @@ class KydraResolver(private val http: HttpClient) {
                     ultimoErro = e
                 }
             }
-            val chosen = chosen
+            val chosenFinal = chosen
                 ?: throw (ultimoErro ?: IOException("kydra sem stream para ${parsed.path}"))
-            chosen.second?.let {
+            chosenFinal.second?.let {
                 ResolverHeaders.put(kydraUrl, it)
-                ResolverHeaders.put(chosen.first, it)
+                ResolverHeaders.put(chosenFinal.first, it)
             }
-            Log.d("NightResolver", "headers=" + (chosen.second?.lineSequence()?.count() ?: 0))
-            return chosen.first
+            Log.d("NightResolver", "headers=" + (chosenFinal.second?.lineSequence()?.count() ?: 0))
+            return chosenFinal.first
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

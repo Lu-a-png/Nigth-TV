@@ -64,7 +64,7 @@ class PobreflixResolver(
     }
 
     private suspend fun resolveSemCache(parsed: Parsed): String {
-        val caminho = caminhoPlenoflu(parsed)
+        val caminhoFinal = caminhoPlenoflu(parsed)
         return if (parsed.audio == "leg") {
             resolverLegendado(parsed, caminho)
         } else {
@@ -117,11 +117,11 @@ class PobreflixResolver(
                 ultimoErro = e
             }
         }
-        val caminho = caminho
+        val caminhoFinal = caminho
             ?: throw (ultimoErro
                 ?: IOException("$scheme título sem player plenoflu: ${parsed.slug}"))
-        caminhoCache.put(chave, "$caminho|${System.currentTimeMillis() / 1000}")
-        return caminho
+        caminhoCache.put(chave, "$caminhoFinal|${System.currentTimeMillis() / 1000}")
+        return caminhoFinal
     }
 
     // --- legendado: embedplayer provado -----------------------------------

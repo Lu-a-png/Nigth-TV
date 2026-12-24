@@ -53,11 +53,11 @@ class TvPlayResolver(private val http: HttpClient) {
                     ultimoErro = e
                 }
             }
-            val chosen = chosen
+            val chosenFinal = chosen
                 ?: throw (ultimoErro ?: IOException("tvplay sem stream para $id"))
-            chosen.second?.let { ResolverHeaders.put(tvplayUrl, it); ResolverHeaders.put(chosen.first, it) }
-            Log.d("NightResolver", "headers=" + (chosen.second?.lineSequence()?.count() ?: 0))
-            return chosen.first
+            chosenFinal.second?.let { ResolverHeaders.put(tvplayUrl, it); ResolverHeaders.put(chosenFinal.first, it) }
+            Log.d("NightResolver", "headers=" + (chosenFinal.second?.lineSequence()?.count() ?: 0))
+            return chosenFinal.first
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

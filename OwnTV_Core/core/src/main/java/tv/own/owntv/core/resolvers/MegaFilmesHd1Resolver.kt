@@ -136,8 +136,8 @@ class MegaFilmesHd1Resolver(
                 ultimoErro = e
             }
         }
-        val pagina = pagina ?: throw (ultimoErro ?: IOException("megafilmeshd1 sem pagina"))
-        val ids = idsDaPagina(pagina)
+        val paginaFinal = pagina ?: throw (ultimoErro ?: IOException("megafilmeshd1 sem pagina"))
+        val ids = idsDaPagina(paginaFinal)
         if (ids.tmdb == null && ids.imdb == null) {
             throw IOException("megafilmeshd1 página sem player.php: ${parsed.slug}")
         }

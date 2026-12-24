@@ -2,6 +2,7 @@ package tv.own.owntv.core.resolvers
 
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import tv.own.owntv.core.network.HttpClient
 import java.io.IOException
@@ -44,7 +45,7 @@ class EmbedMoviesResolver(
                 var failures = 0
                 var ultimo: Exception? = null
                 val jobs = opcoes.map { opcao ->
-                    kotlinx.coroutines.launch {
+                    launch {
                         try {
                             winner.complete(resolveOpcao(opcao, playerPage))
                         } catch (e: CancellationException) {
