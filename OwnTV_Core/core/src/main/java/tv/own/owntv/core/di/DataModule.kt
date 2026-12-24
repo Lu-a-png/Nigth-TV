@@ -144,6 +144,7 @@ val dataModule = module {
             java.io.File(androidContext().filesDir, "embedmovies-mapa.cache"),
         )
     }
+    single { tv.own.owntv.core.resolvers.MulticanaisResolver(get()) }
     single {
         tv.own.owntv.core.resolvers.MegaFilmesHd1Resolver(
             get(), get(),
@@ -172,7 +173,7 @@ val dataModule = module {
         tv.own.owntv.core.stalker.StreamUrlResolver(
             get(), get(), get(), get(), get(), get(),
             get(org.koin.core.qualifier.named("seriesflix")),
-            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
         )
     }
     // The portal's own guide — the only EPG a Stalker portal that publishes no XMLTV has.

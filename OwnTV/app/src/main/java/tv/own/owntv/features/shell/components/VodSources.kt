@@ -54,6 +54,7 @@ fun vodSourceOrigin(streamUrl: String): String {
         "nika" -> "Mimosa"
         "kydra" -> "Hadar"
         "embedmovies" -> "Régulo"
+        "multicanais" -> "Bellatrix"
         "http", "https" -> "Direto"
         "" -> "Direto"
         else -> scheme.replaceFirstChar { it.uppercase() }

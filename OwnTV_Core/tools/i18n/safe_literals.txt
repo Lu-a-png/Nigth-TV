@@ -4365,6 +4365,21 @@
 1	regex	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	tt\\d+
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	tv/$tmdb/${parsed.temporada}/${parsed.episodio}
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MegaFilmesHd1Resolver.kt	videoUrl
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	/
+2	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	NightResolver
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	Referer
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	Referer: $embed Origin: https://multicanaishd.solutions
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	User-Agent: $RESOLVER_UA
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	data-url="(https?://[^"]+)
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	falhou:
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	headers=
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	https://multicanaishd.solutions/
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	https://multicanaishd.solutions/canais/$slug/
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	multicanais sem embed para $slug
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	multicanais sem hls para $slug
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	multicanais://
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	multicanais:// inválido: $multicanaisUrl
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	multicanais://$slug
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/NikaResolver.kt	$BASE${parsed.path}
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/NikaResolver.kt	$k: $v
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/NikaResolver.kt	(?i)^nika://(tt\\d+)(?::(\\d+):(\\d+))?/?(?:\\?(.*))?$
@@ -6348,6 +6363,8 @@
 3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mega://
 3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	megafilmeshd1://
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	megafilmeshd1:// sem resolvedor: $storedUrl
+3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	multicanais://
+1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	multicanais:// sem resolvedor: $storedUrl
 3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	nika://
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	nika:// sem resolvedor: $storedUrl
 4	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	ntctv://

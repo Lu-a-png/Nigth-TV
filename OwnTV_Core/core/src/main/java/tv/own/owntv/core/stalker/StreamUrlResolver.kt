@@ -52,6 +52,7 @@ class StreamUrlResolver(
     private val nikaResolver: tv.own.owntv.core.resolvers.NikaResolver? = null,
     private val kydraResolver: tv.own.owntv.core.resolvers.KydraResolver? = null,
     private val embedMoviesResolver: tv.own.owntv.core.resolvers.EmbedMoviesResolver? = null,
+    private val multicanaisResolver: tv.own.owntv.core.resolvers.MulticanaisResolver? = null,
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
     /** Whole-chain ceiling for one scheme resolve ([resolveScheme]); a test passes its own. */
@@ -283,6 +284,10 @@ class StreamUrlResolver(
             (embedMoviesResolver
                 ?: throw java.io.IOException("embedmovies:// sem resolvedor: $storedUrl"))
                 .resolve(storedUrl)
+        storedUrl.startsWith("multicanais://", ignoreCase = true) ->
+            (multicanaisResolver
+                ?: throw java.io.IOException("multicanais:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
         else -> throw java.io.IOException("esquema sem resolvedor: $storedUrl")
     }
 
@@ -472,13 +477,13 @@ class StreamUrlResolver(
 
         /** Night1 resolver schemes; [isSchemeUrl] is the single gate every play path checks. */
         private val LIVE_SCHEMES = listOf(
-            "tvplay://", "tvvio://", "ntctv://", "guirepo://", "iracema://",
+            "tvplay://", "tvvio://", "ntctv://", "guirepo://", "iracema://", "multicanais://",
         )
 
         val SCHEMES = listOf(
             "mega://", "gold://", "filmeflix://", "megafilmeshd1://",
             "pobreflix://", "seriesflix://", "peliculaplay://", "tvplay://", "tvvio://",
-            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://", "kydra://", "embedmovies://",
+            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://", "kydra://", "embedmovies://", "multicanais://",
         )
 
         /** A day of guide is a handful of pages; the cap only stops a portal that miscounts its totals. */
