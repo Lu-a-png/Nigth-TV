@@ -14,12 +14,12 @@ class RetinaResolver(
         val tt = parse(url) ?: throw IOException("retina:// invalido")
         return try {
             try {
-                embed.resolveFilm(tt, "dub", "https://myfilmebi.org/", validateMaster = true)
+                embed.resolveFilm(tt, "dub", "https://cudofilmes.com/", validateMaster = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 try {
-                    embed.resolveFilm(tt, "dub", "https://mc-filmes.com/", validateMaster = true)
+                    embed.resolveFilm(tt, "dub", "https://myfilmebi.org/", validateMaster = true)
                 } catch (e2: CancellationException) {
                     throw e2
                 } catch (e2: Exception) {
