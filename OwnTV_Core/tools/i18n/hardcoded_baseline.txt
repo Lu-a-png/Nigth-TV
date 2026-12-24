@@ -191,8 +191,11 @@
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	user_output_formats
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	10
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	5
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	#EXTM3U
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	(?i)^embedmovies://(\\d+)(?::(\\d+):(\\d+))?/?(?:\\?.*)?$
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	Referer
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	\\/
+1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	embedmovies playlist invalida
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://embedmovies.org/inc/Ajax.php
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://playerflix.ink/inc/Ajax.php?type=movie&id=$id
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://playerflix.ink/inc/Ajax.php?type=tv&id=$id

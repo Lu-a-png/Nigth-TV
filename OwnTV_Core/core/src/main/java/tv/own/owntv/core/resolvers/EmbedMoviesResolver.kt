@@ -181,6 +181,16 @@ class EmbedMoviesResolver(
                     )
                     val playlist = PLAYLIST.find(html.replace("\\/", "/"))?.value
                         ?: throw IOException("embedmovies sem playlist")
+                    // Valida o manifesto: playlist morta não vence a corrida.
+                    val manifesto = http.getText(
+                        playlist,
+                        userAgent = UA_DESKTOP,
+                        headers = mapOf("Referer" to url),
+                        timeoutMs = TIMEOUT_MS,
+                    )
+                    if (!manifesto.contains("#EXTM3U")) {
+                        throw IOException("embedmovies playlist invalida")
+                    }
                     return playlist to headersReproducao(url)
                 } catch (e: CancellationException) {
                     throw e
