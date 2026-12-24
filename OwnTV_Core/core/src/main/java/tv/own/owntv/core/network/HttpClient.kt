@@ -170,6 +170,37 @@ class HttpClient(private val client: OkHttpClient) {
         }
     }
 
+    /** POST vazio devolvendo os Set-Cookie da resposta (sessão de fonte). */
+    suspend fun postForCookies(
+        url: String,
+        userAgent: String? = null,
+        headers: Map<String, String> = emptyMap(),
+        timeoutMs: Long = 0,
+    ): String = withContext(Dispatchers.IO) {
+        val ua = userAgent?.takeIf { it.isNotBlank() } ?: DEFAULT_USER_AGENT
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", ua)
+            .apply { headers.forEach { (name, value) -> if (value.isNotBlank()) header(name, value) } }
+            .post(okhttp3.FormBody.Builder().build())
+            .build()
+        val coroutineContext = currentCoroutineContext()
+        val call = clientWithTimeout(timeoutMs).newCall(request)
+        val cancellationHook = coroutineContext[Job]?.invokeOnCompletion { cause ->
+            if (cause is CancellationException) call.cancel()
+        }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw HttpStatusException(response.code, "HTTP ${response.code} for ${redactUrl(url)}")
+                }
+                response.headers("Set-Cookie").joinToString("; ") { it.substringBefore(';') }
+            }
+        } finally {
+            cancellationHook?.dispose()
+        }
+    }
+
     companion object {
         private const val TAG = "HttpClient"
 

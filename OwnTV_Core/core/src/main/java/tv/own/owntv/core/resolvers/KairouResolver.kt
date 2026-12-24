@@ -28,12 +28,14 @@ class KairouResolver(private val http: HttpClient) {
             if (parsed.season != null) {
                 url += "&season=${parsed.season}&episode=${parsed.episode}"
             }
+            val cookie = sessao()
             val json = http.getText(
                 url,
                 userAgent = RESOLVER_UA,
                 headers = mapOf(
                     "Referer" to "https://www.kairou.space/",
                     "Accept" to "application/json, text/plain, */*",
+                    "Cookie" to cookie,
                 ),
                 timeoutMs = TIMEOUT_MS,
             )
@@ -77,6 +79,50 @@ class KairouResolver(private val http: HttpClient) {
             Log.w("NightResolver", "falhou: " + e.message)
             throw resolverFailure(kairouUrl.substringBefore('?'), e)
         }
+    }
+
+    /** Sessão com desafio: prova de trabalho SHA-256 curta, cookie volta. */
+    private suspend fun sessao(): String {
+        val desafioJson = http.getText(
+            "https://www.kairou.space/api/playback/challenge",
+            userAgent = RESOLVER_UA,
+            headers = mapOf(
+                "Referer" to "https://www.kairou.space/",
+                "X-Kairou-Playback" to "1",
+            ),
+            timeoutMs = TIMEOUT_MS,
+        )
+        val desafio = JSONObject(desafioJson).optString("challenge")
+        if (desafio.isBlank()) throw IOException("kairou sem desafio")
+        val bits = desafio.split('.').getOrNull(2)?.toIntOrNull() ?: 12
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        var nonce = 0
+        while (nonce < 2_000_000) {
+            val hash = digest.digest("$desafio:$nonce".toByteArray())
+            var zeros = 0
+            for (byte in hash) {
+                val v = byte.toInt() and 0xFF
+                if (v == 0) {
+                    zeros += 8
+                } else {
+                    zeros += Integer.numberOfLeadingZeros(v) - 24
+                    break
+                }
+            }
+            if (zeros >= bits) break
+            nonce++
+        }
+        return http.postForCookies(
+            "https://www.kairou.space/api/playback/session",
+            userAgent = RESOLVER_UA,
+            headers = mapOf(
+                "Referer" to "https://www.kairou.space/",
+                "X-Kairou-Playback" to "1",
+                "X-Kairou-Challenge" to desafio,
+                "X-Kairou-Nonce" to nonce.toString(),
+            ),
+            timeoutMs = TIMEOUT_MS,
+        )
     }
 
     data class Parsed(

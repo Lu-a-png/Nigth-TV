@@ -177,7 +177,11 @@
 1	core/src/main/java/tv/own/owntv/core/network/DnsConfig.kt	https://cloudflare-dns.com/dns-query
 1	core/src/main/java/tv/own/owntv/core/network/DnsConfig.kt	https://dns.google/dns-query
 1	core/src/main/java/tv/own/owntv/core/network/DnsConfig.kt	https://dns.quad9.net/dns-query
+1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	;
+1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	HTTP ${response.code} for ${redactUrl(url)}
 1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36
+1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	Set-Cookie
+1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	User-Agent
 1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	cdn11embed.xyz
 1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	multtv.tv.br
 1	core/src/main/java/tv/own/owntv/core/network/HttpClient.kt	ntcstudios.com.br
@@ -236,26 +240,37 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	streams
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	url
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	\0
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	$desafio:$nonce
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	&season=${parsed.season}&episode=${parsed.episode}
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	(?i)^kairou://(\\d+)(?::(\\d+):(\\d+))?/?(?:\\?.*)?$
+2	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	1
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	Accept
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	Cookie
 2	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	NightResolver
-1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	Referer
+3	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	Referer
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	Referer: https://www.kairou.space/ Origin: https://www.kairou.space
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	SHA-256
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	User-Agent: $RESOLVER_UA
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	X-Kairou-Challenge
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	X-Kairou-Nonce
+2	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	X-Kairou-Playback
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	application/json, text/plain, */*
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	audio=dub
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	audio=leg
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	audioTracks
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	challenge
 2	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	dub
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	falhou:
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	headers=
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	height
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	hls
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	http
-1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	https://www.kairou.space/
+3	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	https://www.kairou.space/
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	https://www.kairou.space/api/extract?type=$tipo&tmdbId=${parsed.tmdb}
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	https://www.kairou.space/api/playback/challenge
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	https://www.kairou.space/api/playback/session
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou recusou
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou sem desafio
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou sem sources
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou sem stream
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou://
