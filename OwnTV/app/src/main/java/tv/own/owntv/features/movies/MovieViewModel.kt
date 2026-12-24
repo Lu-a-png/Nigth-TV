@@ -422,6 +422,13 @@ class MovieViewModel(
     }
 
     init {
+        // Pré-resolver: detalhe/foco assentado (800 ms) resolve a fonte principal em
+        // segundo plano; trocar de título cancela, o cache fica. Falha silenciosa.
+        viewModelScope.launch {
+            _selectedMovie.debounce(800).collectLatest { movie ->
+                if (movie != null) streamUrlResolver.preResolve(movie.streamUrl)
+            }
+        }
         viewModelScope.clearWhenSealed(_selectedMovie, sealedCategoryIds) { it.categoryId }
         // Periodically persist resume position for the movie currently playing. This is the crash
         // backstop; the real saves happen on pause (below) and on leaving the player.

@@ -138,7 +138,12 @@ val dataModule = module {
     single { tv.own.owntv.core.resolvers.RetinaResolver(get(), get()) }
     single { tv.own.owntv.core.resolvers.NikaResolver(get()) }
     single { tv.own.owntv.core.resolvers.KydraResolver(get()) }
-    single { tv.own.owntv.core.resolvers.EmbedMoviesResolver(get()) }
+    single {
+        tv.own.owntv.core.resolvers.EmbedMoviesResolver(
+            get(),
+            java.io.File(androidContext().filesDir, "embedmovies-mapa.cache"),
+        )
+    }
     single {
         tv.own.owntv.core.resolvers.MegaFilmesHd1Resolver(
             get(), get(),

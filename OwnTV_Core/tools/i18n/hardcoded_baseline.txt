@@ -198,7 +198,6 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https://playerflix.ink/inc/Ajax.php?type=tv&id=$id
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	https?://[^\\s"'<>]+playlist\\.m3u8[^\\s"'<>]*
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	iframe
-1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	movie
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	myembed.biz
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	options
 2	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	playerflix.ink
@@ -208,7 +207,6 @@
 2	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	search
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	securedLink
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	tmdb_id
-1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	tv
 2	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	type
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	vaiquecol.com
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	videoSource
@@ -315,18 +313,13 @@
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/$programmeId.mpg
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/${channelRemoteId}_${startMs / 1000}_$durationS.mpg
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	embedmovies:// sem resolvedor: $storedUrl
-3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	guirepo://
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	guirepo:// sem resolvedor: $storedUrl
-3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	iracema://
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	iracema:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mega:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mp4
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	no archive programme id for ch=$channelRemoteId — trying the legacy cmd
-3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	ntctv://
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	ntctv:// sem resolvedor: $storedUrl
-3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvplay://
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvplay:// sem resolvedor: $storedUrl
-3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvvio://
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvvio:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	yyyy-MM-dd
 1	core/src/main/java/tv/own/owntv/core/storage/DocumentVolumes.kt	primary

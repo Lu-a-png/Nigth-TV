@@ -18,7 +18,7 @@ import java.io.IOException
  *  failover ever saw a failure. 10 s is far past a healthy hop (filmeflix's whole ajax+embed
  *  chain measured 14–18 s) and still fails a dead host fast. The chain as a whole is capped
  *  separately in StreamUrlResolver. */
-internal const val RESOLVER_HTTP_TIMEOUT_MS = 10_000L
+internal const val RESOLVER_HTTP_TIMEOUT_MS = 6_000L
 
 /** Embed candidates one resolve walks before giving up to the next source. The pages can list
  *  many; each is a full HTTP hop, so an unbounded walk is an unbounded spinner. */
@@ -31,19 +31,30 @@ internal const val RESOLVER_UA =
 
 /** In-memory cache of resolved URLs, keyed by the scheme URL, expiring with the token. */
 internal class ResolvedUrlCache {
-    private data class Entry(val url: String, val expiresEpochSec: Long)
+    data class Entry(val url: String, val headers: String?, val expiresEpochSec: Long)
 
-    private val entries = HashMap<String, Entry>()
+    // Access-ordered, capped: ~200 titles x ~1 KB, replay/troca de fonte imediatos.
+    private val entries = object : LinkedHashMap<String, Entry>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>) =
+            size > MAX_ENTRIES
+    }
 
-    fun get(key: String, nowEpochSec: Long = System.currentTimeMillis() / 1000): String? =
+    fun getEntry(key: String, nowEpochSec: Long = System.currentTimeMillis() / 1000): Entry? =
         synchronized(entries) {
-            entries[key]?.takeIf { it.expiresEpochSec > nowEpochSec }?.url
+            val e = entries[key] ?: return null
+            if (e.expiresEpochSec <= nowEpochSec) { entries.remove(key); null } else e
         }
 
-    /** Cache [url] until [expiresEpochSec] (already margin-adjusted by the caller). */
-    fun put(key: String, url: String, expiresEpochSec: Long) {
-        synchronized(entries) { entries[key] = Entry(url, expiresEpochSec) }
+    fun get(key: String, nowEpochSec: Long = System.currentTimeMillis() / 1000): String? =
+        getEntry(key, nowEpochSec)?.url
+
+    fun put(key: String, url: String, expiresEpochSec: Long, headers: String? = null) {
+        synchronized(entries) { entries[key] = Entry(url, headers, expiresEpochSec) }
     }
+
+    fun remove(key: String) { synchronized(entries) { entries.remove(key) } }
+
+    private companion object { const val MAX_ENTRIES = 200 }
 }
 
 /** `expires=<epoch>` / `e=<epoch>` token expiry from a resolved URL, when present. */
@@ -75,7 +86,7 @@ private val MEDIA_URL = Regex("""https?://[^\s"'\\<>]+\.(?:m3u8|mp4)(?:\?[^\s"'\
  * resolved/token URLs — those stay in [ResolvedUrlCache].
  */
 internal class PersistentStringCache(private val file: File?) {
-    private val entries = HashMap<String, String>()
+    private val entries = LinkedHashMap<String, String>()
     private var lines = 0
 
     init {
@@ -97,7 +108,10 @@ internal class PersistentStringCache(private val file: File?) {
     @Synchronized
     fun put(key: String, value: String) {
         if (entries[key] == value) return
+        entries.remove(key)
         entries[key] = value
+        // Teto ~1.000 mapeamentos (~100 KB): sai o mais antigo.
+        while (entries.size > 1000) entries.remove(entries.keys.first())
         val f = file ?: return
         runCatching {
             f.parentFile?.mkdirs()

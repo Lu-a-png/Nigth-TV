@@ -431,7 +431,16 @@ class SeriesViewModel(
     /** The episode in the player, for the remote's Download shortcut. */
     fun playingEpisode(): EpisodeEntity? = playingEpisodeRef?.episode
 
+    private val _selectedEpisode = MutableStateFlow<EpisodeEntity?>(null)
+    val selectedEpisode: StateFlow<EpisodeEntity?> = _selectedEpisode.asStateFlow()
+
     init {
+        // Pré-resolver do episódio focado (800 ms assentado); trocar cancela, cache fica.
+        viewModelScope.launch {
+            _selectedEpisode.debounce(800).collectLatest { ep ->
+                if (ep != null) streamUrlResolver.preResolve(ep.streamUrl)
+            }
+        }
         listOf(_selectedSeries, _openedSeries).forEach { viewModelScope.clearWhenSealed(it, sealedCategoryIds) { s -> s.categoryId } }
         // Periodically persist the playing episode's resume position (same cadence as movies).
         // Episodes were previously *read* on play but never saved — resume never actually worked.
@@ -950,8 +959,6 @@ class SeriesViewModel(
     fun selectSeason(season: Int) { _selectedSeason.value = season }
 
     // --- Episode enrichment: the focused episode's TMDB still/plot/rating for the right detail pane ---
-    private val _selectedEpisode = MutableStateFlow<EpisodeEntity?>(null)
-    val selectedEpisode: StateFlow<EpisodeEntity?> = _selectedEpisode.asStateFlow()
     fun onEpisodeFocused(ep: EpisodeEntity) { _selectedEpisode.value = ep }
 
     /**

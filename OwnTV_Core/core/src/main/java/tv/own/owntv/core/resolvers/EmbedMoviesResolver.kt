@@ -19,7 +19,12 @@ import java.io.IOException
  * embedplayer2 (getVideo, mesmo motor da Aldebarã). Cabeçalhos de
  * reprodução nas duas chaves. Sem cache: URL final assinada/expira.
  */
-class EmbedMoviesResolver(private val http: HttpClient) {
+class EmbedMoviesResolver(
+    private val http: HttpClient,
+    /** Cache de mapeamento tmdb->embed em disco leve; null em testes. */
+    private val mappingCacheFile: java.io.File? = null,
+) {
+    private val mappingCache = PersistentStringCache(mappingCacheFile)
 
     fun isEmbedMovies(url: String): Boolean =
         url.startsWith("embedmovies://", ignoreCase = true)
@@ -31,22 +36,41 @@ class EmbedMoviesResolver(private val http: HttpClient) {
             val embed = buscaEmbed(parsed)
                 ?: throw IOException("embedmovies sem titulo")
             val playerPage = paginaPlayer(embed, parsed)
-            val opcoes = opcoes(playerPage, parsed)
-            var ultimo: Exception? = null
-            for (opcao in opcoes) {
+            val opcoes = opcoes(playerPage, parsed).take(3)
+            if (opcoes.isEmpty()) throw IOException("embedmovies sem opcao")
+            // Opções em paralelo: primeira que entregar vence, resto cancela.
+            val (url, headers) = kotlinx.coroutines.coroutineScope {
+                val winner = kotlinx.coroutines.CompletableDeferred<Pair<String, String>>()
+                var failures = 0
+                var ultimo: Exception? = null
+                val jobs = opcoes.map { opcao ->
+                    kotlinx.coroutines.launch {
+                        try {
+                            winner.complete(resolveOpcao(opcao, playerPage))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            synchronized(winner) {
+                                ultimo = e
+                                if (++failures == opcoes.size) {
+                                    winner.completeExceptionally(
+                                        ultimo ?: IOException("embedmovies sem opcao"),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 try {
-                    val (url, headers) = resolveOpcao(opcao, playerPage)
-                    ResolverHeaders.put(embedUrl, headers)
-                    ResolverHeaders.put(url, headers)
-                    Log.d("NightResolver", "headers=" + headers.lineSequence().count())
-                    return url
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    ultimo = e
+                    winner.await()
+                } finally {
+                    jobs.forEach { it.cancel() }
                 }
             }
-            throw ultimo ?: IOException("embedmovies sem opcao")
+            ResolverHeaders.put(embedUrl, headers)
+            ResolverHeaders.put(url, headers)
+            Log.d("NightResolver", "headers=" + headers.lineSequence().count())
+            return url
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -56,6 +80,8 @@ class EmbedMoviesResolver(private val http: HttpClient) {
     }
 
     private suspend fun buscaEmbed(parsed: Parsed): String? {
+        val tipoCache = if (parsed.season != null) "tv" else "movie"
+        mappingCache.get(parsed.tmdb + "|" + tipoCache)?.let { return it }
         val json = http.postForm(
             "https://embedmovies.org/inc/Ajax.php",
             mapOf("type" to "search", "search" to parsed.tmdb),
@@ -74,6 +100,7 @@ class EmbedMoviesResolver(private val http: HttpClient) {
                 if (embed.startsWith("https://") &&
                     (embed.contains("myembed.biz") || embed.contains("playerflix.ink"))
                 ) {
+                    mappingCache.put(parsed.tmdb + "|" + tipo, embed)
                     return embed
                 }
             }
@@ -194,7 +221,7 @@ class EmbedMoviesResolver(private val http: HttpClient) {
     data class Parsed(val tmdb: String, val season: String?, val episode: String?)
 
     companion object {
-        private const val TIMEOUT_MS = 20_000L
+        private const val TIMEOUT_MS = 8_000L
         private const val UA_DESKTOP =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"

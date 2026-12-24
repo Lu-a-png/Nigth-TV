@@ -57,6 +57,21 @@ class StreamUrlResolver(
     /** Whole-chain ceiling for one scheme resolve ([resolveScheme]); a test passes its own. */
     private val schemeBudgetMs: Long = SCHEME_RESOLVE_BUDGET_MS,
 ) {
+    /** Cache de resolução VOD em memória (teto 200): replay imediato, some ao fechar. */
+    private val vodCache = tv.own.owntv.core.resolvers.ResolvedUrlCache()
+
+    private fun cacheable(storedUrl: String): Boolean =
+        isSchemeUrl(storedUrl) && LIVE_SCHEMES.none { storedUrl.startsWith(it, true) } &&
+            !storedUrl.contains("://tv/", true)
+
+    /** Pré-resolve em segundo plano (detalhe aberto): enche o cache, falha silenciosa. */
+    suspend fun preResolve(storedUrl: String) {
+        if (!cacheable(storedUrl)) return
+        runCatching { resolveScheme(storedUrl) }
+    }
+
+    /** Token morto no player: próxima resolução é fresca. */
+    fun invalidateResolved(storedUrl: String) = vodCache.remove(storedUrl.lowercase())
     /** True when this source needs play-time resolution (so callers can skip the work entirely).
      *  Source-only form, kept for the live tune logic whose decisions are about the portal, not
      *  the item. Playback paths must use the URL-aware overload below. */
@@ -156,7 +171,30 @@ class StreamUrlResolver(
      * would kill the play coroutine and strand the spinner. 20 s still covers the slowest
      * proven healthy chain (filmeflix ajax+embed measured 14–18 s).
      */
-    private suspend fun resolveScheme(storedUrl: String): String =
+    private suspend fun resolveScheme(storedUrl: String): String {
+        if (cacheable(storedUrl)) {
+            vodCache.getEntry(storedUrl.lowercase())?.let { hit ->
+                hit.headers?.let {
+                    tv.own.owntv.core.resolvers.ResolverHeaders.put(storedUrl, it)
+                    tv.own.owntv.core.resolvers.ResolverHeaders.put(hit.url, it)
+                }
+                return hit.url
+            }
+        }
+        val resolved = resolveSchemeTimed(storedUrl)
+        if (cacheable(storedUrl)) {
+            val now = System.currentTimeMillis() / 1000
+            val expiry = tv.own.owntv.core.resolvers.tokenExpiryEpochSec(resolved, "expires", "e")
+                ?.minus(120)?.takeIf { it > now } ?: (now + 30 * 60)
+            vodCache.put(
+                storedUrl.lowercase(), resolved, expiry,
+                tv.own.owntv.core.resolvers.ResolverHeaders.get(storedUrl),
+            )
+        }
+        return resolved
+    }
+
+    private suspend fun resolveSchemeTimed(storedUrl: String): String =
         kotlinx.coroutines.withTimeoutOrNull(
             when {
                 storedUrl.startsWith("embedmovies://", true) -> 45_000L
@@ -433,6 +471,10 @@ class StreamUrlResolver(
         const val TAG = "StreamUrlResolver"
 
         /** Night1 resolver schemes; [isSchemeUrl] is the single gate every play path checks. */
+        private val LIVE_SCHEMES = listOf(
+            "tvplay://", "tvvio://", "ntctv://", "guirepo://", "iracema://",
+        )
+
         val SCHEMES = listOf(
             "mega://", "gold://", "filmeflix://", "megafilmeshd1://",
             "pobreflix://", "seriesflix://", "peliculaplay://", "tvplay://", "tvvio://",
