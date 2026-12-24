@@ -53,6 +53,8 @@ class StreamUrlResolver(
     private val kydraResolver: tv.own.owntv.core.resolvers.KydraResolver? = null,
     private val embedMoviesResolver: tv.own.owntv.core.resolvers.EmbedMoviesResolver? = null,
     private val multicanaisResolver: tv.own.owntv.core.resolvers.MulticanaisResolver? = null,
+    private val kairouResolver: tv.own.owntv.core.resolvers.KairouResolver? = null,
+    private val rivoResolver: tv.own.owntv.core.resolvers.RivoResolver? = null,
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
     /** Whole-chain ceiling for one scheme resolve ([resolveScheme]); a test passes its own. */
@@ -204,6 +206,8 @@ class StreamUrlResolver(
                 storedUrl.startsWith("nika://", true) -> 30_000L
                 storedUrl.startsWith("kydra://", true) -> 30_000L
                 storedUrl.startsWith("tokudrive://", true) -> 30_000L
+                storedUrl.startsWith("kairou://", true) -> 30_000L
+                storedUrl.startsWith("rivo://", true) -> 45_000L
                 else -> schemeBudgetMs
             },
         ) { resolveSchemeUnbounded(storedUrl) }
@@ -287,6 +291,14 @@ class StreamUrlResolver(
         storedUrl.startsWith("multicanais://", ignoreCase = true) ->
             (multicanaisResolver
                 ?: throw java.io.IOException("multicanais:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("kairou://", ignoreCase = true) ->
+            (kairouResolver
+                ?: throw java.io.IOException("kairou:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("rivo://", ignoreCase = true) ->
+            (rivoResolver
+                ?: throw java.io.IOException("rivo:// sem resolvedor: $storedUrl"))
                 .resolve(storedUrl)
         else -> throw java.io.IOException("esquema sem resolvedor: $storedUrl")
     }
@@ -483,7 +495,7 @@ class StreamUrlResolver(
         val SCHEMES = listOf(
             "mega://", "gold://", "filmeflix://", "megafilmeshd1://",
             "pobreflix://", "seriesflix://", "peliculaplay://", "tvplay://", "tvvio://",
-            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://", "kydra://", "embedmovies://", "multicanais://",
+            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://", "kydra://", "embedmovies://", "multicanais://", "kairou://", "rivo://",
         )
 
         /** A day of guide is a handful of pages; the cap only stops a portal that miscounts its totals. */

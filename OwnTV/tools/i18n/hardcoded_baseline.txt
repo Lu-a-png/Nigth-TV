@@ -18,6 +18,8 @@
 5	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	\0
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	%d:%02d
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	%d:%02d:%02d
+2	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	kairou
+2	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	rivo
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	skeleton
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	skeletonAlpha
 2	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	·
@@ -88,7 +90,9 @@
 1	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_
 2	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	\0
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	://
+1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Arcturus
 2	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Direto
+1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Procyon
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	filmeflix
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	gold
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	guirepo
@@ -97,11 +101,13 @@
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	https
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	https://
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	iracema
+1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	kairou
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	mega
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	megafilmeshd1
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	ntctv
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	peliculaplay
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	pobreflix
+1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	rivo
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	seriesflix
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	tvplay
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	tvvio

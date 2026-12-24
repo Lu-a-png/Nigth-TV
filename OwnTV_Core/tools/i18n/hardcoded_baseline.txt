@@ -235,6 +235,42 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	iracema://$id
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	streams
 1	core/src/main/java/tv/own/owntv/core/resolvers/IracemaResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	\0
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	&season=${parsed.season}&episode=${parsed.episode}
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	(?i)^kairou://(\\d+)(?::(\\d+):(\\d+))?/?(?:\\?.*)?$
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	Accept
+2	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	NightResolver
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	Referer
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	Referer: https://www.kairou.space/ Origin: https://www.kairou.space
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	User-Agent: $RESOLVER_UA
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	application/json, text/plain, */*
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	audio=dub
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	audio=leg
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	audioTracks
+2	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	dub
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	falhou:
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	headers=
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	height
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	hls
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	http
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	https://www.kairou.space/
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	https://www.kairou.space/api/extract?type=$tipo&tmdbId=${parsed.tmdb}
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou recusou
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou sem sources
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou sem stream
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou://
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kairou:// inválido: $kairouUrl
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	kind
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	language
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	leg
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	movie
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	mp4
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	ok
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	proxiedUrl
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	pt
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	sources
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	tv
+1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	url
 1	core/src/main/java/tv/own/owntv/core/resolvers/KydraResolver.kt	\0
 1	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	(?i)^multicanais://([a-z0-9][a-z0-9_-]*)/?(?:\\?.*)?$
 1	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	\\/
@@ -256,6 +292,43 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$caminhoFinal|${System.currentTimeMillis() / 1000}
 1	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	\\/
 1	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	https?://[^\\s"'<>]+playlist\\.m3u8[^\\s"'<>]*
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	\0
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	$BASE/
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	$BASE/api/servers?v=7
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	$BASE/api/source/$tipo/${parsed.tmdb}
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	$BASE/api/source/$tipo/${parsed.tmdb}?server=$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	(?i)^rivo://(\\d+)(?::(\\d+):(\\d+))?/?(?:\\?.*)?$
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	?s=${parsed.season}&e=${parsed.episode}&server=$id
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	Accept
+2	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	NightResolver
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	Referer
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	User-Agent: $RESOLVER_UA Referer: $BASE/ Origin: $BASE
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	X-Requested-With
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	XMLHttpRequest
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	application/json, text/plain, */*
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	audio=dub
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	audio=leg
+2	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	dub
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	dublado
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	falhou:
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	headers=
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	http
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	https://f.rivo.st
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	id
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	label
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	language
+2	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	leg
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	legendado
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	movie
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	portugu
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	rivo sem servidores
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	rivo sem stream
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	rivo://
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	rivo:// inválido: $rivoUrl
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	servers
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	sources
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	tv
+1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	url
 1	core/src/main/java/tv/own/owntv/core/resolvers/TokuDriveResolver.kt	\0
 1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	$k: $v
 1	core/src/main/java/tv/own/owntv/core/resolvers/TvPlayResolver.kt	(?i)^tvplay://([a-z0-9][a-z0-9-]*)/?(?:\\?.*)?$
@@ -322,10 +395,14 @@
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	embedmovies:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	guirepo:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	iracema:// sem resolvedor: $storedUrl
+3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	kairou://
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	kairou:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mega:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	mp4
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	no archive programme id for ch=$channelRemoteId — trying the legacy cmd
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	ntctv:// sem resolvedor: $storedUrl
+3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	rivo://
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	rivo:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvplay:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvvio:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	yyyy-MM-dd

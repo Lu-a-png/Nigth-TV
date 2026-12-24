@@ -55,6 +55,8 @@ fun vodSourceOrigin(streamUrl: String): String {
         "kydra" -> "Hadar"
         "embedmovies" -> "Régulo"
         "multicanais" -> "Bellatrix"
+        "kairou" -> "Procyon"
+        "rivo" -> "Arcturus"
         "http", "https" -> "Direto"
         "" -> "Direto"
         else -> scheme.replaceFirstChar { it.uppercase() }
