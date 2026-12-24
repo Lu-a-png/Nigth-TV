@@ -66,9 +66,9 @@ class PobreflixResolver(
     private suspend fun resolveSemCache(parsed: Parsed): String {
         val caminhoFinal = caminhoPlenoflu(parsed)
         return if (parsed.audio == "leg") {
-            resolverLegendado(parsed, caminho)
+            resolverLegendado(parsed, caminhoFinal)
         } else {
-            resolverDublado(parsed, caminho)
+            resolverDublado(parsed, caminhoFinal)
         }
     }
 
