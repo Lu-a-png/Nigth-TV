@@ -55,7 +55,7 @@ class KingCineResolver(private val http: HttpClient) {
     data class Parsed(val path: String, val audio: String?)
 
     companion object {
-        private const val BASE = "https://109-111-47-75.sslip.io"
+        private const val BASE = "https://79-182-27-188.sslip.io"
 
         /** Latência medida 15–25 s agregando origens; teto folgado. */
         private const val TIMEOUT_MS = 40_000L

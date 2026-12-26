@@ -286,6 +286,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	sources
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	tv
 1	core/src/main/java/tv/own/owntv/core/resolvers/KairouResolver.kt	url
+1	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	https://79-182-27-188.sslip.io
 1	core/src/main/java/tv/own/owntv/core/resolvers/KydraResolver.kt	\0
 1	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	(?i)^multicanais://([a-z0-9][a-z0-9_-]*)/?(?:\\?.*)?$
 1	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	\\/

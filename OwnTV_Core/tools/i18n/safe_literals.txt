@@ -4278,7 +4278,6 @@
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	falhou:
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	headers=
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	http
-1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	https://109-111-47-75.sslip.io
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	kingcine sem stream para ${parsed.path}
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	kingcine://
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/KingCineResolver.kt	kingcine:// inválido: $kingUrl
