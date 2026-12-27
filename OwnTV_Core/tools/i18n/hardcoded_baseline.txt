@@ -228,6 +228,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	/
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	<[^>]+>
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	<iframe[^>]+src="([^"]+)
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	=
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	Epis[óo]dio\\s*0*(\\d+)
 2	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	NightResolver
 3	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	Referer
@@ -237,6 +238,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	\\/
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	\\s+
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	\\u0026
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	\\u003d
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube fora do recorte
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube sem episódio ${parsed.temporada}x${parsed.episodio}
 1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube sem player no gateway

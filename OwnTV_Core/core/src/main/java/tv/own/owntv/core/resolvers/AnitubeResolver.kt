@@ -2,6 +2,7 @@ package tv.own.owntv.core.resolvers
 
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import tv.own.owntv.core.network.HttpClient
 import java.io.IOException
@@ -147,15 +148,20 @@ class AnitubeResolver(private val http: HttpClient) {
             .toList()
         // A — Blogger: embed → MP4 googlevideo (UA de navegador no stream).
         iframes.firstOrNull { it.contains("blogger.com/video.g") }?.let { embed ->
-            runCatching {
-                val pagina = http.getText(
-                    embed,
-                    userAgent = RESOLVER_UA,
-                    headers = mapOf("Referer" to "$BASE/"),
-                    timeoutMs = HTTP_TIMEOUT_MS,
-                )
-                GOOGLEVIDEO.find(desescapar(pagina))?.value
-            }.getOrNull()?.let { return it }
+            // Embed corta o corpo/429 com frequência (medido): até 3 tentativas.
+            repeat(3) { tentativa ->
+                val achado = runCatching {
+                    val pagina = http.getText(
+                        embed,
+                        userAgent = RESOLVER_UA,
+                        headers = mapOf("Referer" to "$BASE/"),
+                        timeoutMs = HTTP_TIMEOUT_MS,
+                    )
+                    GOOGLEVIDEO.find(desescapar(pagina))?.value
+                }.getOrNull()
+                if (achado != null) return achado
+                if (tentativa < 2) delay(2_000)
+            }
         }
         // B — Anivideo: iframe direto ou relativo bgsrc (302 pro embed).
         val anivideo = iframes.firstOrNull { it.contains("anivideo.net") }
@@ -225,6 +231,7 @@ class AnitubeResolver(private val http: HttpClient) {
 
         private fun desescapar(texto: String): String =
             texto.replace("\\/", "/").replace("&amp;", "&")
-                .replace("\\u0026", "&").replace("&quot;", "\"")
+                .replace("\\u0026", "&").replace("\\u003d", "=")
+                .replace("&quot;", "\"")
     }
 }
