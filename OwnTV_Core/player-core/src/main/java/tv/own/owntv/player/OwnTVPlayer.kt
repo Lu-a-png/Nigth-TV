@@ -3503,6 +3503,18 @@ class OwnTVPlayer(
             val meta = resolveSubtitles?.invoke()?.let { item.meta.copy(localSubtitles = item.meta.localSubtitles + it) }
                 ?: item.meta
             if (gen != loadGeneration || queueGeneration != queueLoadGeneration) return@launch
+            // Headers the resolver minted DURING this resolve (UA/Referer the stream
+            // demands) only exist now: item.httpHeaders was frozen when the queue was
+            // built, before resolving, so a slow source (pre-resolve still running at
+            // click time) reached the engine headerless and its CDN refused (403).
+            val minted = tv.own.owntv.core.resolvers.ResolverHeaders.get(item.url)
+                ?: tv.own.owntv.core.resolvers.ResolverHeaders.get(url)
+            if (!minted.isNullOrBlank()) {
+                currentHeaders = currentHeaders + StreamHeaders.decode(minted)
+                currentUserAgent = StreamHeaders.userAgentOf(currentHeaders) ?: currentUserAgent
+                tunedHttpHeaders = listOfNotNull(tunedHttpHeaders, minted)
+                    .joinToString(System.lineSeparator())
+            }
             resolvingQueueGeneration = -1
             loadUrl(url, meta, isLive = false, startPositionMs, startPaused = startPaused)
         }
