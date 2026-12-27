@@ -4367,13 +4367,10 @@
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	/
 2	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	NightResolver
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	Referer
-1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	Referer: $embed Origin: https://multicanaishd.solutions
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	User-Agent: $RESOLVER_UA
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	data-url="(https?://[^"]+)
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	falhou:
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	headers=
-1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	https://multicanaishd.solutions/
-1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	https://multicanaishd.solutions/canais/$slug/
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	multicanais sem embed para $slug
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	multicanais sem hls para $slug
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/MulticanaisResolver.kt	multicanais://

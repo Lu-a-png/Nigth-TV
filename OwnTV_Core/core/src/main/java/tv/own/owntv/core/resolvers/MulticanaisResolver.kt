@@ -22,9 +22,11 @@ class MulticanaisResolver(private val http: HttpClient) {
     suspend fun resolve(multicanaisUrl: String): String {
         val slug = parse(multicanaisUrl)
             ?: throw IOException("multicanais:// inválido: $multicanaisUrl")
+        var ultimoErro: Exception? = null
+        for (base in BASES) {
         try {
             val pagina = http.getText(
-                "https://multicanaishd.solutions/canais/$slug/",
+                "$base/canais/$slug/",
                 userAgent = RESOLVER_UA,
                 timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
             )
@@ -33,13 +35,13 @@ class MulticanaisResolver(private val http: HttpClient) {
             val player = http.getText(
                 embed,
                 userAgent = RESOLVER_UA,
-                headers = mapOf("Referer" to "https://multicanaishd.solutions/"),
+                headers = mapOf("Referer" to "$base/"),
                 timeoutMs = RESOLVER_HTTP_TIMEOUT_MS,
             )
             val hls = HLS.find(player.replace("\\/", "/"))?.value
                 ?: throw IOException("multicanais sem hls para $slug")
             val headers = "User-Agent: $RESOLVER_UA\n" +
-                "Referer: $embed\nOrigin: https://multicanaishd.solutions"
+                "Referer: $embed\nOrigin: $base"
             ResolverHeaders.put(multicanaisUrl, headers)
             ResolverHeaders.put(hls, headers)
             Log.d("NightResolver", "headers=" + headers.lineSequence().count())
@@ -47,12 +49,20 @@ class MulticanaisResolver(private val http: HttpClient) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w("NightResolver", "falhou: " + e.message)
-            throw resolverFailure("multicanais://$slug", e)
+            ultimoErro = e
         }
+        }
+        Log.w("NightResolver", "falhou: " + ultimoErro?.message)
+        throw resolverFailure("multicanais://$slug", ultimoErro ?: IOException("sem base"))
     }
 
     companion object {
+        private val BASES = listOf(
+            "https://multicanaishd.democrat",
+            "https://multicanaishd.solutions",
+            "https://multicanaishd.directory",
+            "https://multicanaishd.now",
+        )
         private val CODIGO = Regex("""(?i)^multicanais://([a-z0-9][a-z0-9_-]*)/?(?:\?.*)?$""")
         private val DATA_URL = Regex("""data-url="(https?://[^"]+)"""")
         private val HLS = Regex("""https?://[^\s"'<>]+\.(?:txt|m3u8)(?:\?[^\s"'<>]*)?""")
