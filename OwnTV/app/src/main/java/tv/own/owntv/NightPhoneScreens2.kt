@@ -2316,6 +2316,7 @@ private fun vodSourceBadgeColor(streamUrl: String): Color =
         "multicanais" -> Color(0xFFFB7185)
         "kairou" -> Color(0xFF2DD4BF)
         "rivo" -> Color(0xFFFACC15)
+        "anitube" -> Color(0xFF7DD3FC)
         else -> Color(0xFF9FB0C8)
     }
 
@@ -2393,6 +2394,10 @@ private fun VodSourceIcon(streamUrl: String, color: Color, modifier: Modifier = 
                 drawCircle(color, 3f * u, p(18f, 20f)) }
             "rivo" -> { line(18f to 6f, 18f to 30f); line(8f to 14f, 28f to 14f)
                 drawCircle(color, 2.6f * u, p(18f, 6f)) }
+            "anitube" -> { drawCircle(color, 5f * u, p(18f, 18f))
+                line(18f to 4f, 18f to 9f); line(18f to 27f, 18f to 32f)
+                line(4f to 18f, 9f to 18f); line(27f to 18f, 32f to 18f)
+                drawCircle(color, 1.8f * u, p(28f, 8f)) }
             else -> { // Direto: globo com seta
                 drawCircle(color, 12f * u, p(18f, 18f), style = stroke)
                 line(6f to 18f, 30f to 18f)

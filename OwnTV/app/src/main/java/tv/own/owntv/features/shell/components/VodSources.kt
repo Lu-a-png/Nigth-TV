@@ -57,6 +57,7 @@ fun vodSourceOrigin(streamUrl: String): String {
         "multicanais" -> "Bellatrix"
         "kairou" -> "Procyon"
         "rivo" -> "Arcturus"
+        "anitube" -> "Canopus"
         "http", "https" -> "Direto"
         "" -> "Direto"
         else -> scheme.replaceFirstChar { it.uppercase() }

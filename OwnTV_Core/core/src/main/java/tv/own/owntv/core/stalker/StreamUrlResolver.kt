@@ -55,6 +55,7 @@ class StreamUrlResolver(
     private val multicanaisResolver: tv.own.owntv.core.resolvers.MulticanaisResolver? = null,
     private val kairouResolver: tv.own.owntv.core.resolvers.KairouResolver? = null,
     private val rivoResolver: tv.own.owntv.core.resolvers.RivoResolver? = null,
+    private val anitubeResolver: tv.own.owntv.core.resolvers.AnitubeResolver? = null,
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
     /** Whole-chain ceiling for one scheme resolve ([resolveScheme]); a test passes its own. */
@@ -208,6 +209,7 @@ class StreamUrlResolver(
                 storedUrl.startsWith("tokudrive://", true) -> 30_000L
                 storedUrl.startsWith("kairou://", true) -> 30_000L
                 storedUrl.startsWith("rivo://", true) -> 45_000L
+                storedUrl.startsWith("anitube://", true) -> 90_000L
                 else -> schemeBudgetMs
             },
         ) { resolveSchemeUnbounded(storedUrl) }
@@ -299,6 +301,10 @@ class StreamUrlResolver(
         storedUrl.startsWith("rivo://", ignoreCase = true) ->
             (rivoResolver
                 ?: throw java.io.IOException("rivo:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("anitube://", ignoreCase = true) ->
+            (anitubeResolver
+                ?: throw java.io.IOException("anitube:// sem resolvedor: $storedUrl"))
                 .resolve(storedUrl)
         else -> throw java.io.IOException("esquema sem resolvedor: $storedUrl")
     }
@@ -495,7 +501,7 @@ class StreamUrlResolver(
         val SCHEMES = listOf(
             "mega://", "gold://", "filmeflix://", "megafilmeshd1://",
             "pobreflix://", "seriesflix://", "peliculaplay://", "tvplay://", "tvvio://",
-            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://", "kydra://", "embedmovies://", "multicanais://", "kairou://", "rivo://",
+            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://", "kydra://", "embedmovies://", "multicanais://", "kairou://", "rivo://", "anitube://",
         )
 
         /** A day of guide is a handful of pages; the cap only stops a portal that miscounts its totals. */

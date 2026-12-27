@@ -203,6 +203,67 @@
 1	core/src/main/java/tv/own/owntv/core/parser/XtreamClient.kt	user_output_formats
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	10
 1	core/src/main/java/tv/own/owntv/core/player/PlayerBudget.kt	5
+2	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	\0
+3	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	"
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	$BASE/
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	$BASE/$epId
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	$BASE/wp-json/wp/v2/posts?$query&_fields=id,slug,content
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	$BASE/x2episodio/?id=$BASE/$epId
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	$GATEWAY$it
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	$GATEWAY/
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	$base-${parsed.temporada}a-temporada-episodio-${parsed.episodio}-
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	$base-episodio-${parsed.episodio}-
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	${parsed.temporada} Temporada Episodio ${parsed.episodio}
+3	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	&
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	&#8211;
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	&#8220;
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	&#8221;
+2	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	&amp;
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	&quot;
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	(?i)^anitube://([a-z0-9][a-z0-9-]*):(\\d+):(\\d+)/?(?:\\?.*)?$
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	(\\d+)\\s*[ªa]\\s*Temporada
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	-episodios
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	-todas-as-temporadas
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	-todos-os-episodios
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	/
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	<[^>]+>
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	<iframe[^>]+src="([^"]+)
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	Epis[óo]dio\\s*0*(\\d+)
+2	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	NightResolver
+3	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	Referer
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	Todos os Episódios
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	UTF-8
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	User-Agent: $RESOLVER_UA Referer: $BASE/
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	\\/
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	\\s+
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	\\u0026
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube fora do recorte
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube sem episódio ${parsed.temporada}x${parsed.episodio}
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube sem player no gateway
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube://
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube:// inválido
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anitube://${parsed.slug}:${parsed.temporada}:${parsed.episodio}
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	anivideo.net
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	bgsrc=
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	blogger.com/video.g
+2	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	content
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	falhou:
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	headers=
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	hentai|ecchi
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	href="https://www\\.anitube\\.biz/(\\d+)"[^>]*>(.*?)</a>
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	http
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	https://[^\\s"'<>\\\\]+googlevideo\\.com/videoplayback[^\\s"'<>\\\\]*
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	https://allappinc.com
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	https://www.anitube.biz
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	https?://[^\\s"'<>]+\\.mp4(?:\\?[^\\s"'<>]*)?
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	id
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	include=$tempId
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	player.php
+2	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	rendered
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	search=${enc(consulta)}&per_page=20
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	slug
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	slug=${enc(parsed.slug)}
+1	core/src/main/java/tv/own/owntv/core/resolvers/AnitubeResolver.kt	–
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	#EXTM3U
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	(?i)^embedmovies://(\\d+)(?::(\\d+):(\\d+))?/?(?:\\?.*)?$
 1	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	Referer
@@ -423,6 +484,8 @@
 1	core/src/main/java/tv/own/owntv/core/stalker/StalkerClient.kt	time
 1	core/src/main/java/tv/own/owntv/core/stalker/StalkerClient.kt	time_to
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	StreamUrlResolver
+3	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	anitube://
+1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	anitube:// sem resolvedor: $storedUrl
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	archive guide lookup failed ch=$channelRemoteId
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/$programmeId.mpg
 1	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	auto /media/${channelRemoteId}_${startMs / 1000}_$durationS.mpg

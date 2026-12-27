@@ -18,6 +18,7 @@
 5	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	\0
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	%d:%02d
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	%d:%02d:%02d
+2	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	anitube
 2	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	kairou
 2	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	rivo
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	skeleton
@@ -91,8 +92,10 @@
 2	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	\0
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	://
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Arcturus
+1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Canopus
 2	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Direto
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	Procyon
+1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	anitube
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	filmeflix
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	gold
 1	app/src/main/java/tv/own/owntv/features/shell/components/VodSources.kt	guirepo
