@@ -323,6 +323,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/NtcTvResolver.kt	url
 1	core/src/main/java/tv/own/owntv/core/resolvers/PeliculaplayResolver.kt	play.cuevana58.com
 1	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	$caminhoFinal|${System.currentTimeMillis() / 1000}
+1	core/src/main/java/tv/own/owntv/core/resolvers/PobreflixResolver.kt	https://pobreflixtv.productions
 1	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	\\/
 1	core/src/main/java/tv/own/owntv/core/resolvers/RetinaResolver.kt	https?://[^\\s"'<>]+playlist\\.m3u8[^\\s"'<>]*
 1	core/src/main/java/tv/own/owntv/core/resolvers/RivoResolver.kt	\0

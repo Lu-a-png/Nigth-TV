@@ -41,7 +41,7 @@ class PobreflixResolver(
     /** Esquema na lista: "pobreflix" ou "seriesflix". */
     private val scheme: String = "pobreflix",
     /** Domínio do site-irmão, sem barra final. */
-    private val siteBase: String = "https://www.pobreflixtv.channel",
+    private val siteBase: String = "https://pobreflixtv.productions",
     private val embedPlayer: EmbedPlayerResolver = EmbedPlayerResolver(http),
     caminhoCacheFile: File? = null,
 ) {
@@ -87,7 +87,7 @@ class PobreflixResolver(
             }
         }
         val bases = if (scheme == "pobreflix") {
-            listOf(siteBase, "https://www.pobreflixtv.now")
+            listOf(siteBase, "https://www.pobreflixtv.channel", "https://www.pobreflixtv.now")
         } else {
             listOf(siteBase)
         }
