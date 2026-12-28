@@ -38,6 +38,8 @@ class AnitubeResolver(private val http: HttpClient) {
             ?: throw IOException("anitube:// inválido")
         // Recorte desenho com filtro: slug adulto nunca resolve, nem reserva.
         if (ADULTO.containsMatchIn(parsed.slug)) throw IOException("anitube fora do recorte")
+        var ultimoErro: Exception? = null
+        repeat(2) { tentativa ->
         try {
             val epId = episodioId(parsed)
                 ?: throw IOException("anitube sem episódio ${parsed.temporada}x${parsed.episodio}")
@@ -57,11 +59,15 @@ class AnitubeResolver(private val http: HttpClient) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w("NightResolver", "falhou: " + e.message)
-            throw resolverFailure(
-                "anitube://${parsed.slug}:${parsed.temporada}:${parsed.episodio}", e,
-            )
+            ultimoErro = e
+            Log.w("NightResolver", "falhou tentativa ${tentativa + 1}: " + e.message)
+            if (tentativa == 0) delay(2_000)
         }
+        }
+        throw resolverFailure(
+            "anitube://${parsed.slug}:${parsed.temporada}:${parsed.episodio}",
+            ultimoErro ?: IOException("anitube sem player"),
+        )
     }
 
     /** Slug do índice + temporada/episódio → id do post do episódio. */
@@ -205,7 +211,7 @@ class AnitubeResolver(private val http: HttpClient) {
         private val TEMPORADA = Regex("""(\d+)\s*[ªa]\s*Temporada""", RegexOption.IGNORE_CASE)
         private val EPISODIO = Regex("""Epis[óo]dio\s*0*(\d+)""", RegexOption.IGNORE_CASE)
         private val GOOGLEVIDEO = Regex(
-            """https://[^\s"'<>\\]+googlevideo\.com/videoplayback[^\s"'<>\\]*""",
+            """https://[a-z0-9.-]*googlevideo\.com/videoplayback\?[^\s"'<>\\\[\]]+""",
         )
         private val MP4_DIRETO = Regex(
             """https?://[^\s"'<>]+\.mp4(?:\?[^\s"'<>]*)?""",
@@ -232,6 +238,7 @@ class AnitubeResolver(private val http: HttpClient) {
         private fun desescapar(texto: String): String =
             texto.replace("\\/", "/").replace("&amp;", "&")
                 .replace("\\u0026", "&").replace("\\u003d", "=")
-                .replace("&quot;", "\"")
+                .replace("&quot;", "\"").replace("&#34;", "\"")
+                .replace("\\u0022", "\"")
     }
 }
