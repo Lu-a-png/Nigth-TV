@@ -39,7 +39,7 @@ class AnitubeResolver(private val http: HttpClient) {
         // Recorte desenho com filtro: slug adulto nunca resolve, nem reserva.
         if (ADULTO.containsMatchIn(parsed.slug)) throw IOException("anitube fora do recorte")
         var ultimoErro: Exception? = null
-        repeat(2) { tentativa ->
+        repeat(1) { tentativa ->
         try {
             val epId = episodioId(parsed)
                 ?: throw IOException("anitube sem episódio ${parsed.temporada}x${parsed.episodio}")
@@ -154,8 +154,8 @@ class AnitubeResolver(private val http: HttpClient) {
             .toList()
         // A — Blogger: embed → MP4 googlevideo (UA de navegador no stream).
         iframes.firstOrNull { it.contains("blogger.com/video.g") }?.let { embed ->
-            // Embed corta o corpo/429 com frequência (medido): até 3 tentativas.
-            repeat(3) { tentativa ->
+            // Embed corta o corpo/429 com frequência (medido): até 5 tentativas.
+            repeat(5) { tentativa ->
                 val achado = runCatching {
                     val pagina = http.getText(
                         embed,
@@ -166,7 +166,7 @@ class AnitubeResolver(private val http: HttpClient) {
                     GOOGLEVIDEO.find(desescapar(pagina))?.value
                 }.getOrNull()
                 if (achado != null) return achado
-                if (tentativa < 2) delay(2_000)
+                if (tentativa < 4) delay(2_000L * (tentativa + 1))
             }
         }
         // B — Anivideo: iframe direto ou relativo bgsrc (302 pro embed).
