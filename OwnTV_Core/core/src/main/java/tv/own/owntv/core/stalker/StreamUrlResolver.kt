@@ -188,7 +188,7 @@ class StreamUrlResolver(
         val resolved = resolveSchemeTimed(storedUrl)
         if (cacheable(storedUrl)) {
             val now = System.currentTimeMillis() / 1000
-            val expiry = tv.own.owntv.core.resolvers.tokenExpiryEpochSec(resolved, "expires", "e")
+            val expiry = tv.own.owntv.core.resolvers.tokenExpiryEpochSec(resolved, "expires", "expire", "e")
                 ?.minus(120)?.takeIf { it > now } ?: (now + 30 * 60)
             vodCache.put(
                 storedUrl.lowercase(), resolved, expiry,
