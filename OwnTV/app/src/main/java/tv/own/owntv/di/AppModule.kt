@@ -38,6 +38,7 @@ import tv.own.owntv.features.settings.HomeSettingsViewModel
 import tv.own.owntv.features.settings.LanguageSettingsViewModel
 import tv.own.owntv.features.settings.OpenSubtitlesViewModel
 import tv.own.owntv.features.settings.PlayerButtonsSettingsViewModel
+import tv.own.owntv.features.settings.ResolvedoresViewModel
 import tv.own.owntv.features.settings.SettingsViewModel
 import tv.own.owntv.features.setup.DisplaySizeViewModel
 import tv.own.owntv.features.setup.SetupViewModel
@@ -191,7 +192,7 @@ val appModule = module {
     viewModelOf(::LocalSyncViewModel)
     viewModelOf(::LocalAutoSyncViewModel)
     viewModelOf(::HomeSettingsViewModel)
-    viewModelOf(::tv.own.owntv.features.settings.ResolvedoresViewModel)
+    viewModelOf(::ResolvedoresViewModel)
     viewModelOf(::LanguageSettingsViewModel)
     viewModelOf(::OpenSubtitlesViewModel)
     viewModelOf(::DeleteSubtitlesViewModel)
