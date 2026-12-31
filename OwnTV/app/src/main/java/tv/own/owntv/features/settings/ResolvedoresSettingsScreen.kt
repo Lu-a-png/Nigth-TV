@@ -14,12 +14,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.resolvers.receita.EstadoFonteResolvedor
@@ -55,20 +57,26 @@ class ResolvedoresViewModel(
     init {
         recarregar()
         // Selo NOVO some na próxima abertura; esta visita mantém o dele.
-        viewModelScope.launch { runCatching { servico.marcarVistos() } }
+        viewModelScope.launch { runCatching { withContext(Dispatchers.IO) { servico.marcarVistos() } } }
     }
 
     private fun recarregar() {
         viewModelScope.launch {
-            _fontes.value = runCatching { servico.estadoFontes() }.getOrDefault(emptyList())
-            _resultado.value = runCatching { servico.ultimoResultado() }.getOrNull()
+            // Estado lê e parseia as receitas em disco: fora da main,
+            // senão abrir a tela durante uma atualização trava a UI.
+            _fontes.value = runCatching {
+                withContext(Dispatchers.IO) { servico.estadoFontes() }
+            }.getOrDefault(emptyList())
+            _resultado.value = runCatching {
+                withContext(Dispatchers.IO) { servico.ultimoResultado() }
+            }.getOrNull()
         }
     }
 
     fun salvarEndereco(novo: String) {
         viewModelScope.launch {
             settings.setEnderecoResolvedores(novo)
-            if (novo.isNotBlank()) servico.registrarEnderecoPadrao(novo)
+            if (novo.isNotBlank()) withContext(Dispatchers.IO) { servico.registrarEnderecoPadrao(novo) }
         }
     }
 

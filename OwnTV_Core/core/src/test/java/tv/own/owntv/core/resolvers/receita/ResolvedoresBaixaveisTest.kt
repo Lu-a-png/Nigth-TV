@@ -187,4 +187,23 @@ class ResolvedoresBaixaveisTest {
         assertEquals("Nova", mapa["nova"]?.astro)
         assertFalse(armazem.garantirReceita("inexistente", embutida()).containsKey("inexistente"))
     }
+
+    @Test
+    fun `enderecos conhecidos vem do cache sem reler o meta`() {
+        val pasta = pastaTemp()
+        val armazem = ArmazemResolvedores(pasta, baixar = { throw java.io.IOException("sem rede") })
+        assertTrue(armazem.enderecosConhecidos().isEmpty())
+        armazem.registrarEndereco("padrao", "https://exemplo.invalid/r/indice.txt")
+        assertEquals(
+            "https://exemplo.invalid/r/indice.txt",
+            armazem.enderecosConhecidos()["padrao"],
+        )
+        // Meta apagado depois do registro: o cache em memória segura,
+        // que é o que o caminho de play lê sem tocar no disco.
+        File(pasta, "meta.json").delete()
+        assertEquals(
+            "https://exemplo.invalid/r/indice.txt",
+            armazem.enderecosConhecidos()["padrao"],
+        )
+    }
 }

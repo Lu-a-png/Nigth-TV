@@ -3517,6 +3517,14 @@ class OwnTVPlayer(
                 tunedHttpHeaders = listOfNotNull(tunedHttpHeaders, minted)
                     .joinToString(System.lineSeparator())
             }
+            // O manifesto também só existe depois de resolver: item de
+            // esquema próprio (mira://, alpheratz://) não declara nada e
+            // o endereço final é quem diz se é HLS. Sem reler aqui, HLS
+            // sem extensão no caminho caía no extrator progressivo.
+            if (currentManifestType == null) {
+                currentManifestType =
+                    tv.own.owntv.core.player.ManifestType.inferFromUrl(url)
+            }
             resolvingQueueGeneration = -1
             loadUrl(url, meta, isLive = false, startPositionMs, startPaused = startPaused)
         }

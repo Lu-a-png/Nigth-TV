@@ -251,6 +251,19 @@ class ArmazemResolvedores(
 
     private val arquivoMeta = File(pasta, "meta.json")
 
+    /** Serializa atualização contra atualização sem segurar a trava do
+     *  meta durante a rede: baixar o índice e as receitas leva segundos
+     *  e quem só quer ler (play, tela) não pode ficar esperando atrás
+     *  do download — na thread principal isso é ANR e o aplicativo
+     *  fecha para a tela inicial. */
+    private val travaAtualizar = Any()
+
+    /** Endereços conhecidos em memória: `podeBaixarNaHora` é chamado do
+     *  caminho de play/detalhe (thread principal) e não pode ler arquivo
+     *  nem esperar trava. Carrega uma vez do meta e acompanha registros. */
+    @Volatile
+    private var enderecosCache: Map<String, String>? = null
+
     // ---------- endereços conhecidos ----------
 
     @Synchronized
@@ -261,11 +274,22 @@ class ArmazemResolvedores(
         enderecos.put(origemSegura(origem), enderecoIndice)
         meta.put("enderecos", enderecos)
         gravarMeta(meta)
+        enderecosCache = lerEnderecos(meta)
     }
 
-    @Synchronized
+    /** Sem trava e sem arquivo depois da primeira leitura: seguro na
+     *  thread principal. A primeira leitura pode vir de qualquer thread;
+     *  quem registra atualiza o cache junto do meta. */
     fun enderecosConhecidos(): Map<String, String> {
-        val enderecos = lerMeta().optJSONObject("enderecos") ?: return emptyMap()
+        enderecosCache?.let { return it }
+        val lidos = synchronized(this) {
+            enderecosCache ?: lerEnderecos(lerMeta()).also { enderecosCache = it }
+        }
+        return lidos
+    }
+
+    private fun lerEnderecos(meta: JSONObject): Map<String, String> {
+        val enderecos = meta.optJSONObject("enderecos") ?: return emptyMap()
         val saida = linkedMapOf<String, String>()
         val chaves = enderecos.keys()
         while (chaves.hasNext()) {
@@ -286,11 +310,18 @@ class ArmazemResolvedores(
      * as outras. [somenteEsquema] limita ao esquema pedido (play
      * sob demanda).
      */
-    @Synchronized
     fun atualizar(
         origem: String,
         enderecoIndice: String?,
         somenteEsquema: String? = null,
+    ): ResultadoAtualizacaoResolvedores = synchronized(travaAtualizar) {
+        atualizarInterno(origem, enderecoIndice, somenteEsquema)
+    }
+
+    private fun atualizarInterno(
+        origem: String,
+        enderecoIndice: String?,
+        somenteEsquema: String?,
     ): ResultadoAtualizacaoResolvedores {
         val endereco = enderecoIndice?.trim().orEmpty()
         if (endereco.isEmpty()) {
@@ -488,7 +519,6 @@ class ArmazemResolvedores(
      * todos devolve o mapa como estava — quem chama cai para a
      * próxima fonte, como hoje.
      */
-    @Synchronized
     fun garantirReceita(
         esquema: String,
         embutidas: Map<String, Receita>,
@@ -564,9 +594,11 @@ class ArmazemResolvedores(
         }
     }
 
+    @Synchronized
     private fun guardada(origemId: String, esquema: String): Guardada? =
         todasGuardadas().firstOrNull { it.origem == origemId && it.esquema == esquema }
 
+    @Synchronized
     private fun todasGuardadas(): List<Guardada> {
         val arr = lerMeta().optJSONArray("fontes") ?: return emptyList()
         val saida = mutableListOf<Guardada>()
@@ -586,6 +618,7 @@ class ArmazemResolvedores(
         return saida
     }
 
+    @Synchronized
     private fun gravarGuardada(nova: Guardada) {
         val meta = lerMeta()
         val arr = meta.optJSONArray("fontes") ?: JSONArray()
@@ -613,6 +646,7 @@ class ArmazemResolvedores(
         gravarMeta(meta)
     }
 
+    @Synchronized
     private fun avisos(): Map<String, String> {
         val obj = lerMeta().optJSONObject("avisos") ?: return emptyMap()
         val saida = mutableMapOf<String, String>()
@@ -624,6 +658,7 @@ class ArmazemResolvedores(
         return saida
     }
 
+    @Synchronized
     private fun registrarAviso(esquema: String, aviso: String) {
         val meta = lerMeta()
         val obj = meta.optJSONObject("avisos") ?: JSONObject()
@@ -632,6 +667,7 @@ class ArmazemResolvedores(
         gravarMeta(meta)
     }
 
+    @Synchronized
     private fun limparAviso(esquema: String) {
         val meta = lerMeta()
         val obj = meta.optJSONObject("avisos") ?: return
@@ -640,6 +676,7 @@ class ArmazemResolvedores(
         gravarMeta(meta)
     }
 
+    @Synchronized
     private fun registrarUltimoResultado(texto: String) {
         val meta = lerMeta()
         meta.put("ultimoResultado", texto)

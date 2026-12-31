@@ -175,5 +175,9 @@ class ManifestTypeTest {
         assertEquals(null, ManifestType.inferFromUrl("https://cdn.example/filme.mp4"))
         assertEquals(null, ManifestType.inferFromUrl("https://cdn.example/master.txt"))
         assertEquals(null, ManifestType.inferFromUrl("mega://87271?audio=dub"))
+        // Endereço final de receita com o manifesto na query (proxy HLS).
+        assertEquals(ManifestType.HLS, ManifestType.inferFromUrl("https://hls.example/?url=https%3A%2F%2Fcdn.example%2Fv.m3u8"))
+        assertEquals(ManifestType.HLS, ManifestType.inferFromUrl("https://cdn.example/manifest/video/x.m3u8?sec=abc"))
+        assertEquals(null, ManifestType.inferFromUrl("https://cdn.example/dbx.mp4?token=abc"))
     }
 }

@@ -68,7 +68,14 @@ enum class ManifestType(val key: String) {
          */
         fun inferFromUrl(url: String): ManifestType? {
             val path = url.substringBefore('?').substringBefore('#').lowercase()
-            return if ("/m3u8/" in path) HLS else null
+            if ("/m3u8/" in path || path.endsWith(".m3u8")) return HLS
+            // Proxy que entrega o manifesto pela query (endereço final
+            // resolvido por receita, ex.: `https://host/?url=...%2Fv.m3u8`):
+            // o caminho não diz nada, mas a query declara o .m3u8 — sem
+            // isso o ExoPlayer entrega o manifesto ao extrator progressivo
+            // e a fonte cai mesmo resolvendo certo.
+            val query = url.substringAfter('?', "").substringBefore('#').lowercase()
+            return if (".m3u8" in query) HLS else null
         }
 
         const val PROP_MANIFEST_TYPE = "manifest_type"

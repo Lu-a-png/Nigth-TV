@@ -67,9 +67,14 @@ object NightVodSourceTester {
         resolve: suspend (String) -> String?,
     ): VodSourceTestState = vodTestSource(storedUrl, resolve) { resolved ->
         withContext(Dispatchers.IO) {
+            // Headers que o resolvedor cunhou nesta resolução (Referer/UA
+            // da receita) valem no teste igual ao play: sem eles a sonda
+            // tomava 403 e reprovava fonte viva de esquema novo.
+            val minted = tv.own.owntv.core.resolvers.ResolverHeaders.get(storedUrl)
+                ?: tv.own.owntv.core.resolvers.ResolverHeaders.get(resolved)
             val headers = tv.own.owntv.core.network.StreamHeaders.decode(
                 SourceOverrides.headersWithReferer(httpHeaders, source),
-            )
+            ) + tv.own.owntv.core.network.StreamHeaders.decode(minted)
             fun request(head: Boolean): Int? = runCatching {
                 val builder = okhttp3.Request.Builder().url(resolved)
                     .header("User-Agent", HttpClient.userAgentFor(resolved, source?.userAgent))
