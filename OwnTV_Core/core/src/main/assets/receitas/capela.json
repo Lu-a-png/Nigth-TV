@@ -1,0 +1,1265 @@
+{
+  "astro": "Capela",
+  "cabecalhosPlay": {
+    "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+  },
+  "cacheSegundos": 900,
+  "dominios": [
+    "www.pobreflixtv.productions",
+    "www.pobreflixtv.channel",
+    "plenoflu.com",
+    "vaiquecol.com",
+    ".vaiquecol.com",
+    "streambetter.me",
+    ".streambetter.me",
+    "streambetter.xyz",
+    ".streambetter.xyz",
+    "embed.embedplayer.site",
+    "embedplayer2.xyz",
+    "www.pobreflixtv.now",
+    "superflixapi.my",
+    "streambetter.homes"
+  ],
+  "esquema": "pobreflix",
+  "idMinusculas": [
+    "tipo",
+    "slug"
+  ],
+  "idRegex": "^(filme|serie)/([a-z0-9][a-z0-9-]*)(?:/(\\d+)/(\\d+))?(?:\\?audio=(dub|leg))?(?:&.*)?$",
+  "idVariaveis": [
+    "tipo",
+    "slug",
+    "temporada",
+    "episodio",
+    "audioQuery"
+  ],
+  "resultado": {
+    "variavel": "resultado"
+  },
+  "rotas": [
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelos": [
+            "https://www.pobreflixtv.productions/filme/{slug}",
+            "https://www.pobreflixtv.channel/filme/{slug}",
+            "https://www.pobreflixtv.now/filme/{slug}"
+          ],
+          "nome": "titulo",
+          "timeoutMs": 10000
+        },
+        {
+          "extrair": {
+            "imdb": {
+              "padrao": "(tt\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "fonteVariavel": "caminho",
+          "metodo": "GET",
+          "nome": "id-externo",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Referer": "https://www.pobreflixtv.productions/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "ids": {
+              "distintos": true,
+              "limite": 2,
+              "padrao": "idS=\"([0-9A-Fa-f]{32,})\"",
+              "secaoPadrao": "players_select_items[^>]*lang=\"(\\w+)\"(.*?)(?=players_select_items|$)",
+              "secaoValor": "leg",
+              "tipo": "regex",
+              "todos": true
+            }
+          },
+          "guardarEnderecoEm": "paginaEmbed",
+          "metodo": "GET",
+          "modelo": "https://embed.embedplayer.site/{imdb}",
+          "nome": "embed-pagina",
+          "timeoutMs": 10000
+        },
+        {
+          "limiteCandidatos": 2,
+          "metodo": "GET",
+          "nome": "embed-candidatos",
+          "paraCada": "ids",
+          "paralelo": true,
+          "subpassos": [
+            {
+              "cabecalhos": {
+                "Referer": "{paginaEmbed}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "idS": "{item}"
+              },
+              "extrair": {
+                "codigo": {
+                  "padrao": "embedplayer2\\.xyz\\\\?/video\\\\?/([A-Za-z0-9]+)",
+                  "tipo": "regex"
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://embed.embedplayer.site/stream",
+              "nome": "embed-stream",
+              "timeoutMs": 10000
+            },
+            {
+              "cabecalhos": {
+                "Referer": "https://embedplayer2.xyz/video/{codigo}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "hash": "{codigo}",
+                "r": "{paginaEmbed}"
+              },
+              "esperaMs": 1000,
+              "extrair": {
+                "resultado": {
+                  "caminhos": [
+                    "$.securedLink",
+                    "$.videoSource"
+                  ],
+                  "tipo": "json"
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://embedplayer2.xyz/player/index.php?data={codigo}&do=getVideo",
+              "nome": "embed-video",
+              "repeticoes": 3,
+              "timeoutMs": 10000
+            }
+          ],
+          "timeoutMs": 10000
+        }
+      ],
+      "quando": {
+        "audioFinal": "leg",
+        "tipo": "filme"
+      }
+    },
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelos": [
+            "https://www.pobreflixtv.productions/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+            "https://www.pobreflixtv.channel/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+            "https://www.pobreflixtv.now/serie/{slug}/temporada-{temporada}/episodio-{episodio}"
+          ],
+          "nome": "titulo",
+          "timeoutMs": 10000
+        },
+        {
+          "extrair": {
+            "tmdb": {
+              "padrao": "tvshow/(\\d+)/",
+              "tipo": "regex"
+            }
+          },
+          "fonteVariavel": "caminho",
+          "metodo": "GET",
+          "nome": "id-externo",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Referer": "https://www.pobreflixtv.productions/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "ids": {
+              "distintos": true,
+              "limite": 2,
+              "padrao": "idS=\"([0-9A-Fa-f]{32,})\"",
+              "tipo": "regex",
+              "todos": true
+            }
+          },
+          "guardarEnderecoEm": "paginaEmbed",
+          "metodo": "GET",
+          "modelo": "https://embed.embedplayer.site/tv/{tmdb}/{temporada}/{episodio}/leg",
+          "nome": "embed-pagina",
+          "timeoutMs": 10000
+        },
+        {
+          "limiteCandidatos": 2,
+          "metodo": "GET",
+          "nome": "embed-candidatos",
+          "paraCada": "ids",
+          "paralelo": true,
+          "subpassos": [
+            {
+              "cabecalhos": {
+                "Referer": "{paginaEmbed}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "idS": "{item}"
+              },
+              "extrair": {
+                "codigo": {
+                  "padrao": "embedplayer2\\.xyz\\\\?/video\\\\?/([A-Za-z0-9]+)",
+                  "tipo": "regex"
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://embed.embedplayer.site/stream",
+              "nome": "embed-stream",
+              "timeoutMs": 10000
+            },
+            {
+              "cabecalhos": {
+                "Referer": "https://embedplayer2.xyz/video/{codigo}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "hash": "{codigo}",
+                "r": "{paginaEmbed}"
+              },
+              "esperaMs": 1000,
+              "extrair": {
+                "resultado": {
+                  "caminhos": [
+                    "$.securedLink",
+                    "$.videoSource"
+                  ],
+                  "tipo": "json"
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://embedplayer2.xyz/player/index.php?data={codigo}&do=getVideo",
+              "nome": "embed-video",
+              "repeticoes": 3,
+              "timeoutMs": 10000
+            }
+          ],
+          "timeoutMs": 10000
+        }
+      ],
+      "quando": {
+        "audioFinal": "leg",
+        "tipo": "serie"
+      }
+    },
+    {
+      "cabecalhosPlay": {
+        "Referer": "{paginaNative}",
+        "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+      },
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelos": [
+            "https://www.pobreflixtv.productions/filme/{slug}",
+            "https://www.pobreflixtv.channel/filme/{slug}",
+            "https://www.pobreflixtv.now/filme/{slug}"
+          ],
+          "nome": "titulo",
+          "timeoutMs": 10000
+        },
+        {
+          "extrair": {
+            "imdb": {
+              "padrao": "(tt\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "fonteVariavel": "caminho",
+          "metodo": "GET",
+          "nome": "id-externo",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "text/html",
+            "Accept-Language": "pt-BR",
+            "Referer": "https://plenoflu.com/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "cross-site",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "contentIdSf": {
+              "padrao": "INITIAL_CONTENT_ID = (\\d+)",
+              "tipo": "regex"
+            },
+            "pageToken": {
+              "padrao": "var PAGE_TOKEN = \"([^\"]+)\"",
+              "tipo": "regex"
+            },
+            "tipoSf": {
+              "padrao": "var CONTENT_TYPE = \"([^\"]+)\"",
+              "tipo": "regex"
+            }
+          },
+          "guardarEnderecoEm": "paginaSf",
+          "metodo": "GET",
+          "modelo": "https://superflixapi.my/filme/{imdb}",
+          "nome": "pagina-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "application/json",
+            "Accept-Language": "pt-BR",
+            "Origin": "https://superflixapi.my",
+            "Referer": "{paginaSf}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Page-Token": "{pageToken}",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "_token": "",
+            "contentid": "{contentIdSf}",
+            "episode": "",
+            "pageToken": "{pageToken}",
+            "page_token": "{pageToken}",
+            "season": "",
+            "type": "{tipoSf}"
+          },
+          "esperaMs": 500,
+          "extrair": {
+            "opcaoSf": {
+              "caminho": "$.data.options[*]",
+              "campoFiltro": "is_file",
+              "campoFiltro2": "type",
+              "campoValor": "ID",
+              "tipo": "json-filtro",
+              "valorFiltro2": "1",
+              "valoresPreferidos": [
+                "true"
+              ]
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://superflixapi.my/player/bootstrap",
+          "nome": "opcoes-embed",
+          "repeticoes": 2,
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "application/json",
+            "Accept-Language": "pt-BR",
+            "Origin": "https://superflixapi.my",
+            "Referer": "{paginaSf}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Page-Token": "{pageToken}",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "_token": "",
+            "host": "",
+            "page_token": "{pageToken}",
+            "site": "",
+            "video_id": "{opcaoSf}"
+          },
+          "extrair": {
+            "paginaNative": {
+              "caminho": "$.data.video_url",
+              "tipo": "json"
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://superflixapi.my/player/source",
+          "nome": "fonte-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "https://superflixapi.my/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "same-origin",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "mediaSource": {
+              "padrao": "\"src\":\"(https:[^\"]+media-source[^\"]+)\"",
+              "preTransformacoes": [
+                "desescapar-barras"
+              ],
+              "tipo": "regex"
+            }
+          },
+          "metodo": "GET",
+          "modelo": "{paginaNative}",
+          "nome": "player-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Referer": "{paginaNative}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "metodo": "GET",
+          "nome": "validar-midia",
+          "timeoutMs": 10000,
+          "validarVariavel": "mediaSource"
+        }
+      ],
+      "quando": {
+        "audioFinal": "dub",
+        "tipo": "filme"
+      }
+    },
+    {
+      "cabecalhosPlay": {
+        "Referer": "{paginaNative}",
+        "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+      },
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelos": [
+            "https://www.pobreflixtv.productions/filme/{slug}",
+            "https://www.pobreflixtv.channel/filme/{slug}",
+            "https://www.pobreflixtv.now/filme/{slug}"
+          ],
+          "nome": "titulo",
+          "timeoutMs": 10000
+        },
+        {
+          "extrair": {
+            "imdb": {
+              "padrao": "(tt\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "fonteVariavel": "caminho",
+          "metodo": "GET",
+          "nome": "id-externo",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "text/html",
+            "Accept-Language": "pt-BR",
+            "Referer": "https://plenoflu.com/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "cross-site",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "contentIdSf": {
+              "padrao": "INITIAL_CONTENT_ID = (\\d+)",
+              "tipo": "regex"
+            },
+            "pageToken": {
+              "padrao": "var PAGE_TOKEN = \"([^\"]+)\"",
+              "tipo": "regex"
+            },
+            "tipoSf": {
+              "padrao": "var CONTENT_TYPE = \"([^\"]+)\"",
+              "tipo": "regex"
+            }
+          },
+          "guardarEnderecoEm": "paginaSf",
+          "metodo": "GET",
+          "modelo": "https://superflixapi.my/filme/{imdb}",
+          "nome": "pagina-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "application/json",
+            "Accept-Language": "pt-BR",
+            "Origin": "https://superflixapi.my",
+            "Referer": "{paginaSf}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Page-Token": "{pageToken}",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "_token": "",
+            "contentid": "{contentIdSf}",
+            "episode": "",
+            "pageToken": "{pageToken}",
+            "page_token": "{pageToken}",
+            "season": "",
+            "type": "{tipoSf}"
+          },
+          "esperaMs": 500,
+          "extrair": {
+            "opcaoSf": {
+              "caminho": "$.data.options[*]",
+              "campoFiltro": "is_file",
+              "campoFiltro2": "type",
+              "campoValor": "ID",
+              "tipo": "json-filtro",
+              "valorFiltro2": "1",
+              "valoresPreferidos": [
+                "true"
+              ]
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://superflixapi.my/player/bootstrap",
+          "nome": "opcoes-embed",
+          "repeticoes": 2,
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "application/json",
+            "Accept-Language": "pt-BR",
+            "Origin": "https://superflixapi.my",
+            "Referer": "{paginaSf}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Page-Token": "{pageToken}",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "_token": "",
+            "host": "",
+            "page_token": "{pageToken}",
+            "site": "",
+            "video_id": "{opcaoSf}"
+          },
+          "extrair": {
+            "paginaNative": {
+              "caminho": "$.data.video_url",
+              "tipo": "json"
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://superflixapi.my/player/source",
+          "nome": "fonte-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "https://superflixapi.my/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "same-origin",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "mediaSource": {
+              "padrao": "\"src\":\"(https:[^\"]+media-source[^\"]+)\"",
+              "preTransformacoes": [
+                "desescapar-barras"
+              ],
+              "tipo": "regex"
+            },
+            "usarNext": {
+              "padrao": "var MODE = \"(direct)\"",
+              "tipo": "regex"
+            }
+          },
+          "metodo": "GET",
+          "modelo": "{paginaNative}",
+          "nome": "player-embed",
+          "timeoutMs": 10000
+        }
+      ],
+      "quando": {
+        "audioFinal": "dub",
+        "tipo": "filme"
+      }
+    },
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelos": [
+            "https://www.pobreflixtv.productions/filme/{slug}",
+            "https://www.pobreflixtv.channel/filme/{slug}",
+            "https://www.pobreflixtv.now/filme/{slug}"
+          ],
+          "nome": "titulo",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "https://www.pobreflixtv.productions/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "opcoes": {
+              "limite": 3,
+              "padrao": "data-id=\"([^\"]+)\"",
+              "secaoObrigatoria": true,
+              "secaoPadrao": "players_select_items[^>]*data-target=\"(\\d)\"(.*?)(?=players_select_items|<!--|$)",
+              "secaoValor": "1",
+              "tipo": "regex",
+              "todos": true
+            },
+            "token": {
+              "padrao": "player_token[\"']?\\s*[:=]\\s*[\"']([^\"']+)[\"']",
+              "tipo": "regex"
+            }
+          },
+          "guardarEnderecoEm": "paginaPlayer",
+          "metodo": "GET",
+          "modelo": "https://plenoflu.com/{caminho}",
+          "nome": "player",
+          "timeoutMs": 10000,
+          "variaveisBrutas": [
+            "caminho"
+          ]
+        },
+        {
+          "limiteCandidatos": 3,
+          "metodo": "GET",
+          "nome": "opcoes-candidatas",
+          "paraCada": "opcoes",
+          "paralelo": true,
+          "subpassos": [
+            {
+              "cabecalhos": {
+                "Accept-Language": "pt-BR",
+                "Referer": "{paginaPlayer}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "action": "getPlayer",
+                "player_token": "{token}",
+                "video_id": "{item}"
+              },
+              "extrair": {
+                "embed": {
+                  "caminho": "$.data.video_url",
+                  "tipo": "json",
+                  "transformacoes": [
+                    "base64"
+                  ]
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://plenoflu.com/api",
+              "nome": "opcao",
+              "timeoutMs": 10000
+            },
+            {
+              "cabecalhos": {
+                "Accept-Language": "pt-BR",
+                "Referer": "https://plenoflu.com/",
+                "Sec-Fetch-Dest": "iframe",
+                "Sec-Fetch-Mode": "navigate",
+                "Sec-Fetch-Site": "cross-site",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+              },
+              "extrair": {
+                "resultado": {
+                  "padrao": "(https?://[^\\s\\\"'\\\\<>]+\\.(?:m3u8|mp4)(?:\\?[^\\s\\\"'\\\\<>]*)?)",
+                  "preTransformacoes": [
+                    "desescapar-barras"
+                  ],
+                  "tipo": "regex"
+                }
+              },
+              "hostExtraido": true,
+              "metodo": "GET",
+              "modelo": "{embed}",
+              "nome": "embed",
+              "timeoutMs": 10000
+            }
+          ],
+          "timeoutMs": 10000
+        }
+      ],
+      "quando": {
+        "audioFinal": "dub",
+        "tipo": "filme"
+      }
+    },
+    {
+      "cabecalhosPlay": {
+        "Referer": "{paginaNative}",
+        "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+      },
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelos": [
+            "https://www.pobreflixtv.productions/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+            "https://www.pobreflixtv.channel/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+            "https://www.pobreflixtv.now/serie/{slug}/temporada-{temporada}/episodio-{episodio}"
+          ],
+          "nome": "titulo",
+          "timeoutMs": 10000
+        },
+        {
+          "extrair": {
+            "tmdb": {
+              "padrao": "tvshow/(\\d+)/",
+              "tipo": "regex"
+            }
+          },
+          "fonteVariavel": "caminho",
+          "metodo": "GET",
+          "nome": "id-externo",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "text/html",
+            "Accept-Language": "pt-BR",
+            "Referer": "https://plenoflu.com/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "cross-site",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "contentIdSf": {
+              "padrao": "INITIAL_CONTENT_ID = (\\d+)",
+              "tipo": "regex"
+            },
+            "pageToken": {
+              "padrao": "var PAGE_TOKEN = \"([^\"]+)\"",
+              "tipo": "regex"
+            },
+            "tipoSf": {
+              "padrao": "var CONTENT_TYPE = \"([^\"]+)\"",
+              "tipo": "regex"
+            }
+          },
+          "guardarEnderecoEm": "paginaSf",
+          "metodo": "GET",
+          "modelo": "https://superflixapi.my/serie/{tmdb}/{temporada}/{episodio}",
+          "nome": "pagina-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "application/json",
+            "Accept-Language": "pt-BR",
+            "Origin": "https://superflixapi.my",
+            "Referer": "{paginaSf}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Page-Token": "{pageToken}",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "_token": "",
+            "contentid": "{contentIdSf}",
+            "episode": "{episodio}",
+            "pageToken": "{pageToken}",
+            "page_token": "{pageToken}",
+            "season": "{temporada}",
+            "type": "{tipoSf}"
+          },
+          "esperaMs": 500,
+          "extrair": {
+            "opcaoSf": {
+              "caminho": "$.data.options[*]",
+              "campoFiltro": "is_file",
+              "campoFiltro2": "type",
+              "campoValor": "ID",
+              "tipo": "json-filtro",
+              "valorFiltro2": "1",
+              "valoresPreferidos": [
+                "true"
+              ]
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://superflixapi.my/player/bootstrap",
+          "nome": "opcoes-embed",
+          "repeticoes": 2,
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "application/json",
+            "Accept-Language": "pt-BR",
+            "Origin": "https://superflixapi.my",
+            "Referer": "{paginaSf}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Page-Token": "{pageToken}",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "_token": "",
+            "host": "",
+            "page_token": "{pageToken}",
+            "site": "",
+            "video_id": "{opcaoSf}"
+          },
+          "extrair": {
+            "paginaNative": {
+              "caminho": "$.data.video_url",
+              "tipo": "json"
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://superflixapi.my/player/source",
+          "nome": "fonte-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "https://superflixapi.my/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "same-origin",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "mediaSource": {
+              "padrao": "\"src\":\"(https:[^\"]+media-source[^\"]+)\"",
+              "preTransformacoes": [
+                "desescapar-barras"
+              ],
+              "tipo": "regex"
+            }
+          },
+          "metodo": "GET",
+          "modelo": "{paginaNative}",
+          "nome": "player-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Referer": "{paginaNative}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "metodo": "GET",
+          "nome": "validar-midia",
+          "timeoutMs": 10000,
+          "validarVariavel": "mediaSource"
+        }
+      ],
+      "quando": {
+        "audioFinal": "dub",
+        "tipo": "serie"
+      }
+    },
+    {
+      "cabecalhosPlay": {
+        "Referer": "{paginaNative}",
+        "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+      },
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelos": [
+            "https://www.pobreflixtv.productions/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+            "https://www.pobreflixtv.channel/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+            "https://www.pobreflixtv.now/serie/{slug}/temporada-{temporada}/episodio-{episodio}"
+          ],
+          "nome": "titulo",
+          "timeoutMs": 10000
+        },
+        {
+          "extrair": {
+            "tmdb": {
+              "padrao": "tvshow/(\\d+)/",
+              "tipo": "regex"
+            }
+          },
+          "fonteVariavel": "caminho",
+          "metodo": "GET",
+          "nome": "id-externo",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "text/html",
+            "Accept-Language": "pt-BR",
+            "Referer": "https://plenoflu.com/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "cross-site",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "contentIdSf": {
+              "padrao": "INITIAL_CONTENT_ID = (\\d+)",
+              "tipo": "regex"
+            },
+            "pageToken": {
+              "padrao": "var PAGE_TOKEN = \"([^\"]+)\"",
+              "tipo": "regex"
+            },
+            "tipoSf": {
+              "padrao": "var CONTENT_TYPE = \"([^\"]+)\"",
+              "tipo": "regex"
+            }
+          },
+          "guardarEnderecoEm": "paginaSf",
+          "metodo": "GET",
+          "modelo": "https://superflixapi.my/serie/{tmdb}/{temporada}/{episodio}",
+          "nome": "pagina-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "application/json",
+            "Accept-Language": "pt-BR",
+            "Origin": "https://superflixapi.my",
+            "Referer": "{paginaSf}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Page-Token": "{pageToken}",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "_token": "",
+            "contentid": "{contentIdSf}",
+            "episode": "{episodio}",
+            "pageToken": "{pageToken}",
+            "page_token": "{pageToken}",
+            "season": "{temporada}",
+            "type": "{tipoSf}"
+          },
+          "esperaMs": 500,
+          "extrair": {
+            "opcaoSf": {
+              "caminho": "$.data.options[*]",
+              "campoFiltro": "is_file",
+              "campoFiltro2": "type",
+              "campoValor": "ID",
+              "tipo": "json-filtro",
+              "valorFiltro2": "1",
+              "valoresPreferidos": [
+                "true"
+              ]
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://superflixapi.my/player/bootstrap",
+          "nome": "opcoes-embed",
+          "repeticoes": 2,
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "application/json",
+            "Accept-Language": "pt-BR",
+            "Origin": "https://superflixapi.my",
+            "Referer": "{paginaSf}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Page-Token": "{pageToken}",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "_token": "",
+            "host": "",
+            "page_token": "{pageToken}",
+            "site": "",
+            "video_id": "{opcaoSf}"
+          },
+          "extrair": {
+            "paginaNative": {
+              "caminho": "$.data.video_url",
+              "tipo": "json"
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://superflixapi.my/player/source",
+          "nome": "fonte-embed",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "https://superflixapi.my/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "same-origin",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "mediaSource": {
+              "padrao": "\"src\":\"(https:[^\"]+media-source[^\"]+)\"",
+              "preTransformacoes": [
+                "desescapar-barras"
+              ],
+              "tipo": "regex"
+            },
+            "usarNext": {
+              "padrao": "var MODE = \"(direct)\"",
+              "tipo": "regex"
+            }
+          },
+          "metodo": "GET",
+          "modelo": "{paginaNative}",
+          "nome": "player-embed",
+          "timeoutMs": 10000
+        }
+      ],
+      "quando": {
+        "audioFinal": "dub",
+        "tipo": "serie"
+      }
+    },
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelos": [
+            "https://www.pobreflixtv.productions/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+            "https://www.pobreflixtv.channel/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+            "https://www.pobreflixtv.now/serie/{slug}/temporada-{temporada}/episodio-{episodio}"
+          ],
+          "nome": "titulo",
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "https://www.pobreflixtv.productions/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "idDireto": {
+              "padrao": "DIRECT_EPISODE_ID\\s*=\\s*(\\d+)",
+              "tipo": "regex"
+            },
+            "token": {
+              "padrao": "TVSHOW_TOKEN\\s*=\\s*[\"']?([^\"';\\s]+)",
+              "tipo": "regex"
+            }
+          },
+          "guardarEnderecoEm": "paginaPlayer",
+          "metodo": "GET",
+          "modelo": "https://plenoflu.com/{caminho}",
+          "nome": "player",
+          "timeoutMs": 10000,
+          "variaveisBrutas": [
+            "caminho"
+          ]
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{paginaPlayer}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "action": "getOptions",
+            "contentid": "{idDireto}",
+            "player_token": "{token}"
+          },
+          "extrair": {
+            "embeds": {
+              "caminho": "$.data.options[*]",
+              "campoFiltro": "type",
+              "campoValor": "url",
+              "limite": 3,
+              "tipo": "json-lista-filtro",
+              "valorFiltro": "1"
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://plenoflu.com/api",
+          "nome": "opcoes",
+          "timeoutMs": 10000
+        },
+        {
+          "limiteCandidatos": 3,
+          "metodo": "GET",
+          "nome": "embeds-candidatos",
+          "paraCada": "embeds",
+          "paralelo": true,
+          "subpassos": [
+            {
+              "cabecalhos": {
+                "Accept-Language": "pt-BR",
+                "Referer": "https://plenoflu.com/",
+                "Sec-Fetch-Dest": "iframe",
+                "Sec-Fetch-Mode": "navigate",
+                "Sec-Fetch-Site": "cross-site",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+              },
+              "extrair": {
+                "resultado": {
+                  "padrao": "(https?://[^\\s\\\"'\\\\<>]+\\.(?:m3u8|mp4)(?:\\?[^\\s\\\"'\\\\<>]*)?)",
+                  "preTransformacoes": [
+                    "desescapar-barras"
+                  ],
+                  "tipo": "regex"
+                }
+              },
+              "hostExtraido": true,
+              "metodo": "GET",
+              "modelo": "{item}",
+              "nome": "embed",
+              "timeoutMs": 10000
+            }
+          ],
+          "timeoutMs": 10000
+        }
+      ],
+      "quando": {
+        "audioFinal": "dub",
+        "tipo": "serie"
+      }
+    }
+  ],
+  "tetoResolucaoMs": 45000,
+  "variaveis": {
+    "audioFinal": {
+      "padrao": "dub",
+      "primeiraDe": [
+        "audioQuery",
+        "audio"
+      ]
+    },
+    "resultado": {
+      "primeiraDe": [
+        "resultadoNext",
+        "mediaSource"
+      ]
+    },
+    "resultadoNext": {
+      "modelo": "{mediaSource}?next=1",
+      "sePresente": "usarNext"
+    },
+    "sufixoMapa": {
+      "modelo": "/{temporada}/{episodio}",
+      "padrao": "",
+      "sePresente": "temporada"
+    }
+  },
+  "versao": 3
+}

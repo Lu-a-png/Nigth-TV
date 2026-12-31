@@ -38,7 +38,12 @@ import java.io.InputStream
  */
 object Night1Parser {
 
-    /** Cabeçalho do indice.txt. [epg] é a URL do guia, se declarada. */
+    /**
+     * Cabeçalho do indice.txt. [epg] é a URL do guia, se declarada.
+     * [resolvedores] é o endereço do índice de resolvedores baixáveis
+     * declarado pela lista (relativo à base ou absoluto), se houver —
+     * sobrescreve o padrão de Ajustes só para esta lista.
+     */
     data class Indice(
         val formato: String?,
         val versao: String?,
@@ -46,6 +51,7 @@ object Night1Parser {
         val filmes: Int?,
         val series: Int?,
         val epg: String?,
+        val resolvedores: String? = null,
     )
 
     /** Letras dos arquivos por letra, na ordem de leitura ("#" = "23"). */
@@ -80,6 +86,7 @@ object Night1Parser {
             filmes = campos["filmes"]?.toIntOrNull(),
             series = campos["series"]?.toIntOrNull(),
             epg = campos["epg"]?.takeIf { it.isNotBlank() },
+            resolvedores = campos["resolvedores"]?.takeIf { it.isNotBlank() },
         )
     }
 

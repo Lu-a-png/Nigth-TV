@@ -60,7 +60,10 @@ fun vodSourceOrigin(streamUrl: String): String {
         "anitube" -> "Canopus"
         "http", "https" -> "Direto"
         "" -> "Direto"
-        else -> scheme.replaceFirstChar { it.uppercase() }
+        // Esquema novo de receita baixada mostra o astro dela; sem
+        // receita, não entrega nome nenhum (nunca o esquema cru).
+        else -> tv.own.owntv.core.resolvers.receita.AstrosReceitas.astro(scheme)
+            ?: "Fonte"
     }
 }
 

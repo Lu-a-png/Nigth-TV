@@ -1,0 +1,266 @@
+{
+  "astro": "Canopus",
+  "cabecalhosPlay": {
+    "Referer": "https://www.anitube.biz/",
+    "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+  },
+  "cacheSegundos": 900,
+  "dominios": [
+    "www.anitube.biz",
+    "allappinc.com",
+    "www.blogger.com"
+  ],
+  "esquema": "anitube",
+  "idMinusculas": [
+    "slug"
+  ],
+  "idRegex": "^(?![a-z0-9-]*(?:hentai|ecchi))([a-z0-9][a-z0-9-]*):(\\d+):(\\d+)/?(?:\\?audio=(dub|leg))?(?:&.*)?$",
+  "idVariaveis": [
+    "slug",
+    "temporada",
+    "episodio",
+    "audioQuery"
+  ],
+  "motorMinimo": 2,
+  "resultado": {
+    "variavel": "resultado"
+  },
+  "rotas": [
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "esperaMs": 2000,
+          "extrair": {
+            "candidatos": {
+              "dotAll": true,
+              "padrao": "(<a href=\\\\\"https://www\\.anitube\\.biz/\\d+\\\\\"[^>]*>[^<]*)",
+              "preTransformacoes": [
+                "desescapar-barras"
+              ],
+              "secaoObrigatoria": true,
+              "secaoPadrao": "(?=[^>]*>[^<]*?(\\d+)(?:ª|\\\\u00aa) Temporada)((?:<a href=\\\\\"https://www\\.anitube\\.biz/\\d+\\\\\"[^>]*>[^<]*?\\1(?:ª|\\\\u00aa) Temporada[^<]*(?:</a>\\s*)?)+)",
+              "secaoValor": "{temporada}",
+              "tipo": "regex",
+              "todos": true
+            }
+          },
+          "metodo": "GET",
+          "modelo": "https://www.anitube.biz/wp-json/wp/v2/posts?slug={slug}&_fields=id,slug,content",
+          "nome": "indice",
+          "repeticoes": 2,
+          "timeoutMs": 25000
+        },
+        {
+          "limiteCandidatos": 32,
+          "metodo": "GET",
+          "nome": "episodio",
+          "paraCada": "candidatos",
+          "subpassos": [
+            {
+              "extrair": {
+                "confere": {
+                  "dotAll": true,
+                  "padrao": "(.+)",
+                  "secaoObrigatoria": true,
+                  "secaoPadrao": "(?=[^>]*>[^<]*?Epis(?:ó|\\\\u00f3)dio 0*(\\d+))(.+)",
+                  "secaoValor": "{episodio}",
+                  "tipo": "regex"
+                },
+                "epId": {
+                  "padrao": "href=\\\\\"https://www\\.anitube\\.biz/(\\d+)\\\\\"",
+                  "tipo": "regex"
+                }
+              },
+              "fonteVariavel": "item",
+              "metodo": "GET",
+              "nome": "confere",
+              "timeoutMs": 10000
+            }
+          ],
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Referer": "https://www.anitube.biz/{epId}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "esperaMs": 2000,
+          "extrair": {
+            "embed": {
+              "padrao": "src=\"(https://www\\.blogger\\.com/video\\.g\\?[^\"]+)\"",
+              "tipo": "regex",
+              "transformacoes": [
+                "desescapar-amp"
+              ]
+            }
+          },
+          "metodo": "GET",
+          "modelos": [
+            "https://www.anitube.biz/alla-com.php?id=https%3A%2F%2Fwww.anitube.biz%2F{epId}",
+            "https://www.anitube.biz/x2episodio/?id=https%3A%2F%2Fwww.anitube.biz%2F{epId}"
+          ],
+          "nome": "gateway",
+          "repeticoes": 2,
+          "timeoutMs": 40000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+            "Referer": "https://www.anitube.biz/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "cross-site",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "esperaCrescente": true,
+          "esperaMs": 2000,
+          "extrair": {
+            "resultadoBruto": {
+              "padrao": "(https://[a-z0-9.-]*googlevideo\\.com/videoplayback\\?(?:[^\\\\\"]|\\\\u00(?:26|3d))+)",
+              "preTransformacoes": [
+                "desescapar-barras"
+              ],
+              "tipo": "regex"
+            }
+          },
+          "metodo": "GET",
+          "modelos": [
+            "{embed}"
+          ],
+          "nome": "embed",
+          "repeticoes": 5,
+          "timeoutMs": 25000
+        }
+      ]
+    },
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "esperaMs": 2000,
+          "extrair": {
+            "candidatos": {
+              "dotAll": true,
+              "padrao": "(.+)",
+              "preTransformacoes": [
+                "desescapar-barras"
+              ],
+              "secaoObrigatoria": true,
+              "secaoPadrao": "(?=[^>]*>[^<]*?Epis(?:ó|\\\\u00f3)dio 0*(\\d+))(<a href=\\\\\"https://www\\.anitube\\.biz/\\d+\\\\\"[^>]*>[^<]*)",
+              "secaoValor": "{episodio}",
+              "tipo": "regex",
+              "todos": true
+            }
+          },
+          "metodo": "GET",
+          "modelo": "https://www.anitube.biz/wp-json/wp/v2/posts?slug={slug}&_fields=id,slug,content",
+          "nome": "indice",
+          "repeticoes": 2,
+          "timeoutMs": 25000
+        },
+        {
+          "limiteCandidatos": 32,
+          "metodo": "GET",
+          "nome": "episodio",
+          "paraCada": "candidatos",
+          "subpassos": [
+            {
+              "extrair": {
+                "confere": {
+                  "dotAll": true,
+                  "padrao": "^(?![^<]*\\d+(?:ª|\\\\u00aa) Temporada)(.+)$",
+                  "tipo": "regex"
+                },
+                "epId": {
+                  "padrao": "href=\\\\\"https://www\\.anitube\\.biz/(\\d+)\\\\\"",
+                  "tipo": "regex"
+                }
+              },
+              "fonteVariavel": "item",
+              "metodo": "GET",
+              "nome": "confere",
+              "timeoutMs": 10000
+            }
+          ],
+          "timeoutMs": 10000
+        },
+        {
+          "cabecalhos": {
+            "Referer": "https://www.anitube.biz/{epId}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "esperaMs": 2000,
+          "extrair": {
+            "embed": {
+              "padrao": "src=\"(https://www\\.blogger\\.com/video\\.g\\?[^\"]+)\"",
+              "tipo": "regex",
+              "transformacoes": [
+                "desescapar-amp"
+              ]
+            }
+          },
+          "metodo": "GET",
+          "modelos": [
+            "https://www.anitube.biz/alla-com.php?id=https%3A%2F%2Fwww.anitube.biz%2F{epId}",
+            "https://www.anitube.biz/x2episodio/?id=https%3A%2F%2Fwww.anitube.biz%2F{epId}"
+          ],
+          "nome": "gateway",
+          "repeticoes": 2,
+          "timeoutMs": 40000
+        },
+        {
+          "cabecalhos": {
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+            "Referer": "https://www.anitube.biz/",
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "cross-site",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "esperaCrescente": true,
+          "esperaMs": 2000,
+          "extrair": {
+            "resultadoBruto": {
+              "padrao": "(https://[a-z0-9.-]*googlevideo\\.com/videoplayback\\?(?:[^\\\\\"]|\\\\u00(?:26|3d))+)",
+              "preTransformacoes": [
+                "desescapar-barras"
+              ],
+              "tipo": "regex"
+            }
+          },
+          "metodo": "GET",
+          "modelos": [
+            "{embed}"
+          ],
+          "nome": "embed",
+          "repeticoes": 5,
+          "timeoutMs": 25000
+        }
+      ],
+      "quando": {
+        "temporada": "1"
+      }
+    }
+  ],
+  "tetoResolucaoMs": 90000,
+  "variaveis": {
+    "resultado": {
+      "de": "resultadoAmp",
+      "trocaDe": "\\u003d",
+      "trocaPara": "="
+    },
+    "resultadoAmp": {
+      "de": "resultadoBruto",
+      "trocaDe": "\\u0026",
+      "trocaPara": "&"
+    }
+  },
+  "versao": 3
+}

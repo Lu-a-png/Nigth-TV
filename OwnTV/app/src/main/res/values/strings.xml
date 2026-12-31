@@ -257,6 +257,20 @@
     <string name="night_vod_source_testing">Testing…</string>
     <string name="night_vod_source_test_ok">OK</string>
     <string name="night_vod_source_test_failed">Failed</string>
+    <string name="night_resolvers">Resolvers</string>
+    <string name="night_resolvers_description">Source recipes that update without a new app</string>
+    <string name="night_resolvers_address">Resolvers address</string>
+    <string name="night_resolvers_address_empty">Not set — the app recipes apply</string>
+    <string name="night_resolvers_address_hint">Index address</string>
+    <string name="night_resolvers_update_now">Update now</string>
+    <string name="night_resolvers_updating">Updating…</string>
+    <string name="night_resolvers_restore">Restore the app ones</string>
+    <string name="night_resolvers_restore_desc">Removes downloaded recipes and goes back to the app ones</string>
+    <string name="night_resolvers_sources">Sources</string>
+    <string name="night_resolvers_version_app" tools:ignore="PluralsCandidate">version %1$d · app</string>
+    <string name="night_resolvers_version_downloaded" tools:ignore="PluralsCandidate">version %1$d · downloaded</string>
+    <string name="night_resolvers_new">NEW</string>
+    <string name="night_resolvers_search_keywords">resolvers recipes sources update download</string>
     <string name="night_phone_watch_from_start">Watch from the start</string>
     <string name="night_phone_progress_of">%1$s of %2$s</string>
     <string name="night_phone_details_error_title">Could not load this title</string>

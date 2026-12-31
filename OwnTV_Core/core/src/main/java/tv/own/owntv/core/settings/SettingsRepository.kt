@@ -507,6 +507,8 @@ class SettingsRepository(private val context: Context, private val localeStore: 
         val SURROUND_SOUND = booleanPreferencesKey("surround_sound")
         val SURROUND_MODE = stringPreferencesKey("surround_mode")
         val AUTO_PLAY_NEXT = booleanPreferencesKey("auto_play_next")
+        /** Endereço do índice de resolvedores baixáveis; vazio = nada baixa (piso embutido). */
+        val RESOLVEDORES_ENDERECO = stringPreferencesKey("resolvedores_endereco")
         /** Legacy single external-player toggle (movies + series + downloads). Superseded by the three
          *  per-section keys below but still read as their default, so an existing setting survives. */
         val EXTERNAL_PLAYER = booleanPreferencesKey("external_player")
@@ -2079,6 +2081,21 @@ class SettingsRepository(private val context: Context, private val localeStore: 
     suspend fun setAutoPlayNext(enabled: Boolean) {
         context.dataStore.edit { it[Keys.AUTO_PLAY_NEXT] = enabled }
     }
+
+    /**
+     * Endereço do índice de resolvedores baixáveis (Pages separado),
+     * editável em Ajustes > Resolvedores. Padrão vazio na cópia pública:
+     * sem endereço, nada baixa e as receitas embutidas valem.
+     */
+    val enderecoResolvedores: Flow<String> =
+        prefsFlow { it[Keys.RESOLVEDORES_ENDERECO] ?: "" }
+
+    suspend fun setEnderecoResolvedores(endereco: String) {
+        context.dataStore.edit { it[Keys.RESOLVEDORES_ENDERECO] = endereco.trim() }
+    }
+
+    suspend fun currentEnderecoResolvedores(): String =
+        context.dataStore.data.first()[Keys.RESOLVEDORES_ENDERECO] ?: ""
 
     /** Default zoom/aspect mode applied when playback starts (a `ZoomMode` name). */
     val defaultZoom: Flow<String> = prefsFlow { it[Keys.DEFAULT_ZOOM] ?: "FIT" }

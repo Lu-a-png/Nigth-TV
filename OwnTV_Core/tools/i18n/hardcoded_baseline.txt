@@ -456,6 +456,7 @@
 1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	tvvio:// inválido: $tvvioUrl
 1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	tvvio://$id
 1	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	url
+39	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	\0
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	auto_frame_rate_reset_416
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	dns_doh_url
 1	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	dns_enabled
@@ -540,9 +541,10 @@
 1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	tone-mapping
 1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	vf
 1	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	yes
-2	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
+13	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	#00000000
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	#FFFFFFFF
+1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	://
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	demuxer
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	file-format
 2	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	force

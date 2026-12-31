@@ -28,6 +28,20 @@ import androidx.compose.ui.unit.dp
  */
 private const val ZOOM_CROP_FACTOR = 1.2f
 
+/**
+ * Caixa "cover" exata: menor caixa do aspecto do vídeo que cobre o
+ * contêiner inteiro (o excesso é cortado pelo clip do pai). Pura para
+ * teste. Vídeo vertical 9:16 em tela em pé 20:9: cobre a altura e corta
+ * as laterais, sem faixa preta em cima/embaixo.
+ */
+internal fun coverBox(aspect: Float, containerW: Float, containerH: Float): Pair<Float, Float> =
+    if (aspect >= containerW / containerH) {
+        // Vídeo mais largo que o contêiner: altura manda.
+        (containerH * aspect) to containerH
+    } else {
+        containerW to (containerW / aspect)
+    }
+
 @Composable
 fun Modifier.videoZoom(
     zoom: ZoomMode,
@@ -70,6 +84,23 @@ fun Modifier.videoZoom(
             val fitW = if (fitWidthDriven) cw.value else ch.value * aspect
             val fitH = if (fitWidthDriven) cw.value / aspect else ch.value
             requiredWidth((fitW * ZOOM_CROP_FACTOR).dp).requiredHeight((fitH * ZOOM_CROP_FACTOR).dp)
+        }
+        ZoomMode.FIT -> {
+            // Vídeo vertical em tela em pé (microdrama): preencher a tela
+            // cortando o excesso, sem faixa preta. Vídeo horizontal ou tela
+            // deitada segue o FIT de sempre; quem quiser o quadro inteiro
+            // escolhe Original/Forçar no HUD.
+            if (aspect < 1f && containerAspect < 1f) {
+                val (w, h) = coverBox(aspect, cw.value, ch.value)
+                requiredWidth(w.dp).requiredHeight(h.dp)
+            } else {
+                val widthDriven = aspect >= containerAspect
+                if (widthDriven) {
+                    width(cw).height((cw.value / aspect).dp)
+                } else {
+                    height(ch).width((ch.value * aspect).dp)
+                }
+            }
         }
         else -> {
             // Target box aspect for the view; the surface stretches to fill it.

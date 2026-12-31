@@ -349,6 +349,7 @@ class OwnTVPlayer(
         /** Longest a load waits for the title's original language (TMDB on a first play) before giving up. */
         const val ORIGINAL_LANGUAGE_WAIT_MS = 4_000L
         const val END_TOLERANCE_MS = 8_000L // how close to the duration still counts as "finished"
+        const val NEXT_PRE_RESOLVE_DELAY_MS = 8_000L // next episode resolves in background after this
 
         /**
          * Did this item finish, as opposed to dropping out mid-stream? The flat 8 s tolerance alone was
@@ -3404,6 +3405,7 @@ class OwnTVPlayer(
      *  load/stop supersedes it meanwhile (same generation guard as the live reconnect resolve). */
     private fun loadItem(item: PlaylistItem, startPositionMs: Long, startPaused: Boolean = false) {
         val queueGeneration = ++queueLoadGeneration
+        preResolveNextInQueue(queueGeneration)
         finishJellyfinPlayback()
         jellyfinAlternate = null
         deleteJellyfinSubtitles()
@@ -3517,6 +3519,32 @@ class OwnTVPlayer(
             }
             resolvingQueueGeneration = -1
             loadUrl(url, meta, isLive = false, startPositionMs, startPaused = startPaused)
+        }
+    }
+
+    /**
+     * Conforto do próximo episódio automático: enquanto o episódio atual
+     * toca, resolve o próximo em segundo plano para a troca não esperar a
+     * cadeia da fonte (microdrama vertical tem episódio de 1–2 min e a
+     * resolução pode levar dezenas de segundos). Só esquema próprio de
+     * VOD, cujo resultado fica no cache de resolução; endereço direto não
+     * precisa, ao vivo gira e link de portal expira — esses ficam fora.
+     * Falha é silenciosa: no fim do episódio o caminho normal resolve de
+     * novo e o failover age como sempre.
+     */
+    private fun preResolveNextInQueue(queueGeneration: Int) {
+        if (!autoPlayNext || isAudioQueue()) return
+        val next = playlist.getOrNull(playlistIndex + 1) ?: return
+        val resolve = next.resolveUrl ?: return
+        val scheme = next.url.substringBefore("://", "").lowercase()
+        if (scheme.isEmpty() || scheme == "http" || scheme == "https") return
+        scope.launch {
+            // Não compete com a abertura do episódio atual.
+            delay(NEXT_PRE_RESOLVE_DELAY_MS)
+            if (queueGeneration != queueLoadGeneration) return@launch
+            runCatching {
+                kotlinx.coroutines.withContext(Dispatchers.IO) { resolve() }
+            }
         }
     }
 

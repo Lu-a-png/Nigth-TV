@@ -15,7 +15,6 @@
 5	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_$channelId
 4	app/src/main/java/tv/own/owntv/NightChannelGroups.kt	streak_${channel.id}
 2	app/src/main/java/tv/own/owntv/NightPersonalization.kt	night_launcher
-5	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	\0
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	%d:%02d
 1	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	%d:%02d:%02d
 2	app/src/main/java/tv/own/owntv/NightPhoneScreens2.kt	anitube

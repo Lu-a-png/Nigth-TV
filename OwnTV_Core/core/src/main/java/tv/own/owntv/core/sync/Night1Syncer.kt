@@ -21,6 +21,9 @@ import tv.own.owntv.core.parser.Night1Parser
 internal class Night1Syncer(
     private val http: HttpClient,
     private val m3uSyncer: M3uSyncer,
+    /** Resolvedores baixáveis; null em testes antigos. */
+    private val baixaveis: tv.own.owntv.core.resolvers.receita.ResolvedoresBaixaveis? = null,
+    private val settings: tv.own.owntv.core.settings.SettingsRepository? = null,
 ) {
     suspend fun sync(s: SourceEntity, progress: SyncCounters, stats: SyncStatsCollector) {
         val base = Night1Parser.baseOf(s.url)
@@ -35,6 +38,23 @@ internal class Night1Syncer(
             "Night1 indice sourceId=${s.id} formato=${indice.formato} versao=${indice.versao} " +
                 "canais=${indice.canais} filmes=${indice.filmes} series=${indice.series}",
         )
+        // Resolvedores baixáveis: linha `resolvedores:` da lista sobrescreve
+        // o padrão de Ajustes para esta lista. Conferir baixa só o que
+        // mudou e nunca derruba o sync — falhou, as receitas atuais valem.
+        val servico = baixaveis
+        if (servico != null) {
+            runCatching {
+                val padrao = settings?.currentEnderecoResolvedores().orEmpty()
+                val endereco = tv.own.owntv.core.resolvers.receita
+                    .resolverEnderecoResolvedores(indice.resolvedores, base, padrao)
+                if (endereco != null) {
+                    val origem = if (indice.resolvedores != null) "lista-${s.id}" else "padrao"
+                    servico.atualizar(origem, endereco)
+                }
+            }.onFailure {
+                Log.w(TAG, "resolvedores não conferidos no sync sourceId=${s.id}: ${it.message}")
+            }
+        }
         m3uSyncer.syncEntries(s, progress, stats) { onEntry ->
             if (s.syncLive) {
                 baixarOpcional(base + "canais.txt", s) { Night1Parser.parse(it, onEntry) }

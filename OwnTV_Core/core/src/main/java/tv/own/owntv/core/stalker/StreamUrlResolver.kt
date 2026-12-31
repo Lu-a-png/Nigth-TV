@@ -56,6 +56,14 @@ class StreamUrlResolver(
     private val kairouResolver: tv.own.owntv.core.resolvers.KairouResolver? = null,
     private val rivoResolver: tv.own.owntv.core.resolvers.RivoResolver? = null,
     private val anitubeResolver: tv.own.owntv.core.resolvers.AnitubeResolver? = null,
+    /**
+     * Resolvedores baixáveis (receitas do Night Air): a receita em vigor
+     * resolve primeiro e a classe Kotlin fica de reserva atrás dela nesta
+     * versão (paridade). Esquema novo com receita baixada resolve sem APK;
+     * sem receita, baixa na hora se houver endereço conhecido. Null em
+     * testes antigos — aí só as classes, como antes.
+     */
+    private val baixaveis: tv.own.owntv.core.resolvers.receita.ResolvedoresBaixaveis? = null,
     /** Waits between the retries of a throttled call ([retryThrottled]); a test passes its own. */
     private val throttleWait: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
     /** Whole-chain ceiling for one scheme resolve ([resolveScheme]); a test passes its own. */
@@ -66,7 +74,8 @@ class StreamUrlResolver(
 
     private fun cacheable(storedUrl: String): Boolean =
         isSchemeUrl(storedUrl) && LIVE_SCHEMES.none { storedUrl.startsWith(it, true) } &&
-            !storedUrl.contains("://tv/", true)
+            !storedUrl.contains("://tv/", true) &&
+            baixaveis?.receita(storedUrl.substringBefore("://", ""))?.aoVivo != true
 
     /** Pré-resolve em segundo plano (detalhe aberto): enche o cache, falha silenciosa. */
     suspend fun preResolve(storedUrl: String) {
@@ -97,8 +106,16 @@ class StreamUrlResolver(
     /** True for a stored URL that is not playable as-is and carries its own resolver scheme.
      *  Every Night1 scheme registers here so film/episode/autoplay/failover/download/preview
      *  all resolve before any engine sees the raw scheme. */
-    fun isSchemeUrl(storedUrl: String): Boolean =
-        SCHEMES.any { storedUrl.startsWith(it, ignoreCase = true) }
+    fun isSchemeUrl(storedUrl: String): Boolean {
+        if (SCHEMES.any { storedUrl.startsWith(it, ignoreCase = true) }) return true
+        val servico = baixaveis ?: return false
+        val esquema = storedUrl.substringBefore("://", "").lowercase()
+        if (esquema.isEmpty() || esquema in PLAIN_SCHEMES) return false
+        // Receita em vigor resolve; esquema ainda sem receita só entra
+        // quando há endereço conhecido para baixar na hora do play —
+        // sem endereço, o comportamento de hoje não muda.
+        return servico.receita(esquema) != null || servico.podeBaixarNaHora()
+    }
 
     /** Container extension a scheme URL resolves to, for download file names; null when
      *  [storedUrl] is a plain URL (or a scheme whose container varies by embed: pobreflix
@@ -198,24 +215,66 @@ class StreamUrlResolver(
         return resolved
     }
 
-    private suspend fun resolveSchemeTimed(storedUrl: String): String =
-        kotlinx.coroutines.withTimeoutOrNull(
-            when {
-                storedUrl.startsWith("embedmovies://", true) -> 45_000L
-                storedUrl.startsWith("kingcine://", true) -> 45_000L
-                storedUrl.startsWith("fenix://", true) -> 30_000L
-                storedUrl.startsWith("nika://", true) -> 30_000L
-                storedUrl.startsWith("kydra://", true) -> 30_000L
-                storedUrl.startsWith("tokudrive://", true) -> 30_000L
-                storedUrl.startsWith("kairou://", true) -> 30_000L
-                storedUrl.startsWith("rivo://", true) -> 45_000L
-                storedUrl.startsWith("anitube://", true) -> 90_000L
-                else -> schemeBudgetMs
-            },
-        ) { resolveSchemeUnbounded(storedUrl) }
-            ?: throw java.io.IOException(
-                "resolução estourou ${schemeBudgetMs}ms: ${storedUrl.substringBefore('?')}",
-            )
+    /** Teto da classe Kotlin do esquema (régua histórica). */
+    private fun kotlinBudgetMs(storedUrl: String): Long = when {
+        storedUrl.startsWith("embedmovies://", true) -> 45_000L
+        storedUrl.startsWith("kingcine://", true) -> 45_000L
+        storedUrl.startsWith("fenix://", true) -> 30_000L
+        storedUrl.startsWith("nika://", true) -> 30_000L
+        storedUrl.startsWith("kydra://", true) -> 30_000L
+        storedUrl.startsWith("tokudrive://", true) -> 30_000L
+        storedUrl.startsWith("kairou://", true) -> 30_000L
+        storedUrl.startsWith("rivo://", true) -> 45_000L
+        storedUrl.startsWith("anitube://", true) -> 90_000L
+        else -> schemeBudgetMs
+    }
+
+    private suspend fun resolveSchemeTimed(storedUrl: String): String {
+        val servico = baixaveis
+        if (servico != null) {
+            val esquema = storedUrl.substringBefore("://", "")
+            // Receita em vigor (ou baixável na hora) resolve primeiro, no
+            // teto que ela declara. Falha rápida cai para a classe Kotlin
+            // de reserva; estourar o teto da receita não chama a classe —
+            // a fonte está lenta/morta e o failover age sem dobrar a espera.
+            val tetoReceita = servico.tetoMs(esquema)
+            if (tetoReceita != null || servico.podeBaixarNaHora()) {
+                val resolvido = kotlinx.coroutines.withTimeoutOrNull(
+                    tetoReceita ?: schemeBudgetMs,
+                ) {
+                    try {
+                        Result.success(servico.resolver(storedUrl))
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                }
+                if (resolvido == null) {
+                    throw java.io.IOException(
+                        "resolução estourou ${tetoReceita ?: schemeBudgetMs}ms: " +
+                            storedUrl.substringBefore('?'),
+                    )
+                }
+                resolvido.getOrNull()?.let { return it }
+                if (SCHEMES.none { storedUrl.startsWith(it, ignoreCase = true) }) {
+                    // Esquema novo sem receita que baixasse: pula a fonte.
+                    throw resolvido.exceptionOrNull()
+                        ?: java.io.IOException("sem receita: ${storedUrl.substringBefore('?')}")
+                }
+                android.util.Log.w(
+                    TAG,
+                    "receita falhou, classe de reserva assume: " +
+                        storedUrl.substringBefore("://"),
+                )
+            }
+        }
+        return kotlinx.coroutines.withTimeoutOrNull(kotlinBudgetMs(storedUrl)) {
+            resolveSchemeUnbounded(storedUrl)
+        } ?: throw java.io.IOException(
+            "resolução estourou ${kotlinBudgetMs(storedUrl)}ms: ${storedUrl.substringBefore('?')}",
+        )
+    }
 
     private suspend fun resolveSchemeUnbounded(storedUrl: String): String = when {
         storedUrl.startsWith("mega://", ignoreCase = true) ||
@@ -496,6 +555,12 @@ class StreamUrlResolver(
         /** Night1 resolver schemes; [isSchemeUrl] is the single gate every play path checks. */
         private val LIVE_SCHEMES = listOf(
             "tvplay://", "tvvio://", "ntctv://", "guirepo://", "iracema://", "multicanais://",
+        )
+
+        /** Esquemas que já são endereço final ou de outro caminho: nunca receita. */
+        val PLAIN_SCHEMES = setOf(
+            "http", "https", "file", "content", "stalker", "stalker-vod-episode",
+            "rtmp", "rtsp", "udp", "rtp",
         )
 
         val SCHEMES = listOf(

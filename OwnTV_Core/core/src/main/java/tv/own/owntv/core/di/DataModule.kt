@@ -172,11 +172,17 @@ val dataModule = module {
             caminhoCacheFile = java.io.File(androidContext().filesDir, "seriesflix-caminho.cache"),
         )
     }
+    // Resolvedores baixáveis: receitas embutidas (piso) + baixadas do
+    // endereço configurado/lista. Endereço padrão vazio na cópia pública.
+    single {
+        tv.own.owntv.core.resolvers.receita.ResolvedoresBaixaveis.criar(androidContext())
+    }
     single {
         tv.own.owntv.core.stalker.StreamUrlResolver(
             get(), get(), get(), get(), get(), get(),
             get(org.koin.core.qualifier.named("seriesflix")),
             get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            get(),
         )
     }
     // The portal's own guide — the only EPG a Stalker portal that publishes no XMLTV has.
@@ -379,6 +385,7 @@ val dataModule = module {
             jellyfinEpisodes = get(),
             jellyfinProgress = get(),
             metadataDao = get(),
+            baixaveis = get(),
         )
     }
     // App-wide "sync running" signal for the shell status pill (every sync funnels through SyncManager).

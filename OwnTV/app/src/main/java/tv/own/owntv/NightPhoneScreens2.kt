@@ -2398,13 +2398,15 @@ private fun VodSourceIcon(streamUrl: String, color: Color, modifier: Modifier = 
                 line(18f to 4f, 18f to 9f); line(18f to 27f, 18f to 32f)
                 line(4f to 18f, 9f to 18f); line(27f to 18f, 32f to 18f)
                 drawCircle(color, 1.8f * u, p(28f, 8f)) }
-            else -> { // Direto: globo com seta
+            "http", "https", "" -> { // Direto: globo com seta
                 drawCircle(color, 12f * u, p(18f, 18f), style = stroke)
                 line(6f to 18f, 30f to 18f)
                 drawArc(color, -90f, 180f, false, p(12f, 6f), androidx.compose.ui.geometry.Size(12f * u, 24f * u), style = stroke)
                 drawArc(color, 90f, 180f, false, p(12f, 6f), androidx.compose.ui.geometry.Size(12f * u, 24f * u), style = stroke)
                 line(23f to 11f, 31f to 4f); line(26f to 4f, 31f to 4f, 31f to 9f)
             }
+            else -> // Astro novo de receita baixada: estrela genérica até ganhar desenho próprio
+                line(18f to 5f, 21f to 15f, 31f to 15f, 23f to 21f, 26f to 31f, 18f to 25f, 10f to 31f, 13f to 21f, 5f to 15f, 15f to 15f, close = true)
         }
     }
 }

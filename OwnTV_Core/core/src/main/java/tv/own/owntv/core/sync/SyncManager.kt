@@ -42,7 +42,7 @@ class SyncManager(
     stalkerAuth: tv.own.owntv.core.stalker.StalkerAuthManager,
     private val activityTracker: SyncActivityTracker,
     customize: CustomizationStore,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     /**
      * Measures how many streams the provider allows, for the providers that never say.
      *
@@ -73,13 +73,15 @@ class SyncManager(
     jellyfinEpisodes: tv.own.owntv.core.jellyfin.JellyfinEpisodes,
     private val jellyfinProgress: tv.own.owntv.core.jellyfin.JellyfinProgress,
     metadataDao: tv.own.owntv.core.database.dao.MetadataDao,
+    /** Resolvedores baixáveis conferidos no sync Night1; null em testes antigos. */
+    private val baixaveis: tv.own.owntv.core.resolvers.receita.ResolvedoresBaixaveis? = null,
 ) {
     private val support = SyncSupport(categoryDao, channelDao, movieDao, seriesDao, sourceDao, customize, settings)
     private val xtreamSyncer = XtreamSyncer(xtream, bulkInsertHelper, support)
     private val m3uSyncer = M3uSyncer(context, sourceDao, categoryDao, channelDao, movieDao, seriesDao, m3u, http, bulkInsertHelper, support)
     private val stalkerSyncer = StalkerSyncer(stalkerClient, stalkerAuth, bulkInsertHelper, support, sourceDao, catalogBackfillDao, catalogPriority, PortalCeilingStore(context))
     private val jellyfinSyncer = JellyfinSyncer(jellyfin, jellyfinEpisodes, support, seriesDao, metadataDao)
-    private val night1Syncer = Night1Syncer(http, m3uSyncer)
+    private val night1Syncer = Night1Syncer(http, m3uSyncer, baixaveis, settings)
 
     private val lastSyncStats = java.util.concurrent.ConcurrentHashMap<Long, SyncRunStats>()
 

@@ -3534,6 +3534,7 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	nome
 1	url	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	pobreflix://
 1	protocol	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	referer
+1	technical	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	resolvedores
 3	json	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	series
 1	url	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	seriesflix://
 1	json	core/src/main/java/tv/own/owntv/core/parser/Night1Parser.kt	temporadas
@@ -4575,6 +4576,330 @@
 1	log	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	falhou:
 1	log	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	headers=
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/TvVioResolver.kt	https://c69e439124f3-tvvio.baby-beamup.club
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	&
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	(KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	=
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	Content-Type
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	GET
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	HTTP $codigo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	UTF-8
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	application/x-www-form-urlencoded; charset=UTF-8
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	pedido estourou o timeout do passo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	prazo da resolução estourado esperando vaga de rede
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	resolução cancelada
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Http.kt	resposta grande demais para receita
+14	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	$.streams[*].url
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	$chaveLimpa $gravadoEmMs $json
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	${estado.receita.tetoResolucaoMs / 1000}s de resolução
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	${it.key}=${it.value}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	${receita.esquema}.mapa
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	${url.protocol}://${url.host}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	%02x
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	%20
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	&
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	&amp;
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	*
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	+
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	-validar
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	.local
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	/
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	//
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	0
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	1080
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	2160
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	240
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	360
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	480
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	4k
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	720
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	://
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	;
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	Accept
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	Accept-Language
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	Cookie
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	GET
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	HTTP $codigo sem redirecionamento
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	HTTP $status
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	Location
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	Origin
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	POST
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	Range
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	Referer
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	SHA-256
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	Set-Cookie
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	UNCHECKED_CAST
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	UTF-8
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	User-Agent
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	\\/
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	\\b
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	^[a-zA-Z][a-zA-Z0-9_]*$
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	accept
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	accept-language
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	aceitarSeCaminho
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	aceitarSeIgual
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	aoVivo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	astro
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	audioVariavel
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	base64
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	bytes=0-1023
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	cabecalho
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	cabecalhos
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	cabecalhosDoItem
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	cabecalhosPlay
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	cacheSegundos
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	caminho
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	caminhoModelo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	caminhos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	campoFiltro
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	campoFiltro2
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	campoValor
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	campos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	camposRotulo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	chave
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	contem
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	corpoFormulario
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	corpoModelo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	de
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	desempacotar-packer
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	desescapar-amp
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	desescapar-barras
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	distintos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	dominios
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	domínio não declarado na receita $astro
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	dotAll
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	dual
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	dub
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	dublado
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	e
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	endereço inválido
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	endereço local não permitido
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	endereço local não validável
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	esperaCrescente
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	esperaMs
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	esquema
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	eval\\(function\\(p,a,c,k,e,d\\).*?\\}\\('(.*?)',(\\d+),(\\d+),'(.*?)'\\.split\\('\\|'\\)
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	excluirSe
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	exp
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	expires
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	extracao
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	extrair
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	extração desconhecida: $tipo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	extração desconhecida: ${receita.extracaoTipo}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	filtroMinusculas
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	fonteVariavel
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	grupo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	guardarEnderecoEm
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	guardarOrigemEm
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	hostExtraido
+6	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	http
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	http://
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	https
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	https:$valor
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	https://
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	id
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	id fora do padrão da receita $astro
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	id fora do padrão da receita ${receita.astro}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	idMinusculas
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	idRegex
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	idVariaveis
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	idVariaveis inválidas
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	ignorarValores
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	item
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	json
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	json-filtro
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	json-itens
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	json-lista-filtro
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	json-streams
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	leg
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	legenda
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	legendado
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	limite
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	limiteCandidatos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	localhost
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	manifesto
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	mapa
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	mapaChave
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	mapaComecaCom
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	mapaContem
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	mapaValidadeDias
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	mapaVariaveis
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	metodo
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	minusculas
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	modelo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	modelo fora dos domínios declarados (${receita.astro})
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	modelos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	motorMinimo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	método não permitido na receita ${receita.astro}: ${passo.metodo}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	name
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	naoRepetirStatus
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	nome
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	opcional
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	origemModelo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	origin
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	padrao
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	padraoValor
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	padrão longo demais
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	paraCada
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	paraCadaValores
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	paralelo
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	pares
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo $passo falhou
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} esgotou os candidatos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} falhou
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} fora dos domínios declarados (${estado.receita.astro})
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} fora dos domínios declarados (${receita.astro})
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} não extraiu $nome (${estado.receita.astro})
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} não validou
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} sem candidatos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} sem endereço para validar
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} sem lista de candidatos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome} sem modelo nem fonte
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passo ${passo.nome}: manifesto sem ${passo.validarContem}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	passos fora do limite
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	pedido
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	prazo da resolução estourado antes do pedido
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	preTransformacoes
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	preferirContem
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	preferirForaDosDominios
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	primeiraDe
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	primeiro-http
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	pularSePresentes
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	quando
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita $astro sem pedido simples
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita ${estado.receita.astro} estourou o teto de
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita ${estado.receita.astro} passou do teto de pedidos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita ${receita.astro} não achou endereço
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita ${receita.astro} não resolveu
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita ${receita.astro} sem endereço final
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita ${receita.astro} sem padrão
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita sem domínios declarados
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita sem pedido simples nem rotas
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	receita-candidato
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	redirecionamento
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	referer
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	referrer
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	regex
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	repeticoes
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	resultado
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	rotas
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	rotas fora do limite
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	s
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	sePresente
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	secaoObrigatoria
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	secaoPadrao
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	secaoValor
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	seguirRedirect
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	subpasso aninhado demais
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	subpassos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	subpassos fora do limite
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	tetoResolucaoMs
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	timeoutMs
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	tipo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	tipoConteudo
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	title
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	todos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	transformacoes
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	transformação desconhecida na receita
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	trocaDe
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	trocaPara
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	tv/
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	url
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	url-absoluta
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	user-agent
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	validarContem
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	validarExtraido
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	validarVariavel
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	valorComecaCom
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	valorContemAlgum
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	valorFiltro
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	valorFiltro2
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	valoresPreferidos
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	variaveis
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	variaveisBrutas
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	variavel
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	variavelItem
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	variável ausente na receita: $nome
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	versao
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	{id}
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	|
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Receita.kt	🇧🇷
+5	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	#
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	$esquema.json
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.astro}: a receita baixada não confere com o índice. Mantida a versão atual.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.astro}: a receita nova não bate com o índice. Mantida a versão atual.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.astro}: a receita nova precisa de uma versão
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.astro}: a receita nova veio com erro e não entrou. Mantida a versão atual.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.astro}: endereço da receita inválido no índice. Mantida a versão atual.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.astro}: não consegui baixar a receita nova. Mantida a versão atual.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.astro}: não consegui guardar a receita nova. Mantida a versão atual.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.esquema}.anterior.json
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	${fonte.esquema}.tmp.json
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	%02x
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	,
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	.txt
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	/
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	/indice.txt
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	As fontes atuais continuam valendo.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	As fontes do aplicativo continuam valendo.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	Mantida a versão atual.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	Nenhum endereço de resolvedores configurado.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	Não consegui conferir os resolvedores agora.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	Resolvedores atualizados: ${atualizadas.joinToString(", ")}.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	Resolvedores já estão atualizados.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	Resolvedores restaurados para os do aplicativo.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	SHA-256
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	arquivo
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	astro
+6	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	avisos
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	enderecos
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	esquema
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	fonte
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	fontes
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	formato
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	http://
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	https://
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	indice.txt
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	linha de fonte inválida no índice de resolvedores
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	mais nova do aplicativo — atualize o aplicativo.
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	meta.json
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	meta.json.tmp
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	origem
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	padrao
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	resolvedores1
+3	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	sha256
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	sincronizadoEm
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	ultimoResultado
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	ultimoResultadoEm
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	versao
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	versão
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	vistoEm
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/Resolvedores.kt	índice de resolvedores sem formato resolvedores1
+4	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	${it.key}: ${it.value}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	,
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	.json
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	://
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	NightResolver
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	audio
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	dub
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	leg
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	padrao
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	receita ${ativa.astro} falhou: ${e.message}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	receitas
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	receitas atualizadas: ${resultado.atualizadas.joinToString(", ")}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	receitas/$nome
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	resolvedores
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	resolvedores-mapas
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/receita/ResolvedoresBaixaveis.kt	sem receita para o esquema $esquema
 3	empty	core/src/main/java/tv/own/owntv/core/settings/ClockColors.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/settings/ClockColors.kt	accent
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/CustomizePinSettings.kt	$CUSTOMIZE_PREFIX$profileId
@@ -4603,7 +4928,7 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsImportRules.kt	skip_intro
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsImportRules.kt	skip_preview
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsImportRules.kt	skip_recap
-39	empty	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	\0
+2	technical	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	\0
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	$DOWNLOADS_ALLOWED_PREFIX$profileId
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	$FILE_PLACES_PREFIX$profileId
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	$HISTORY_ENABLED_PREFIX${historySection(type)}_$profileId
@@ -4850,6 +5175,7 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	reminder_mode
 2	json	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	remoteId
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	remote_shortcut_bindings
+1	technical	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	resolvedores_endereco
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	restore_in_progress
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	resume_last_channel
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	resume_mode
@@ -6332,22 +6658,28 @@
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StalkerExpiry.kt	null
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StalkerExpiry.kt	phone
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StalkerExpiry.kt	tariff_expired_date
+3	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	\0
 2	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	0
+4	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	://
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	://tv/
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Portal listed no file for episode ${ref.episodeId}
 3	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Stalker source ${source.id} has no valid MAC
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	content
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	e
 3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	embedmovies://
 1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	esquema sem resolvedor: $storedUrl
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	expires
 3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fenix://
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fenix:// sem resolvedor: $storedUrl
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	file
 1	log	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	film file lookup failed movieId=$movieId — linking the catalogue cmd
 1	log	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	film file lookup lists other titles sourceId=$sourceId — linking catalogue cmds from now on
 3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	filmeflix://
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	filmeflix:// sem resolvedor: $storedUrl
 3	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	gold://
 4	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	guirepo://
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	http
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	https
 4	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	iracema://
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	itv
 3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	kingcine://
@@ -6367,18 +6699,27 @@
 1	log	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	peliculaplay:// sem resolvedor: $storedUrl
 2	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	pobreflix://
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	pobreflix:// sem resolvedor: $storedUrl
-1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolução estourou ${schemeBudgetMs}ms: ${storedUrl.substringBefore('?')}
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	receita falhou, classe de reserva assume:
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolução estourou ${kotlinBudgetMs(storedUrl)}ms: ${storedUrl.substringBefore('?')}
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolução estourou ${tetoReceita ?: schemeBudgetMs}ms:
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	resolveCatchup is Stalker-only
 2	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	retina://
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	retina:// sem resolvedor: $storedUrl
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	rtmp
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	rtp
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	rtsp
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	sem receita: ${storedUrl.substringBefore('?')}
 2	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix://
 1	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	seriesflix:// sem resolvedor: $storedUrl
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	shortEpg is Stalker-only
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	stalker
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	stalker-vod-episode
 3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tokudrive://
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tokudrive:// sem resolvedor: $storedUrl
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tv_archive
 4	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvplay://
 4	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	tvvio://
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	udp
 2	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	vod
 1	file-path	core/src/main/java/tv/own/owntv/core/storage/MediaFolders.kt	$SERIES/${StorageAccess.sanitize(showName)}/$SEASON_PREFIX $seasonNumber
 1	file-path	core/src/main/java/tv/own/owntv/core/storage/MediaFolders.kt	Movies
@@ -6710,8 +7051,11 @@
 1	file-path	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	filmes-$letra.txt
 1	file-path	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	indice.txt
 1	log	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	indice.txt sem formato night1 (sourceId=${s.id})
+1	technical	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	lista-${s.id}
 1	protocol	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	night1
+1	technical	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	padrao
 1	file-path	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	radios.txt
+1	technical	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	resolvedores não conferidos no sync sourceId=${s.id}: ${it.message}
 1	file-path	core/src/main/java/tv/own/owntv/core/sync/Night1Syncer.kt	series-$letra.txt
 1	preference-key	core/src/main/java/tv/own/owntv/core/sync/PortalCeilingStore.kt	ceiling_$sourceId
 1	preference-key	core/src/main/java/tv/own/owntv/core/sync/PortalCeilingStore.kt	clean_runs_$sourceId
@@ -8217,7 +8561,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	video-sync
 1	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	wait_keyframe=1
 2	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	yes
-11	empty	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
+1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$STREAM_RECONNECT_OPTIONS,$LIVE_TS_RECONNECT_OPTIONS
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$detail — handing to ExoPlayer
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$reason — archive rescue: reopening mid-GOP catch-up in software decode
@@ -8445,8 +8789,10 @@
 5	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	height
 3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	hevc
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	hlg
+1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	http
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	http-header-fields
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	http-proxy
+1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	https
 1	regex	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	http|error|fail|refus|timed out|unrecogn|cannot|no such|invalid|denied|forbidden|not found|
 3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	hwdec
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	hwdec-codecs

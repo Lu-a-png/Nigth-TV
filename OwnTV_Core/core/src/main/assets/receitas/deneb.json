@@ -1,0 +1,516 @@
+{
+  "astro": "Deneb",
+  "cabecalhosPlay": {
+    "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+  },
+  "cacheSegundos": 900,
+  "dominios": [
+    "seriesflixtube.net",
+    "plenoflu.com",
+    "vaiquecol.com",
+    ".vaiquecol.com",
+    "streambetter.me",
+    ".streambetter.me",
+    "streambetter.xyz",
+    ".streambetter.xyz",
+    "embed.embedplayer.site",
+    "embedplayer2.xyz"
+  ],
+  "esquema": "seriesflix",
+  "idMinusculas": [
+    "tipo",
+    "slug"
+  ],
+  "idRegex": "^(filme|serie)/([a-z0-9][a-z0-9-]*)(?:/(\\d+)/(\\d+))?(?:\\?audio=(dub|leg))?(?:&.*)?$",
+  "idVariaveis": [
+    "tipo",
+    "slug",
+    "temporada",
+    "episodio",
+    "audioQuery"
+  ],
+  "resultado": {
+    "variavel": "resultado"
+  },
+  "rotas": [
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelo": "https://seriesflixtube.net/filme/{slug}",
+          "nome": "titulo",
+          "timeoutMs": 6000
+        },
+        {
+          "extrair": {
+            "imdb": {
+              "padrao": "(tt\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "fonteVariavel": "caminho",
+          "metodo": "GET",
+          "nome": "id-externo",
+          "timeoutMs": 6000
+        },
+        {
+          "cabecalhos": {
+            "Referer": "https://seriesflixtube.net/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "ids": {
+              "distintos": true,
+              "limite": 2,
+              "padrao": "idS=\"([0-9A-Fa-f]{32,})\"",
+              "secaoPadrao": "players_select_items[^>]*lang=\"(\\w+)\"(.*?)(?=players_select_items|$)",
+              "secaoValor": "leg",
+              "tipo": "regex",
+              "todos": true
+            }
+          },
+          "guardarEnderecoEm": "paginaEmbed",
+          "metodo": "GET",
+          "modelo": "https://embed.embedplayer.site/{imdb}",
+          "nome": "embed-pagina",
+          "timeoutMs": 6000
+        },
+        {
+          "limiteCandidatos": 2,
+          "metodo": "GET",
+          "nome": "embed-candidatos",
+          "paraCada": "ids",
+          "subpassos": [
+            {
+              "cabecalhos": {
+                "Referer": "{paginaEmbed}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "idS": "{item}"
+              },
+              "extrair": {
+                "codigo": {
+                  "padrao": "embedplayer2\\.xyz\\\\?/video\\\\?/([A-Za-z0-9]+)",
+                  "tipo": "regex"
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://embed.embedplayer.site/stream",
+              "nome": "embed-stream",
+              "timeoutMs": 6000
+            },
+            {
+              "cabecalhos": {
+                "Referer": "https://embedplayer2.xyz/video/{codigo}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "hash": "{codigo}",
+                "r": "{paginaEmbed}"
+              },
+              "esperaMs": 1000,
+              "extrair": {
+                "resultado": {
+                  "caminhos": [
+                    "$.securedLink",
+                    "$.videoSource"
+                  ],
+                  "tipo": "json"
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://embedplayer2.xyz/player/index.php?data={codigo}&do=getVideo",
+              "nome": "embed-video",
+              "repeticoes": 3,
+              "timeoutMs": 6000
+            }
+          ],
+          "timeoutMs": 6000
+        }
+      ],
+      "quando": {
+        "audioFinal": "leg",
+        "tipo": "filme"
+      }
+    },
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelo": "https://seriesflixtube.net/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+          "nome": "titulo",
+          "timeoutMs": 6000
+        },
+        {
+          "extrair": {
+            "tmdb": {
+              "padrao": "tvshow/(\\d+)/",
+              "tipo": "regex"
+            }
+          },
+          "fonteVariavel": "caminho",
+          "metodo": "GET",
+          "nome": "id-externo",
+          "timeoutMs": 6000
+        },
+        {
+          "cabecalhos": {
+            "Referer": "https://seriesflixtube.net/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "ids": {
+              "distintos": true,
+              "limite": 2,
+              "padrao": "idS=\"([0-9A-Fa-f]{32,})\"",
+              "tipo": "regex",
+              "todos": true
+            }
+          },
+          "guardarEnderecoEm": "paginaEmbed",
+          "metodo": "GET",
+          "modelo": "https://embed.embedplayer.site/tv/{tmdb}/{temporada}/{episodio}/leg",
+          "nome": "embed-pagina",
+          "timeoutMs": 6000
+        },
+        {
+          "limiteCandidatos": 2,
+          "metodo": "GET",
+          "nome": "embed-candidatos",
+          "paraCada": "ids",
+          "subpassos": [
+            {
+              "cabecalhos": {
+                "Referer": "{paginaEmbed}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "idS": "{item}"
+              },
+              "extrair": {
+                "codigo": {
+                  "padrao": "embedplayer2\\.xyz\\\\?/video\\\\?/([A-Za-z0-9]+)",
+                  "tipo": "regex"
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://embed.embedplayer.site/stream",
+              "nome": "embed-stream",
+              "timeoutMs": 6000
+            },
+            {
+              "cabecalhos": {
+                "Referer": "https://embedplayer2.xyz/video/{codigo}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "hash": "{codigo}",
+                "r": "{paginaEmbed}"
+              },
+              "esperaMs": 1000,
+              "extrair": {
+                "resultado": {
+                  "caminhos": [
+                    "$.securedLink",
+                    "$.videoSource"
+                  ],
+                  "tipo": "json"
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://embedplayer2.xyz/player/index.php?data={codigo}&do=getVideo",
+              "nome": "embed-video",
+              "repeticoes": 3,
+              "timeoutMs": 6000
+            }
+          ],
+          "timeoutMs": 6000
+        }
+      ],
+      "quando": {
+        "audioFinal": "leg",
+        "tipo": "serie"
+      }
+    },
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelo": "https://seriesflixtube.net/filme/{slug}",
+          "nome": "titulo",
+          "timeoutMs": 6000
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "https://seriesflixtube.net/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "opcoes": {
+              "limite": 3,
+              "padrao": "data-id=\"([^\"]+)\"",
+              "secaoObrigatoria": true,
+              "secaoPadrao": "players_select_items[^>]*data-target=\"(\\d)\"(.*?)(?=players_select_items|<!--|$)",
+              "secaoValor": "1",
+              "tipo": "regex",
+              "todos": true
+            },
+            "token": {
+              "padrao": "player_token[\"']?\\s*[:=]\\s*[\"']([^\"']+)[\"']",
+              "tipo": "regex"
+            }
+          },
+          "guardarEnderecoEm": "paginaPlayer",
+          "metodo": "GET",
+          "modelo": "https://plenoflu.com/{caminho}",
+          "nome": "player",
+          "timeoutMs": 6000,
+          "variaveisBrutas": [
+            "caminho"
+          ]
+        },
+        {
+          "limiteCandidatos": 3,
+          "metodo": "GET",
+          "nome": "opcoes-candidatas",
+          "paraCada": "opcoes",
+          "subpassos": [
+            {
+              "cabecalhos": {
+                "Accept-Language": "pt-BR",
+                "Referer": "{paginaPlayer}",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "corpoFormulario": {
+                "action": "getPlayer",
+                "player_token": "{token}",
+                "video_id": "{item}"
+              },
+              "extrair": {
+                "embed": {
+                  "caminho": "$.data.video_url",
+                  "tipo": "json",
+                  "transformacoes": [
+                    "base64"
+                  ]
+                }
+              },
+              "metodo": "POST",
+              "modelo": "https://plenoflu.com/api",
+              "nome": "opcao",
+              "timeoutMs": 6000
+            },
+            {
+              "cabecalhos": {
+                "Accept-Language": "pt-BR",
+                "Referer": "https://plenoflu.com/",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+              },
+              "extrair": {
+                "resultado": {
+                  "padrao": "(https?://[^\\s\\\"'\\\\<>]+\\.(?:m3u8|mp4)(?:\\?[^\\s\\\"'\\\\<>]*)?)",
+                  "preTransformacoes": [
+                    "desescapar-barras"
+                  ],
+                  "tipo": "regex"
+                }
+              },
+              "metodo": "GET",
+              "modelo": "{embed}",
+              "nome": "embed",
+              "timeoutMs": 6000,
+              "hostExtraido": true
+            }
+          ],
+          "timeoutMs": 6000
+        }
+      ],
+      "quando": {
+        "audioFinal": "dub",
+        "tipo": "filme"
+      }
+    },
+    {
+      "passos": [
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{origemModelo}/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "caminho": {
+              "padrao": "plenoflu\\.com/(movie/tt\\d+|tvshow/\\d+/\\d+/\\d+)",
+              "tipo": "regex"
+            }
+          },
+          "mapaChave": "{tipo}/{slug}{sufixoMapa}",
+          "mapaValidadeDias": 7,
+          "mapaVariaveis": [
+            "caminho"
+          ],
+          "metodo": "GET",
+          "modelo": "https://seriesflixtube.net/serie/{slug}/temporada-{temporada}/episodio-{episodio}",
+          "nome": "titulo",
+          "timeoutMs": 6000
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "https://seriesflixtube.net/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+          },
+          "extrair": {
+            "idDireto": {
+              "padrao": "DIRECT_EPISODE_ID\\s*=\\s*(\\d+)",
+              "tipo": "regex"
+            },
+            "token": {
+              "padrao": "TVSHOW_TOKEN\\s*=\\s*[\"']?([^\"';\\s]+)",
+              "tipo": "regex"
+            }
+          },
+          "guardarEnderecoEm": "paginaPlayer",
+          "metodo": "GET",
+          "modelo": "https://plenoflu.com/{caminho}",
+          "nome": "player",
+          "timeoutMs": 6000,
+          "variaveisBrutas": [
+            "caminho"
+          ]
+        },
+        {
+          "cabecalhos": {
+            "Accept-Language": "pt-BR",
+            "Referer": "{paginaPlayer}",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          "corpoFormulario": {
+            "action": "getOptions",
+            "contentid": "{idDireto}",
+            "player_token": "{token}"
+          },
+          "extrair": {
+            "embeds": {
+              "caminho": "$.data.options[*]",
+              "campoFiltro": "type",
+              "campoValor": "url",
+              "limite": 3,
+              "tipo": "json-lista-filtro",
+              "valorFiltro": "1"
+            }
+          },
+          "metodo": "POST",
+          "modelo": "https://plenoflu.com/api",
+          "nome": "opcoes",
+          "timeoutMs": 6000
+        },
+        {
+          "limiteCandidatos": 3,
+          "metodo": "GET",
+          "nome": "embeds-candidatos",
+          "paraCada": "embeds",
+          "subpassos": [
+            {
+              "cabecalhos": {
+                "Accept-Language": "pt-BR",
+                "Referer": "https://plenoflu.com/",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+              },
+              "extrair": {
+                "resultado": {
+                  "padrao": "(https?://[^\\s\\\"'\\\\<>]+\\.(?:m3u8|mp4)(?:\\?[^\\s\\\"'\\\\<>]*)?)",
+                  "preTransformacoes": [
+                    "desescapar-barras"
+                  ],
+                  "tipo": "regex"
+                }
+              },
+              "metodo": "GET",
+              "modelo": "{item}",
+              "nome": "embed",
+              "timeoutMs": 6000,
+              "hostExtraido": true
+            }
+          ],
+          "timeoutMs": 6000
+        }
+      ],
+      "quando": {
+        "audioFinal": "dub",
+        "tipo": "serie"
+      }
+    }
+  ],
+  "variaveis": {
+    "audioFinal": {
+      "padrao": "dub",
+      "primeiraDe": [
+        "audioQuery",
+        "audio"
+      ]
+    },
+    "sufixoMapa": {
+      "modelo": "/{temporada}/{episodio}",
+      "padrao": "",
+      "sePresente": "temporada"
+    }
+  },
+  "versao": 1
+}

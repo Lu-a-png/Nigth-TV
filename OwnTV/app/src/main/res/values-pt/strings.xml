@@ -256,6 +256,20 @@
     <string name="night_vod_source_testing">Testando…</string>
     <string name="night_vod_source_test_ok">OK</string>
     <string name="night_vod_source_test_failed">Falhou</string>
+    <string name="night_resolvers">Resolvedores</string>
+    <string name="night_resolvers_description">Receitas das fontes que atualizam sem aplicativo novo</string>
+    <string name="night_resolvers_address">Endereço dos resolvedores</string>
+    <string name="night_resolvers_address_empty">Não configurado — valem os do aplicativo</string>
+    <string name="night_resolvers_address_hint">Endereço do índice</string>
+    <string name="night_resolvers_update_now">Atualizar agora</string>
+    <string name="night_resolvers_updating">Atualizando…</string>
+    <string name="night_resolvers_restore">Restaurar os do aplicativo</string>
+    <string name="night_resolvers_restore_desc">Apaga as receitas baixadas e volta às do aplicativo</string>
+    <string name="night_resolvers_sources">Fontes</string>
+    <string name="night_resolvers_version_app" tools:ignore="PluralsCandidate">versão %1$d · aplicativo</string>
+    <string name="night_resolvers_version_downloaded" tools:ignore="PluralsCandidate">versão %1$d · baixada</string>
+    <string name="night_resolvers_new">NOVO</string>
+    <string name="night_resolvers_search_keywords">resolvedores receitas fontes atualizar baixar</string>
     <string name="night_phone_watch_from_start">Assistir do início</string>
     <string name="night_phone_progress_of">%1$s de %2$s</string>
     <string name="night_phone_details_error_title">Não foi possível carregar este filme</string>

@@ -191,6 +191,7 @@ val appModule = module {
     viewModelOf(::LocalSyncViewModel)
     viewModelOf(::LocalAutoSyncViewModel)
     viewModelOf(::HomeSettingsViewModel)
+    viewModelOf(::tv.own.owntv.features.settings.ResolvedoresViewModel)
     viewModelOf(::LanguageSettingsViewModel)
     viewModelOf(::OpenSubtitlesViewModel)
     viewModelOf(::DeleteSubtitlesViewModel)
