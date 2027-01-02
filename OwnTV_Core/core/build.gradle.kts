@@ -47,6 +47,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Extrator da Enif usa java.nio: sem desugaring quebra em minSdk < 33.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     // Only the release variant is published. Sources travel with it: an app developer stepping into
@@ -237,6 +239,8 @@ dependencies {
     implementation(libs.zxing.core) // QR generation for the Remote (companion) add-source flow
     implementation(libs.juniversalchardet) // local subtitle charset detection
     implementation(libs.xz) // XZ-compressed XMLTV guides
+    implementation(libs.newpipe.extractor) // Enif: extrator nativo (GPL-3.0)
+    coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
 
     // Dependency injection
     implementation(platform(libs.koin.bom))

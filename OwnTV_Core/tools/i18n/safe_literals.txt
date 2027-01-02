@@ -4121,6 +4121,58 @@
 1	json	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	num_of_devices
 1	json	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	status
 1	log	core/src/main/java/tv/own/owntv/core/repository/SourceTester.kt	test sourceId=${source.id} type=${source.type} -> ${result::class.simpleName}
+2	empty	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	\0
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	#
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	#EXT-X-MEDIA:
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	#EXT-X-STREAM-INF:
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	#EXTM3U
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	$esquema://$host$url
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	(?i)^(?:alpheratz://(?:dailymotion/)?|fantomas://dailymotion/)
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	([a-z0-9]{4,20})/?(?:\\?(.*))?$
+1	mime	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	*/*
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	/
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	//
+2	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	://
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	AUDIO
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	Accept
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	BANDWIDTH
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	GROUP-ID
+3	log	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	NightResolver
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	RESOLUTION
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	Referer
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	TYPE
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	URI
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	User-Agent
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	User-Agent: $RESOLVER_UA
+1	log	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz ${escolha.altura}p tentativa=$tentativa dur=${meta.duracao}s
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz duração divergente: ${meta.duracao}s,
+1	log	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz falhou: ${e.message}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz indisponível: ${erro.optString("title").ifBlank { "erro" }}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz sem manifesto no metadado
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz sem tentativa
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz sem variante no mestre
+1	log	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz tentativa=$tentativa: ${e.message}
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz://
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	alpheratz:// inválido
+1	mime	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	application/json
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	auto
+1	uri	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	dur
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	duration
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	erro
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	error
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	esperado ~${parsed.durEsperada}s
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	http://
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	https
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	https:$url
+2	url	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	https://
+2	url	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	https://www.dailymotion.com/
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	https://www.dailymotion.com/player/metadata/video/$id
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	mestre HTTP ${resposta.code}
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	mestre sem #EXTM3U
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	metadado HTTP ${resposta.code}
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	qualities
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	title
+1	json	core/src/main/java/tv/own/owntv/core/resolvers/AlpheratzResolver.kt	url
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	$embed/${parsed.season}/${parsed.episode}
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	$host/player/index.php?data=$hash&do=getVideo
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedMoviesResolver.kt	&
@@ -4188,6 +4240,27 @@
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	sources
 1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	tv/$tmdbId/$season/$episode/$audio
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/EmbedPlayerResolver.kt	videoSource
+1	regex	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	(?i)^(?:enif://|fantomas://youtube/)([A-Za-z0-9_-]{6,20})/?(?:\\?(.*))?$
+2	locale	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	BR
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	Content-Type
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	GET
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	HEAD
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	M4A
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	MPEG_4
+3	log	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	NightResolver
+2	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	User-Agent
+1	protocol	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	User-Agent: $RESOLVER_UA
+1	uri	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	dur
+1	log	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	enif ${video.height}p + áudio ${audio.averageBitrate}kbps dur=${duracao}s
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	enif duração divergente: ${duracao}s, esperado ~${parsed.durEsperada}s
+1	log	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	enif falhou: ${e.message}
+1	log	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	enif progressivo ${progressivo.height}p dur=${duracao}s
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	enif sem vídeo até ${MAX_HEIGHT}p
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	enif sem áudio
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	enif://
+1	technical	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	enif:// inválido
+1	url	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	https://www.youtube.com/watch?v=${parsed.id}
+1	locale	core/src/main/java/tv/own/owntv/core/resolvers/EnifResolver.kt	pt
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/FenixResolver.kt	$BASE${parsed.path}
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/FenixResolver.kt	$k: $v
 1	json	core/src/main/java/tv/own/owntv/core/resolvers/FenixResolver.kt	(?i)^fenix://(tt\\d+)(?::(\\d+):(\\d+))?/?(?:\\?(.*))?$
@@ -6666,11 +6739,17 @@
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	://tv/
 1	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Portal listed no file for episode ${ref.episodeId}
 3	protocol	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	Stalker source ${source.id} has no valid MAC
+5	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	alpheratz://
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	alpheratz:// sem resolvedor
 1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	content
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	e
 3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	embedmovies://
+4	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	enif://
+1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	enif:// sem resolvedor
 1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	esquema sem resolvedor: $storedUrl
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	expires
+4	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fantomas://dailymotion/
+4	url	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fantomas://youtube/
 3	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fenix://
 1	json	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	fenix:// sem resolvedor: $storedUrl
 1	technical	core/src/main/java/tv/own/owntv/core/stalker/StreamUrlResolver.kt	file
@@ -8677,6 +8756,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-channels=$value
 2	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-codec-name
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-delay
+1	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-file
 3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-format
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-out-params/channel-count
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio-params/channel-count

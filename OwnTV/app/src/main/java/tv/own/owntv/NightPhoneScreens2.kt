@@ -2317,6 +2317,8 @@ private fun vodSourceBadgeColor(streamUrl: String): Color =
         "kairou" -> Color(0xFF2DD4BF)
         "rivo" -> Color(0xFFFACC15)
         "anitube" -> Color(0xFF7DD3FC)
+        "enif", "fantomas" -> Color(0xFFFDE68A)
+        "alpheratz" -> Color(0xFFFBBF24)
         else -> Color(0xFF9FB0C8)
     }
 
@@ -2398,6 +2400,18 @@ private fun VodSourceIcon(streamUrl: String, color: Color, modifier: Modifier = 
                 line(18f to 4f, 18f to 9f); line(18f to 27f, 18f to 32f)
                 line(4f to 18f, 9f to 18f); line(27f to 18f, 32f to 18f)
                 drawCircle(color, 1.8f * u, p(28f, 8f)) }
+            "alpheratz" -> { // Alpheratz: Quadrado de Pegaso, quatro estrelas ligadas
+                line(10f to 9f, 26f to 7f, 28f to 25f, 12f to 27f, close = true)
+                listOf(10f to 9f, 26f to 7f, 28f to 25f, 12f to 27f)
+                    .forEach { drawCircle(color, 2.6f * u, p(it.first, it.second)) }
+            }
+            "enif", "fantomas" -> { // Enif: focinho do Pegaso, estrela na ponta
+                line(10f to 28f, 14f to 14f, 24f to 8f)
+                line(14f to 14f, 26f to 18f)
+                drawCircle(color, 2.6f * u, p(26f, 8f))
+                drawCircle(color, 1.8f * u, p(14f, 14f))
+                drawCircle(color, 1.8f * u, p(10f, 28f))
+            }
             "http", "https", "" -> { // Direto: globo com seta
                 drawCircle(color, 12f * u, p(18f, 18f), style = stroke)
                 line(6f to 18f, 30f to 18f)

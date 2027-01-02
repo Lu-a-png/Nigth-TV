@@ -56,6 +56,10 @@ class StreamUrlResolver(
     private val kairouResolver: tv.own.owntv.core.resolvers.KairouResolver? = null,
     private val rivoResolver: tv.own.owntv.core.resolvers.RivoResolver? = null,
     private val anitubeResolver: tv.own.owntv.core.resolvers.AnitubeResolver? = null,
+    /** enif:// (extrator nativo + fusão vídeo/áudio); null em testes antigos. */
+    private val enifResolver: tv.own.owntv.core.resolvers.EnifResolver? = null,
+    /** alpheratz:// (extrator nativo, variante atrás da porteira); null em testes antigos. */
+    private val alpheratzResolver: tv.own.owntv.core.resolvers.AlpheratzResolver? = null,
     /**
      * Resolvedores baixáveis (receitas do Night Air): a receita em vigor
      * resolve primeiro e a classe Kotlin fica de reserva atrás dela nesta
@@ -131,7 +135,8 @@ class StreamUrlResolver(
             storedUrl.startsWith("tvvio://", ignoreCase = true) ||
             storedUrl.startsWith("ntctv://", ignoreCase = true) ||
             storedUrl.startsWith("guirepo://", ignoreCase = true) ||
-            storedUrl.startsWith("iracema://", ignoreCase = true) -> "m3u8"
+            storedUrl.startsWith("iracema://", ignoreCase = true) ||
+            storedUrl.startsWith("alpheratz://", ignoreCase = true) -> "m3u8"
         else -> null
     }
 
@@ -226,12 +231,24 @@ class StreamUrlResolver(
         storedUrl.startsWith("kairou://", true) -> 30_000L
         storedUrl.startsWith("rivo://", true) -> 45_000L
         storedUrl.startsWith("anitube://", true) -> 90_000L
+        // Extração medida em 15–24 s na amostra; teto generoso da cadeia real.
+        storedUrl.startsWith("enif://", true) -> 90_000L
+        storedUrl.startsWith("fantomas://youtube/", true) -> 90_000L
+        // Metadado fresco por tentativa atrás da porteira do mestre.
+        storedUrl.startsWith("alpheratz://", true) -> 45_000L
+        storedUrl.startsWith("fantomas://dailymotion/", true) -> 45_000L
         else -> schemeBudgetMs
     }
 
     private suspend fun resolveSchemeTimed(storedUrl: String): String {
         val servico = baixaveis
-        if (servico != null) {
+        // Nativo nunca passa pela receita: Enif/Alpheratz são extrator
+        // no APK (a receita da Alpheratz reprovou no aparelho).
+        val nativo = storedUrl.startsWith("enif://", true) ||
+            storedUrl.startsWith("fantomas://youtube/", true) ||
+            storedUrl.startsWith("alpheratz://", true) ||
+            storedUrl.startsWith("fantomas://dailymotion/", true)
+        if (servico != null && !nativo) {
             val esquema = storedUrl.substringBefore("://", "")
             // Receita em vigor (ou baixável na hora) resolve primeiro, no
             // teto que ela declara. Falha rápida cai para a classe Kotlin
@@ -364,6 +381,16 @@ class StreamUrlResolver(
         storedUrl.startsWith("anitube://", ignoreCase = true) ->
             (anitubeResolver
                 ?: throw java.io.IOException("anitube:// sem resolvedor: $storedUrl"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("enif://", ignoreCase = true) ||
+            storedUrl.startsWith("fantomas://youtube/", ignoreCase = true) ->
+            (enifResolver
+                ?: throw java.io.IOException("enif:// sem resolvedor"))
+                .resolve(storedUrl)
+        storedUrl.startsWith("alpheratz://", ignoreCase = true) ||
+            storedUrl.startsWith("fantomas://dailymotion/", ignoreCase = true) ->
+            (alpheratzResolver
+                ?: throw java.io.IOException("alpheratz:// sem resolvedor"))
                 .resolve(storedUrl)
         else -> throw java.io.IOException("esquema sem resolvedor: $storedUrl")
     }
@@ -566,7 +593,7 @@ class StreamUrlResolver(
         val SCHEMES = listOf(
             "mega://", "gold://", "filmeflix://", "megafilmeshd1://",
             "pobreflix://", "seriesflix://", "peliculaplay://", "tvplay://", "tvvio://",
-            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://", "kydra://", "embedmovies://", "multicanais://", "kairou://", "rivo://", "anitube://",
+            "ntctv://", "guirepo://", "iracema://", "kingcine://", "fenix://", "tokudrive://", "retina://", "nika://", "kydra://", "embedmovies://", "multicanais://", "kairou://", "rivo://", "anitube://", "enif://", "fantomas://youtube/", "alpheratz://", "fantomas://dailymotion/",
         )
 
         /** A day of guide is a handful of pages; the cap only stops a portal that miscounts its totals. */

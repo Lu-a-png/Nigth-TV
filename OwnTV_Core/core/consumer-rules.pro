@@ -2,3 +2,8 @@
 # core's code live in each app's proguard-rules.pro. The
 # file is declared by consumerProguardFiles so that moving a rule here later is a one-line change
 # rather than a build-config change.
+
+# Enif (NewPipeExtractor): Rhino executa o desafio JS por reflexao.
+-keep class org.mozilla.javascript.** { *; }
+-keep class org.schabi.newpipe.extractor.** { *; }
+-dontwarn org.schabi.newpipe.extractor.**

@@ -4300,6 +4300,12 @@ class OwnTVPlayer(
             val startMs = if (isLiveContent) 0L else load.pendingSeekMs
             setPropertyString("start", MpvLoadCommand.startOption(startMs))
             load.openedAtStart = startMs > 0 && getPropertyString("start").let { it != null && it != "none" }
+            // Enif: audio separado cunhado pelo resolvedor; vazio limpa o
+            // do item anterior (a propriedade sobrevive entre loads).
+            setPropertyString(
+                "audio-file",
+                tv.own.owntv.core.resolvers.ResolverAudio.get(url).orEmpty(),
+            )
             loadfileWithStopClassification(url, "replacement loadfile")
             setPropertyBoolean("pause", false)
         }

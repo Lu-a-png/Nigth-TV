@@ -19,6 +19,8 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -476,9 +478,27 @@ class ExoSubtitleEngine(
         // Start a resumed item at its target in the initial prepare. Preparing at zero and seeking
         // immediately afterwards tears down a just-created passthrough sink on some TCL/Realtek TVs;
         // the replacement E-AC3 output can then stay silent until the watchdog demotes the session.
-        p.setMediaItem(buildMediaItem(url), positionMs.coerceAtLeast(0))
+        setItemFundido(p, url, positionMs.coerceAtLeast(0))
         p.prepare()
         p.playWhenReady = true
+    }
+
+
+    /**
+     * Enif: video mudo + audio separado (ResolverAudio) fundem numa fonte
+     * so; sem audio lateral, caminho de sempre. Legenda externa continua
+     * no item do video.
+     */
+    private fun setItemFundido(p: ExoPlayer, url: String, posMs: Long) {
+        val audio = tv.own.owntv.core.resolvers.ResolverAudio.get(url)
+        val factory = mediaSourceFactory
+        if (audio.isNullOrBlank() || factory == null) {
+            p.setMediaItem(buildMediaItem(url), posMs)
+            return
+        }
+        val video = factory.createMediaSource(buildMediaItem(url))
+        val som = factory.createMediaSource(MediaItem.fromUri(audio))
+        p.setMediaSource(MergingMediaSource(video, som), posMs)
     }
 
     private fun buildMediaItem(url: String): MediaItem {
@@ -602,7 +622,7 @@ class ExoSubtitleEngine(
     private fun reprepareKeepingPosition(p: ExoPlayer, url: String) {
         val pos = p.currentPosition.coerceAtLeast(0)
         val wasPlaying = p.playWhenReady
-        p.setMediaItem(buildMediaItem(url), pos)
+        setItemFundido(p, url, pos)
         p.prepare()
         p.playWhenReady = wasPlaying
     }
@@ -632,6 +652,8 @@ class ExoSubtitleEngine(
      *  needs this for exactly the reason a live channel does. */
     @Volatile var manifestType: tv.own.owntv.core.player.ManifestType? = null
     private var httpFactory: OkHttpDataSource.Factory? = null
+    /** Factory do player em vigor; a fusao Enif monta as duas fontes por ela. */
+    private var mediaSourceFactory: MediaSource.Factory? = null
 
     /** This item already spent its one browser-identity retry after a 401/403 (see onPlayerError). */
     private var uaFallbackTried = false
@@ -806,10 +828,7 @@ class ExoSubtitleEngine(
         val extractors = androidx.media3.extractor.DefaultExtractorsFactory()
             .setTsExtractorFlags(androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
             .setTsExtractorTimestampSearchBytes(TS_TIMESTAMP_SEARCH_PACKETS * androidx.media3.extractor.ts.TsExtractor.TS_PACKET_SIZE)
-        return ExoPlayer.Builder(context)
-            .setRenderersFactory(renderers)
-            .setMediaSourceFactory(
-                SdrHlsRouting(
+        val factory = SdrHlsRouting(
                     DefaultMediaSourceFactory(dataSource, extractors),
                     androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dataSource)
                         .setPlaylistParserFactory(SdrVariants.ParserFactory { true }),
@@ -817,8 +836,11 @@ class ExoSubtitleEngine(
                     tv.own.owntv.core.drm.InlineClearKeyDrmProvider(
                         OkHttpDataSource.Factory(client).setUserAgent(HttpClient.DEFAULT_USER_AGENT),
                     ),
-                ),
-            )
+                )
+        mediaSourceFactory = factory
+        return ExoPlayer.Builder(context)
+            .setRenderersFactory(renderers)
+            .setMediaSourceFactory(factory)
             .setLoadControl(loadControl)
             .setTrackSelector(trackSelector)
             .setAudioAttributes(OWNTV_MEDIA_AUDIO, false)

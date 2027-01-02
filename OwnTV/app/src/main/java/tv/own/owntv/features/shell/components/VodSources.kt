@@ -58,6 +58,10 @@ fun vodSourceOrigin(streamUrl: String): String {
         "kairou" -> "Procyon"
         "rivo" -> "Arcturus"
         "anitube" -> "Canopus"
+        "enif" -> "Enif"
+        "alpheratz" -> "Alpheratz"
+        // Rascunho antigo: youtube e Enif, dailymotion e Alpheratz.
+        "fantomas" -> if (streamUrl.contains("://youtube/", true)) "Enif" else "Alpheratz"
         "http", "https" -> "Direto"
         "" -> "Direto"
         // Esquema novo de receita baixada mostra o astro dela; sem

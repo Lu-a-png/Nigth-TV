@@ -65,6 +65,10 @@ zxing = "3.5.4"
 juniversalchardet = "2.5.0"
 # XZ-compressed XMLTV guides (`.xml.xz`) — pure Java, no Android deps.
 xz = "1.12"
+# Extrator nativo da Enif (GPL-3.0; app AGPL-3.0). Via JitPack, versao fixada.
+newpipeExtractor = "v0.26.5"
+# Exigido pelo extrator em minSdk < 33 (java.nio desugaring).
+desugarJdkLibs = "2.1.5"
 
 # --- Test ---
 junit = "4.13.2"
@@ -133,6 +137,8 @@ zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" 
 # Charset detection for local subtitle files.
 juniversalchardet = { group = "com.github.albfernandez", name = "juniversalchardet", version.ref = "juniversalchardet" }
 xz = { group = "org.tukaani", name = "xz", version.ref = "xz" }
+newpipe-extractor = { group = "com.github.teamnewpipe", name = "NewPipeExtractor", version.ref = "newpipeExtractor" }
+desugar-jdk-libs-nio = { group = "com.android.tools", name = "desugar_jdk_libs_nio", version.ref = "desugarJdkLibs" }
 
 # Networking (M3U/Xtream fetch)
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }

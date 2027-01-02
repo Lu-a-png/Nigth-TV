@@ -29,6 +29,12 @@ dependencyResolutionManagement {
         }
         google()
         mavenCentral()
+        // So o extrator nativo da Enif (com.github.teamnewpipe).
+        maven {
+            name = "JitPack"
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.teamnewpipe"); includeGroup("com.github.TeamNewPipe") }
+        }
         // OwnTV's own Maven repository (this repo's gh-pages branch) — public, no login. Here for
         // tv.own.owntv:libmpv, the mpv engine built by ahXN00/OwnTV_libmpv.
         maven {
